@@ -73,7 +73,7 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
   satzzeit.js           Satz- und Pausenzeiten: Satzbeginn/-ende auf der Trainingsuhr, gemessene Pausen, Speichern, Auswertung
   check.js              Check vor dem Training: Stufe aus drei Antworten, Vorschlag auf die Übungsliste anwenden
   fotos.js              Fotos: Dateinamen, Termine, Vorher/Nachher-Auswahl, Messwerte zum Termin, Abgleichplan, Tageszeit, Erinnerungen (fällig, vor dem Urlaub)
-  schlaf.js             Schlaf je Nacht, Phasenanteile, Wochenschnitt, Verlauf, Vorbelegung des Checks (schlafNote)
+  schlaf.js             Schlaf je Nacht, Phasenanteile, Wochenschnitt, Verlauf, Vorbelegung des Checks (schlafNote), Abend-Hinweis (schlafHinweis)
   signal.js             Zeitplan der Töne am Pausenende
   wach.js               Bildschirm anlassen während des Trainings (Screen Wake Lock, still ohne Unterstützung)
   band.js               Widerstandsbänder: Reihenfolge (einstellungen.baender), nächstes Band, bandSteigerung, Vorbelegung, bandVerlauf (Stufen)
@@ -86,7 +86,7 @@ js/ui/                  Bildschirme, je ein Modul
   symbole.js (eigene SVG-Symbole; uebungsArt(name) ordnet Übungen/Sportarten Symbol und Farbgruppe zu; kachel())
   wertung.js (Anzeige der Wertung: große Zahl + drei Bereichsbalken)
   cloud.js (#cloud, Claude-Verbindung)  vorschau.js (Import-Vorschau, von Einfüge-Import und Dropbox-Eingang benutzt)
-tests/                  node:test – band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
+tests/                  node:test – band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
 tools/                  server.mjs (Vorschau), make-icons.mjs
 ```
 
@@ -132,6 +132,7 @@ Status: `gruen` geschafft · `gelb` knapp · `rot` verfehlt · `grau` trifft nic
 - **Regel 15 Uhr:** ab 15:00 und Schritte unter `schritte_pflicht_grenze` → „Laufband heute Abend: Pflicht“.
 - **Gewicht** wird immer mit höchstens einer Nachkommastelle gespeichert (seit 1.16.1: Import, Eingabefeld und beim Laden vorhandener Daten gerundet). Hauptlinie ist der 7-Tage-Schnitt (`gleitSchnitt`). **Bauchumfang** ist die Hauptkennzahl, mit linearem Zielpfad.
 - Schlaf, Ruhepuls, HRV und Stress werden angezeigt, nicht bewertet (siehe „Schlaf“).
+- **Sonntagstext im Plan:** steht in den Daten (`plan.wochenplan[7].text`); beim Nutzer seit 20.12.2026 per `plantag`-Import mit `gueltig_ab` „Hallenfußball 1 Std. (fällt aus → Spaziergang ab 45 Min.) + Check-in“ (Startwert im Code gleichlautend).
 - **Sonntags-Hinweis (seit 1.15):** Sonntags zeigt „Heute“ „Bauchumfang messen und Fotos machen“ (Knöpfe zur Tagesansicht mit dem Feld Bauchumfang und, seit 1.18, zu den Fotos), bis für diesen Sonntag ein gültiger Bauchumfang eingetragen ist (`sonntagsMessungOffen()` in `js/core/bewertung.js`, Messung mit beliebiger Quelle).
 
 ## Modus und Urlaubsmodus (seit 1.22, `js/core/modus.js`, `js/core/urlaub.js`)
@@ -185,6 +186,7 @@ Zusätzlich zu den Farbstatus der drei Bereiche. Pro Tag 0–100 %, nie mehr.
 - **Bildschirm** `js/ui/schlaf.js`: letzte Nacht (Dauer, Zeiten, Ruhepuls, HRV, Phasenbalken), Diese Woche (Ø mit Vergleich zur Vorwoche), Schlafdauer 30 Tage mit Bezugslinie `schlaf_bedarf_h` (Ziel, Startwert 7,5), Ruhepuls, HRV und Stress als Verläufe (nur wenn Daten da sind), Liste der Nächte. Phasenfarben eigene Variablen (`--p-tief` …), nicht Grün/Gelb/Rot.
 - **Heute:** Karte „Schlaf letzte Nacht“ (`schlafKarte()`). Die Schnelleingabe fragt Schlaf und Schlafqualität nicht mehr ab; in der Tagesansicht bleibt „Schlaf (Korrektur)“.
 - **Schätzwert von Hand (seit 1.17.1, Wunsch des Nutzers bis das Band da ist):** Solange die Nacht von heute keine Messung mit Uhrzeiten oder Phasen hat (`ohneMessung()`), zeigen die Karte auf „Heute“ und der Bereich „Schlaf“ das Feld „Wie lange hast du ca. geschlafen?“ (schreibt `schlaf_h`). Eine spätere Messung aus dem Kurzbefehl überschreibt den Wert, danach verschwindet das Feld. Stress bleibt Selbsteingabe (Apple Health kennt keinen Stresswert).
+- **Abend-Hinweis (seit 1.28, `schlafHinweis()`):** Ab 21:30 (Berlin, `minutenBerlin()`) zeigt „Heute“ „Handy um 22:00 weg – Schlaf-Ø x,x Std.“, wenn der Ø der letzten 7 Nächte (bis einschließlich letzte Nacht, mindestens 3 Nächte mit Dauer) mehr als 0,5 Std. unter `schlaf_bedarf_h` liegt. Nur Anzeige, keine Mitteilung (Push gibt es nicht).
 - **Check vor dem Training:** Die Frage „Schlaf letzte Nacht“ ist aus der Messung vorbelegt (`schlafNote()`: ab Bedarf 5, je fehlender Stunde eine Stufe weniger, min. 1), mit Hinweis auf die gemessene Dauer.
 - **Import:** leere Texte oder 0 bei den Messwerten = keine Messung (der Auto-Import scheitert nicht, wenn das Band noch nicht synchronisiert hat); Punkt = Dezimaltrenner.
 

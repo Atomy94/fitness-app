@@ -27,6 +27,12 @@ export function stundeBerlin(jetzt = new Date()) {
   return Number(teile(jetzt).hour) % 24;
 }
 
+/** Aktuelle Uhrzeit in Berlin als Minuten seit Mitternacht (0–1439). */
+export function minutenBerlin(jetzt = new Date()) {
+  const t = teile(jetzt);
+  return (Number(t.hour) % 24) * 60 + Number(t.minute);
+}
+
 function utc(iso) {
   const [j, m, t] = iso.split('-').map(Number);
   return Date.UTC(j, m - 1, t);

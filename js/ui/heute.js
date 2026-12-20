@@ -13,7 +13,8 @@ import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
 import { schlafKarte } from './schlaf.js';
 import { kcalStatus, eiweissStatus, sonntagsMessungOffen } from '../core/bewertung.js';
-import { deMitTag, de, stundeBerlin, diffTage } from '../core/datum.js';
+import { deMitTag, de, stundeBerlin, diffTage, minutenBerlin } from '../core/datum.js';
+import { schlafHinweis } from '../core/schlaf.js';
 import { urlaubHeute, rueckkehr, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
 import { modusTitel, modusAm, zeitraumText } from '../core/modus.js';
 import { fotosFaellig, fotoIntervall, morgenUrlaub } from '../core/fotos.js';
@@ -209,6 +210,9 @@ function kopfTeil(d) {
     teile.push(h('div', { class: 'hinweis warn' }, 'Laufband heute Abend: Pflicht',
       h('small', null, t.schritte === undefined ? `Noch keine Schritte eingetragen (Grenze: ${fmt(b.ziele.schritte.pflichtGrenze)} bis 15 Uhr).` : `Erst ${fmt(t.schritte)} Schritte (Grenze: ${fmt(b.ziele.schritte.pflichtGrenze)} bis 15 Uhr).`)));
   }
+  // Schlaf: ab 21:30, wenn der 7-Tage-Schnitt mehr als 0,5 Std. unter dem Bedarf liegt (kein Push, nur Anzeige)
+  const sh = bereit ? schlafHinweis(st, d, minutenBerlin()) : null;
+  if (sh) teile.push(h('a', { class: 'hinweis info', href: '#schlaf' }, `Handy um 22:00 weg – Schlaf-Ø ${fmt(sh.schnitt, 1, true)} Std.`, h('small', null, `Dein Bedarf: ${fmt(sh.bedarf, 1)} Std. (Ø der letzten ${sh.naechte} Nächte).`)));
   // Fotos: am letzten Tag vor dem Urlaub Fotos und Bauchumfang, sonst alle x Tage (nachgeladen, weil die Fotoliste extra liegt)
   if (bereit) {
     const platz = h('div');

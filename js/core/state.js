@@ -27,7 +27,7 @@ export function standardWochenplan() {
     5: { typ: 'laufband', minuten: 30, text: 'Laufband 30 Min.' },
     // "wahl": beim Start fragt die App, welche Einheit es heute wird
     6: { typ: 'bonus', einheit: 'Kraft C', text: 'Kraft C oder Studio (Bonus)', wahl: [{ text: 'Alleine', einheit: 'Kraft C' }, { text: 'Im Studio', einheit: 'Studio' }] },
-    7: { typ: 'fussball', text: 'Hallenfußball' },
+    7: { typ: 'fussball', text: 'Hallenfußball 1 Std. (fällt aus → Spaziergang ab 45 Min.) + Check-in' },
   };
 }
 

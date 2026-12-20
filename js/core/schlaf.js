@@ -126,3 +126,19 @@ export function minText(min) {
   if (!zahl(min)) return '–';
   return min >= 60 ? `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')} Std.` : `${Math.round(min)} Min.`;
 }
+
+/** Ab dieser Uhrzeit (Minuten seit Mitternacht, 21:30) erscheint der Schlaf-Hinweis auf „Heute“. */
+export const SCHLAF_HINWEIS_AB = 21 * 60 + 30;
+
+/**
+ * Abend-Hinweis (seit 1.28): Liegt der Schlaf-Ø der letzten 7 Nächte (bis einschließlich letzte Nacht) mehr als
+ * 0,5 Std. unter dem Schlafbedarf, liefert das { schnitt, bedarf, naechte }, sonst null. Mindestens 3 Nächte mit Dauer.
+ * minuten = Uhrzeit in Berlin (Minuten seit Mitternacht); vor 21:30 immer null.
+ */
+export function schlafHinweis(state, heuteIso, minuten) {
+  if (minuten < SCHLAF_HINWEIS_AB) return null;
+  const s = schlafSchnitt(state, plusTage(heuteIso, -6), heuteIso);
+  const bedarf = schlafBedarf(state, heuteIso);
+  if (s.naechte < 3 || s.stunden === null || typeof bedarf !== 'number') return null;
+  return s.stunden < bedarf - 0.5 ? { schnitt: s.stunden, bedarf, naechte: s.naechte } : null;
+}
