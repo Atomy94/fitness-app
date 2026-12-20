@@ -41,7 +41,7 @@ export async function laden() {
   const roh = await db.lies(dbName(), [...SAMMLUNGEN, 'entwurf']);
   const vorhanden = SAMMLUNGEN.some((s) => roh[s] !== undefined);
   if (!vorhanden) {
-    S.state = S.modus === 'demo' ? demoState(heuteIso()) : leererState(heuteIso());
+    S.state = ergaenze(S.modus === 'demo' ? demoState(heuteIso()) : leererState(heuteIso()), heuteIso());
     await speichern(...SAMMLUNGEN);
   } else {
     const state = {};

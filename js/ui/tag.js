@@ -103,7 +103,7 @@ export function bereicheDetail(datum) {
 
   const ernaehrung = h('section', { class: 'karte' }, kopf('E', 'Ernährung', b.ernaehrung),
     h('ul', { class: 'liste' },
-      wertZeile('Kalorien', g(t.kcal, 'kcal'), b.kcal, `grün ${fmt(k.min)}–${fmt(k.max)} · Ziel ${fmt(k.ziel)}${k.art === 'fussball' ? ' (Fußballtag)' : k.art === 'minimal' ? ' (Minimalversion)' : ''}`),
+      wertZeile('Kalorien', g(t.kcal, 'kcal'), b.kcal, `grün ${fmt(k.min)}–${fmt(k.max)} · Ziel ${fmt(k.ziel)}${k.art === 'fussball' ? ' (Fußballtag)' : k.art === 'minimal' ? ' (Minimalversion)' : k.art === 'urlaub' ? ' (Urlaub)' : ''}`),
       wertZeile('Eiweiß', g(t.eiweiss_g, 'g'), b.eiweiss, `grün ab ${fmt(b.ziele.eiweiss.min)} g · Ziel ${fmt(b.ziele.eiweiss.ziel)} g${t.ungenau ? ' · Werte ungenau (eher 5–15 g mehr)' : ''}`),
       wertZeile('Ballaststoffe', g(t.ballaststoffe_g, 'g', 1), b.ballaststoffe, `grün ab ${fmt(b.ziele.ballaststoffe.min)} g · ohne Einfluss auf den Bereich`),
       wertZeile('Gesättigte Fette', g(t.ges_fett_g, 'g', 1), b.gesFett, `grün bis ${fmt(b.ziele.gesFett.max)} g · ohne Einfluss auf den Bereich`),
@@ -127,7 +127,7 @@ export function bereicheDetail(datum) {
 
   const sz = b.ziele.schritte;
   const schritte = h('section', { class: 'karte' }, kopf('S', 'Schritte', b.schritte),
-    h('ul', { class: 'liste' }, wertZeile('Schritte', fmt(t.schritte), b.schritte, `Ziel ${fmt(sz.ziel)}${b.minimal ? ' (Minimalversion)' : ''} · gelb ab ${fmt((sz.ziel * sz.gelbPct) / 100)}`)),
+    h('ul', { class: 'liste' }, wertZeile('Schritte', fmt(t.schritte), b.schritte, `Ziel ${fmt(sz.ziel)}${b.minimal ? ' (Minimalversion)' : b.urlaub ? ' (Urlaub)' : ''} · gelb ab ${fmt((sz.ziel * sz.gelbPct) / 100)}`)),
     b.schritteErsetzt ? h('p', { class: 'klein abstand' }, 'Fußball ersetzt Schritte') : null,
   );
 
@@ -165,6 +165,7 @@ export function tagScreen([datum]) {
       h('a', { class: 'knopf schmal', href: `#tag/${plusTage(datum, 1)}` }, 'Folgetag ›'),
     ),
     b.minimal ? h('div', { class: 'hinweis ruhig' }, 'Minimalversion aktiv') : null,
+    b.urlaub ? h('div', { class: 'hinweis ruhig' }, 'Urlaubsmodus: kein Wochenplan, jede Krafteinheit macht den Tag grün. Ziel: Gewicht und Bauchumfang halten.') : null,
     oben,
     h('h2', { class: 'klein', style: 'margin:16px 4px 8px' }, `${WT_LANG[wochentag(datum) - 1]} – Werte nachtragen oder ändern`),
     formular,

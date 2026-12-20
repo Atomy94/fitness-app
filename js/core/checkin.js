@@ -5,6 +5,8 @@ import { fmt, runde } from './zahl.js';
 import { wochenWertung, schnitt, fussballGespielt, GRUEN } from './bewertung.js';
 import { planTag } from './ziele.js';
 import { wochenProzent, streak } from './wertung.js';
+import { wocheImUrlaub, urlaubStand, studioText } from './urlaub.js';
+import { modusTitel } from './modus.js';
 
 export function wochenWerte(state, mo, heuteIso) {
   const tage = wochenTage(mo);
@@ -37,8 +39,14 @@ export function wochenWerte(state, mo, heuteIso) {
     else fussball = 'ausgefallen';
   }
 
+  // Urlaub: vereinfachter Check-in. Urlaubswochen und die Woche direkt danach (Wasser durch Reise, Salz, Essen)
+  // werden nicht nach den Entscheidungsregeln ausgewertet.
+  const imUrlaub = wocheImUrlaub(state.einstellungen, mo);
+  const urlaub = imUrlaub.urlaub ? { ...urlaubStand(state, imUrlaub.urlaub, heuteIso < so ? heuteIso : so), tageInWoche: imUrlaub.urlaubTage } : null;
+
   return {
     montag: mo, sonntag: so, kw: kw(mo),
+    urlaub, nachUrlaub: imUrlaub.nachUrlaub, regeln: imUrlaub.regeln,
     gewicht, gewichtVor, gewichtDiff: gewicht !== null && gewichtVor !== null ? gewicht - gewichtVor : null,
     bauch: bauch ? { cm: bauch.bauch_cm, datum: bauch.datum, inWoche: bauch.datum >= mo } : null,
     kraftIst, kraftSoll, kraftBonus, fussball,
@@ -58,6 +66,17 @@ const vz = (n, stellen = 1) => (n === null ? '–' : (n > 0 ? '+' : '') + fmt(n,
 /** Zeilen für Anzeige und Text: [Bezeichnung, Wert]. */
 export function checkinZeilen(w) {
   const wt = w.wertung;
+  if (w.urlaub) {
+    const u = w.urlaub;
+    return [
+      ['Urlaub', `${modusTitel(u.modus)}: ${u.tageInWoche} ${u.tageInWoche === 1 ? 'Urlaubstag' : 'Urlaubstage'} in dieser Woche`],
+      ['Gewicht Ø', w.gewicht === null ? '–' : `${fmt(w.gewicht, 1, true)} kg${u.referenz === null ? '' : ` (Referenz vor dem Urlaub ${fmt(u.referenz, 1, true)} kg, ${vz(w.gewicht - u.referenz)} kg)`}`],
+      ['Studio', `${studioText(u).replace('Studio ', '')} im ganzen Urlaub`],
+      ['Schritte Ø', fmt(w.schritte)],
+      ['Kalorien Ø', w.kcal === null ? '–' : `${fmt(w.kcal)} kcal`],
+      ['Schlaf Ø', w.schlaf === null ? '–' : `${fmt(w.schlaf, 1)} Std.`],
+    ];
+  }
   return [
     ['Gewicht Ø', w.gewicht === null ? '–' : `${fmt(w.gewicht, 1, true)} kg (${w.gewichtDiff === null ? 'keine Vorwoche' : vz(w.gewichtDiff) + ' kg zur Vorwoche'})`],
     ['Bauchumfang', w.bauch ? `${fmt(w.bauch.cm, 1)} cm (${de(w.bauch.datum)}${w.bauch.inWoche ? '' : ', ältere Messung'})` : '–'],
@@ -83,6 +102,9 @@ export function checkinJson(w, frei = {}) {
   return {
     woche: { von: w.montag, bis: w.sonntag, kw: w.kw },
     minimalversion: w.minimal,
+    entscheidungsregeln_anwenden: w.regeln,
+    ...(w.regeln ? {} : { entscheidungsregeln_grund: w.urlaub ? 'Urlaubswoche' : 'Woche direkt nach dem Urlaub (Wasser durch Reise, Salz und Essen)' }),
+    ...(w.urlaub ? { urlaub: { name: w.urlaub.modus.name || null, von: w.urlaub.modus.von, bis: w.urlaub.modus.bis, urlaubstage_in_woche: w.urlaub.tageInWoche, referenz_gewicht_kg: w.urlaub.referenz, studio: w.urlaub.studio, studio_ziel: w.urlaub.ziel, studio_bonus: w.urlaub.bonus } } : {}),
     gewicht_schnitt_kg: runde(w.gewicht, 2), gewicht_diff_vorwoche_kg: runde(w.gewichtDiff, 2),
     bauch_cm: w.bauch ? w.bauch.cm : null, bauch_datum: w.bauch ? w.bauch.datum : null,
     kraft_ist: w.kraftIst, kraft_soll: w.kraftSoll, kraft_bonus: w.kraftBonus, fussball: w.fussball,
@@ -107,7 +129,8 @@ export function checkinJson(w, frei = {}) {
 export function checkinText(w, frei = {}) {
   const zeilen = checkinZeilen(w).map(([a, b]) => `${a}: ${b}`);
   return [
-    `WOCHEN-CHECK-IN KW ${w.kw} (${de(w.montag)}–${de(w.sonntag)})${w.minimal ? ' – Minimalversion aktiv (Ziel: Gewicht und Bauchumfang halten)' : ''}`,
+    `WOCHEN-CHECK-IN KW ${w.kw} (${de(w.montag)}–${de(w.sonntag)})${w.urlaub ? ` – ${modusTitel(w.urlaub.modus)} (Ziel: Gewicht und Bauchumfang halten)` : w.minimal ? ' – Minimalversion aktiv (Ziel: Gewicht und Bauchumfang halten)' : ''}`,
+    ...(w.regeln ? [] : [w.urlaub ? 'Urlaubswoche: bitte keine Anpassungen (z. B. Kalorien) aus dieser Woche ableiten.' : 'Woche direkt nach dem Urlaub: mehr Gewicht ist meist Wasser (Reise, Salz, Essen). Bitte keine Anpassungen aus dieser Woche ableiten; bewertet wird der Schnitt nach 7 Tagen.']),
     '',
     ...zeilen,
     `Verdauung/Sättigung: ${frei.verdauung || '–'}`,

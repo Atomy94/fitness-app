@@ -11,7 +11,9 @@ import { einheitText } from './tag.js';
 import { minimalAktiv, planTag, planAuswahl } from '../core/ziele.js';
 import { neueId, uebungsSchluessel, uebungsName, tagVon } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
-import { uebungsVerlaeufe, vergleich, variante, zuletztSchwer, ergaenzePlanUebung, rekord, markiereRekorde } from '../core/kraft.js';
+import { uebungsVerlaeufe, vergleich, variante, zuletztSchwer, ergaenzePlanUebung, rekord, markiereRekorde, steigerungHinweis } from '../core/kraft.js';
+import { urlaubHeute, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
+import { modusTitel } from '../core/modus.js';
 import { pausenSignal } from '../core/signal.js';
 import { wachhalter } from '../core/wach.js';
 import { zeitBeiHaken, zeitZurueck, pauseBeginnt, pauseLaenger, pauseEndet, uebungenZumSpeichern, zeitAuswertung, berlinIso, dauerText as zeitText } from '../core/satzzeit.js';
@@ -59,6 +61,22 @@ const satzZielText = (u) => (u.sek ? `${u.saetze} × ${u.sek} Sek.` : u.wdh ? `$
 
 function zielText(u) {
   return `${satzZielText(u)}${u.kg ? ` · ${fmt(u.kg, 1)} kg${u.kg_text ? ` (${u.kg_text})` : ''}` : ''}`;
+}
+
+/** Hinweis über einer Einheit (z. B. "Aufwärmen: 5 Min. Laufband oder Rad."), aus plan.einheitHinweise. */
+function einheitHinweis(einheit) {
+  const t = ((S.state.einstellungen.plan || {}).einheitHinweise || {})[einheit];
+  return t ? h('div', { class: 'hinweis ruhig' }, t) : null;
+}
+
+/** Notiz einer Plan-Übung; bei Urlaubs-Einheiten wird "Ziel …" als "Ziel bis Einheit 3–4: …" hervorgehoben. */
+function notizAnzeige(notiz, einheit) {
+  if (!notiz) return null;
+  if (!urlaubEinheiten(S.state.einstellungen).includes(einheit)) return h('p', { class: 'klein abstand' }, notiz);
+  const teile = notiz.split(' · ');
+  const ziel = teile.find((x) => /^Ziel\b/.test(x));
+  const rest = teile.filter((x) => x !== ziel).join(' · ');
+  return h('p', { class: 'klein abstand' }, ziel ? h('b', null, `Ziel bis Einheit 3–4: ${ziel.replace(/^Ziel\s*/, '')}`) : null, ziel && rest ? h('br') : null, rest || null);
 }
 
 // ---------- Bausteine für die Gestaltung ----------
@@ -122,7 +140,7 @@ function wochenLeiste(d) {
 function einheitKarte(name, d) {
   const liste = S.state.einstellungen.plan.einheiten[name];
   const p = planTag(S.state.einstellungen, d);
-  const dran = planAuswahl(p).some((w) => w.einheit === name);
+  const dran = urlaubHeute(S.state, d) ? urlaubVorschlag(S.state, d) === name && !sortiert().some((t) => t.typ === 'kraft' && t.datum === d) : planAuswahl(p).some((w) => w.einheit === name);
   const letzte = sortiert().find((t) => t.typ === 'kraft' && t.einheit === name);
   const laeuft = !!S.entwurf && S.entwurf.einheit === name;
   const m = name.match(/^Kraft\s+(\S)/i);
@@ -130,7 +148,7 @@ function einheitKarte(name, d) {
     h('div', { class: 'zeile' },
       h('span', { class: 'ebuchstabe' }, (m ? m[1] : name.slice(0, 1)).toUpperCase()),
       h('div', { class: 'wachs' }, h('b', null, name), h('div', { class: 'klein' }, `${liste.length} Übungen · ${letzte ? `zuletzt ${deKurz(letzte.datum)}` : 'noch nie trainiert'}`)),
-      laeuft ? h('span', { class: 'marke s-gelb' }, 'läuft') : dran ? h('span', { class: 'marke akzent' }, 'heute dran') : null,
+      laeuft ? h('span', { class: 'marke s-gelb' }, 'läuft') : dran ? h('span', { class: 'marke akzent' }, urlaubHeute(S.state, d) ? 'Vorschlag' : 'heute dran') : null,
       h('span', { class: 'pfeil' }, '›'),
     ),
     h('div', { class: 'esymbole' }, liste.map((u) => kachel(u.name, 'klein'))),
@@ -142,7 +160,10 @@ function uebersicht() {
   const d = heuteIso();
   const e = st.einstellungen;
   const minimal = minimalAktiv(e, d);
-  const einheiten = Object.keys(e.plan.einheiten);
+  const urlaub = urlaubHeute(st, d);
+  const urlaubListe = urlaubEinheiten(e);
+  // Im Urlaub stehen die Urlaubs-Einheiten oben
+  const einheiten = urlaub ? [...urlaubListe, ...Object.keys(e.plan.einheiten).filter((n) => !urlaubListe.includes(n))] : Object.keys(e.plan.einheiten);
   const letzte = sortiert().slice(0, 6);
   const heutePlan = planTag(e, d);
 
@@ -151,7 +172,10 @@ function uebersicht() {
     h('section', { class: 'karte' },
       h('h2', null, 'Diese Woche'),
       wochenLeiste(d),
-      h('p', { class: 'klein abstand' }, h('b', null, 'Heute: '), heutePlan ? heutePlan.text || heutePlan.einheit || '' : 'kein Trainingsziel'),
+      urlaub
+        ? h('p', { class: 'klein abstand' }, h('b', null, `${modusTitel(urlaub.modus)}: `), `kein Wochenplan, ${studioText(urlaub)}. Jede Krafteinheit zählt.`)
+        : h('p', { class: 'klein abstand' }, h('b', null, 'Heute: '), heutePlan ? heutePlan.text || heutePlan.einheit || '' : 'kein Trainingsziel'),
+      urlaub && gesternStudio(st, d) ? h('p', { class: 'klein abstand' }, 'Gestern Studio – heute lieber Spaziergang.') : null,
       minimal ? h('p', { class: 'klein abstand' }, `Minimalversion aktiv: Kraft an den Pflichttagen je ${e.minimalKraft.minuten} Min. (erste ${e.minimalKraft.uebungen} Übungen), Laufband ohne Wertung.`) : null,
     ),
     !S.entwurf && planAuswahl(heutePlan).length > 1 && !sortiert().some((t) => t.typ === 'kraft' && t.datum === d)
@@ -214,10 +238,7 @@ function entwurfUebung(planUebung, datum, schwer) {
   const l = letzteUebung(u.name, datum);
   const b = bereich(u.wdh);
   const zeit = !!u.sek;
-  let hinweis = '';
-  if (l && b && !zeit && l.uebung.saetze.every((x) => (x.wdh || 0) >= b.max)) {
-    hinweis = l.uebung.saetze.some((x) => x.kg > 0) ? 'Obere Grenze erreicht → heute 1–2 kg mehr versuchen.' : 'Obere Grenze erreicht → langsameres Tempo oder schwerere Variante.';
-  }
+  const hinweis = l ? steigerungHinweis(u, l.uebung.saetze) : '';
   return {
     name: u.name, zeit, planNotiz: u.notiz || '', ziel: zielText(u),
     satzZiel: satzZielText(u), kgZiel: u.kg ? `${fmt(u.kg, 1)} kg` : '',
@@ -345,6 +366,8 @@ function vorbereitung(einheit, datum) {
   const satzZahl = (i) => (vorb.entscheidung === 'angenommen' && vorb.saetze[i]) || variante(liste[i], vorb.wahl[i]).saetze || 3;
   const saetze = liste.reduce((n, _, i) => n + satzZahl(i), 0);
   const knoten = h('div', null,
+    live && urlaubHeute(S.state, datum) && gesternStudio(S.state, datum) ? h('div', { class: 'hinweis warn' }, 'Gestern Studio – heute lieber Spaziergang.', h('small', null, 'Nur ein Hinweis: Du kannst trotzdem trainieren.')) : null,
+    einheitHinweis(einheit),
     live ? checkKarte(einheit, datum, liste, erg) : null,
     h('section', { class: 'karte auftakt' },
       h('div', { class: 'esymbole' }, liste.map((u, i) => kachel(variante(u, vorb.wahl[i]).name, 'klein'))),
@@ -365,7 +388,7 @@ function vorbereitung(einheit, datum) {
             h('h3', null, u.name)),
         ),
         zielChips(u),
-        u.notiz ? h('p', { class: 'klein abstand' }, u.notiz) : null,
+        notizAnzeige(u.notiz, einheit),
         h('p', { class: 'klein abstand' }, letzteZeile(u.name, datum)),
         hat ? h('button', { type: 'button', class: 'knopf schmal breit abstand', onclick: () => { vorb.wahl[i] = !vorb.wahl[i]; neu(); } },
           symbol(vorb.wahl[i] ? 'pfeilRunter' : 'pfeilHoch'), vorb.wahl[i] ? `Einfacher: ${planUebung.name}` : `Anspruchsvoller: ${planUebung.schwer.name}`) : null,
@@ -642,7 +665,7 @@ function startScreen(einheit, datumArg) {
         pips,
       ),
       h('div', { class: 'chips' }, chip('wdh', u.satzZiel || u.ziel), u.kgZiel ? chip('gewicht', u.kgZiel) : null, chip('uhr', `Pause ${u.pauseSek ?? standardPause()} s`)),
-      u.planNotiz ? h('p', { class: 'klein abstand' }, u.planNotiz) : null,
+      notizAnzeige(u.planNotiz, en.einheit),
       h('p', { class: 'klein abstand' }, u.letzte),
       u.hinweis ? h('p', { class: 'klein', style: 'color:var(--gruen);font-weight:600' }, u.hinweis) : null,
       h('div', { class: 'abstand' }, zeilen),
@@ -693,6 +716,7 @@ function startScreen(einheit, datumArg) {
   const knoten = h('div', null,
     live ? timer : h('div', { class: 'hinweis ruhig' }, `Nachtrag für ${deMitTag(datum)}`),
     en.gekuerzt ? h('div', { class: 'hinweis ruhig' }, `Minimalversion: ${en.maxMin} Min., die ersten ${en.uebungen.length} Übungen.`) : null,
+    einheitHinweis(en.einheit),
     en.uebungen.map(uebungKarte),
     eigeneKarte(),
     karte('Abschluss',

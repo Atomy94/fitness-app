@@ -200,7 +200,7 @@ test('Schritte-Phasen: 5.000 → 7.000 → 8.000', () => {
 
 test('Minimalversion: Schritte 6.000, Kalorien 2.100–2.500, Laufband ohne Wertung, Kraft Mo/Do', () => {
   const s = stand();
-  s.einstellungen.minimal.zeitraeume.push({ von: '2026-12-07', bis: null });
+  s.einstellungen.modi.push({ art: 'minimal', von: '2026-12-07', bis: null });
   const mo = '2026-12-07', di = '2026-12-08', doo = '2026-12-10', sa = '2026-12-12';
   assert.equal(minimalAktiv(s.einstellungen, '2026-12-06'), false);
   assert.equal(minimalAktiv(s.einstellungen, mo), true);
@@ -228,7 +228,7 @@ test('Minimalversion: Schritte 6.000, Kalorien 2.100–2.500, Laufband ohne Wert
 
 test('Minimalversion mit Enddatum und manuell: gilt nur im Zeitraum', () => {
   const s = stand();
-  s.einstellungen.minimal.zeitraeume.push({ von: '2026-12-07', bis: '2027-01-20' }, { von: '2026-11-16', bis: '2026-11-18' });
+  s.einstellungen.modi.push({ art: 'minimal', von: '2026-12-07', bis: '2027-01-20' }, { art: 'minimal', von: '2026-11-16', bis: '2026-11-18' });
   assert.equal(minimalAktiv(s.einstellungen, '2027-01-20'), true);
   assert.equal(minimalAktiv(s.einstellungen, '2027-01-21'), false);
   assert.equal(minimalAktiv(s.einstellungen, '2026-11-17'), true);

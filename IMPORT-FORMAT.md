@@ -29,7 +29,7 @@ Der Block darf in Code-Zäunen (```) stehen und Leerzeilen davor haben.
 
 - `gewicht_kg` (bei `tag` und `messung`) wird beim Import auf eine Nachkommastelle gerundet (ab 1.16.1).
 
-1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `rezept` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum). Alles andere ist optional.
+1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `rezept` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum; bei `modus`: `art` und `von` statt `datum`). Alles andere ist optional.
 2. **Nur vorhandene Felder werden übernommen.** Fehlende Felder lassen vorhandene Werte unverändert.
 3. **`null` bedeutet „nicht ändern“.** Ein Wert lässt sich per Import nicht löschen (das geht in der App).
 4. **Datum** immer als `JJJJ-MM-TT`. Ein Datum, das es nicht gibt, ist ein Fehler.
@@ -142,6 +142,12 @@ Tage **vor** `gueltig_ab` werden weiter mit dem alten Wert bewertet.
 | `wertung_guter_tag` | Guter Tag ab … % | 80 |
 | `schlaf_bedarf_h` | Schlafbedarf pro Nacht (Std.): Bezugslinie im Schlafdiagramm und Vorbelegung im Check vor dem Training, keine Wertung (ab 1.17) | 7,5 |
 | `check_normal_ab` / `check_leicht_ab` / `check_reduziert_ab` | Check vor dem Training: Plan normal / einfache Version / reduzierte Einheit ab Summe (3–15); darunter Spaziergang statt Kraft (ab 1.16) | 11 / 7 / 4 |
+| `urlaub_kcal_min` / `urlaub_kcal_max` | ab 1.22, Urlaubsmodus: Kalorien grün von/bis (an allen Urlaubstagen, auch sonntags; Ring-Ziel = grün ab + 100) | 2200 / 2600 |
+| `urlaub_kcal_gelb_min` / `urlaub_kcal_gelb_max` | Urlaubsmodus: darunter/darüber rot | 2000 / 2900 |
+| `urlaub_eiweiss_min` / `urlaub_eiweiss_gelb_min` | Urlaubsmodus: Eiweiß grün ab / gelb ab (Ring-Ziel bleibt `eiweiss_ziel`) | 130 / 110 |
+| `urlaub_schritte_ziel` | Urlaubsmodus: Schritte-Tagesziel (gelb über `schritte_gelb_pct`) | 7000 |
+| `urlaub_trainings_ziel` / `urlaub_trainings_bonus` | Urlaubsmodus: Studio-Einheiten im ganzen Urlaub (Ziel / Bonus) | 3 / 4 |
+| `urlaub_halten_kg` / `urlaub_halten_cm` | Urlaubsmodus: erlaubte Abweichung von Gewicht (Ø gegen Referenz) und Bauchumfang | 1,0 / 1,0 |
 | `bauch_start` / `bauch_ziel` | Bauchumfang Start / Ziel (cm) | 102 / 92 |
 
 Ein unbekannter Schlüssel ist ein Fehler (die Meldung listet alle erlaubten Schlüssel).
@@ -208,9 +214,29 @@ Bereits gespeicherte Trainings bleiben unverändert. Die Vorschau zeigt die alte
 
 Nur gelieferte Felder ändern sich. Verweist der Eintrag auf eine Einheit, die es im Plan nicht gibt, zeigt die Vorschau eine Warnung; steht die Einheit im selben Block **davor** als `einheit`, ist alles in Ordnung. Bei anderer `art` als `kraft`/`bonus` entfallen `einheit` und `wahl`.
 
+### `modus` – Modus für einen Zeitraum (ab App-Version 1.22, **ohne `datum`**)
+
+```json
+{ "typ": "modus", "art": "urlaub", "von": "2026-12-31", "bis": "2027-01-09", "name": "Reise" }
+```
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `art` | Pflicht | `urlaub` (Urlaubsmodus), `minimal` (Minimalversion) oder `normal` |
+| `von` | Pflicht, Datum | erster Tag (inklusive) |
+| `bis` | Datum | letzter Tag (inklusive). Bei `urlaub` Pflicht; bei `minimal` leer = bis auf Weiteres |
+| `name` | Text | optional, z. B. Reiseziel („Urlaubsmodus Serbien“) |
+
+- Liegt im Zeitraum schon ein anderer Modus, wird er dort unterbrochen bzw. gekürzt (z. B. eine offene Minimalversion läuft nach dem Urlaub weiter). Die Vorschau zeigt alt → neu.
+- `normal` beendet oder entfernt einen Modus im angegebenen Zeitraum, z. B. Urlaub früher beendet: `{ "typ": "modus", "art": "normal", "von": "2027-01-06", "bis": "2027-01-09" }`.
+- Fehler (ganzer Block abgelehnt): unbekannte `art`, `bis` vor `von`, `urlaub` ohne `bis`, zwei Modi im selben Block, die sich überschneiden.
+- Gleicher Import zweimal: „unverändert“.
+
+**Was der Urlaubsmodus bewirkt:** Ziele aus den Schlüsseln `urlaub_…`; der Wochenplan gilt nicht (keine roten Trainingstage, Tag mit Krafteinheit grün, sonst grau); Zähler „Studio x von y (Bonus z)“ über den ganzen Urlaub; Referenzgewicht = Ø der 7 Tage vor Beginn (wird beim Beginn festgeschrieben); Check-in vereinfacht; für Wochen mit Urlaubstagen und die Woche direkt danach `entscheidungsregeln_anwenden: false`.
+
 ## Nicht per Import änderbar
 
-Die Zeiträume der Minimalversion werden in der App eingestellt (Mehr → Einstellungen).
+Die Liste der Urlaubs-Einheiten (`einstellungen.urlaubEinheiten`) und die Kraftvorgaben der Minimalversion werden in der App eingestellt (Mehr → Einstellungen → Modus).
 
 ## Regeln für Erweiterungen (Kompatibilität)
 
@@ -256,5 +282,5 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 ## Gegenrichtung
 
 - **Wochen-Check-in → „Für Claude kopieren“:** Text mit allen Wochenwerten plus eine Zeile `JSON:` mit kompaktem JSON der Woche.
-- **Dropbox:** `stand.md` (heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht), `rezepte.md`, `sicherung/fitness-sicherung.json`.
+- **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), `rezepte.md`, `sicherung/fitness-sicherung.json`.
 - **Mehr → Daten → Export:** Block `FITNESS-EXPORT v1` mit Zielen, Plan, Wochenwertungen, Tagen, Trainings, Messungen und Blutwerten. Die Feldnamen der Tage entsprechen dem Import.

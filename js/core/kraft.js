@@ -131,6 +131,28 @@ export function vergleich(alt, neu) {
  * anspruchsvollere aus `u.schwer`. Die schwere Version erbt Sätze und Pause; Wiederholungen,
  * Haltezeit und Gewicht erbt sie nur, wenn sie selbst nichts angibt.
  */
+/** Wiederholungsbereich aus "10-12", "8", "10 je Seite" (sonst null, z. B. "max"). */
+export function wdhBereich(wdhText) {
+  const m = String(wdhText || '').match(/(\d+)(?:\s*[-–]\s*(\d+))?/);
+  return m ? { min: Number(m[1]), max: Number(m[2] || m[1]) } : null;
+}
+
+/**
+ * Steigerungsregel: Haben beim letzten Mal alle Sätze die obere Wiederholungszahl erreicht, nächstes Mal steigern.
+ * Kurzhanteln (Notiz "je Hand" oder Name mit Kurzhantel) +2 kg je Hand, Maschinen +5 kg, sonst 1–2 kg.
+ * u: Plan-Übung (name, wdh, notiz, sek) · saetze: Sätze der letzten Einheit. Liefert Text oder ''.
+ */
+export function steigerungHinweis(u, saetze) {
+  const b = wdhBereich(u.wdh);
+  if (!b || u.sek || !saetze || !saetze.length || !saetze.every((x) => (x.wdh || 0) >= b.max)) return '';
+  const text = `${u.name} ${u.notiz || ''}`.toLowerCase();
+  if (!saetze.some((x) => x.kg > 0)) return 'Obere Grenze erreicht → langsameres Tempo oder schwerere Variante.';
+  const vorne = 'Obere Wiederholungszahl in allen Sätzen erreicht → mit ca. 2 Wdh. Reserve heute';
+  if (/je hand|kurzhantel/.test(text)) return `${vorne} +2 kg je Hand.`;
+  if (/maschine|beinpresse|latzug|kabel/.test(text)) return `${vorne} +5 kg.`;
+  return 'Obere Grenze erreicht → heute 1–2 kg mehr versuchen.';
+}
+
 export function variante(u, schwer) {
   const { schwer: s, ...basis } = u;
   if (!schwer || !s || !s.name) return basis;

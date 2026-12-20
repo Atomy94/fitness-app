@@ -4,6 +4,7 @@
 // eine neue Installation beginnt. Bewertet wird immer mit dem Wert, der am jeweiligen Tag galt.
 
 import { wochentag } from './datum.js';
+import { modusAm } from './modus.js';
 
 // schluessel: [Gruppe, Bezeichnung, Einheit, Startwert]
 const LISTE = {
@@ -65,6 +66,19 @@ const LISTE = {
   check_leicht_ab: ['Check vor dem Training', 'Einfache Version ab Summe', '', 7],
   check_reduziert_ab: ['Check vor dem Training', 'Reduzierte Einheit ab Summe (darunter Spaziergang)', '', 4],
 
+  // Urlaubsmodus (siehe js/core/urlaub.js): gilt an allen Urlaubstagen, auch sonntags
+  urlaub_kcal_min: ['Urlaubsmodus', 'Kalorien grün ab', 'kcal', 2200],
+  urlaub_kcal_max: ['Urlaubsmodus', 'Kalorien grün bis', 'kcal', 2600],
+  urlaub_kcal_gelb_min: ['Urlaubsmodus', 'Kalorien gelb ab (darunter rot)', 'kcal', 2000],
+  urlaub_kcal_gelb_max: ['Urlaubsmodus', 'Kalorien gelb bis (darüber rot)', 'kcal', 2900],
+  urlaub_eiweiss_min: ['Urlaubsmodus', 'Eiweiß grün ab', 'g', 130],
+  urlaub_eiweiss_gelb_min: ['Urlaubsmodus', 'Eiweiß gelb ab (darunter rot)', 'g', 110],
+  urlaub_schritte_ziel: ['Urlaubsmodus', 'Schritte Tagesziel', 'Schritte', 7000],
+  urlaub_trainings_ziel: ['Urlaubsmodus', 'Studio-Einheiten im ganzen Urlaub (Ziel)', 'Einheiten', 3],
+  urlaub_trainings_bonus: ['Urlaubsmodus', 'Studio-Einheiten (Bonus)', 'Einheiten', 4],
+  urlaub_halten_kg: ['Urlaubsmodus', 'Gewicht halten: erlaubte Abweichung', 'kg', 1],
+  urlaub_halten_cm: ['Urlaubsmodus', 'Bauchumfang halten: erlaubte Abweichung', 'cm', 1],
+
   bauch_start: ['Bauchumfang', 'Startwert', 'cm', 102],
   bauch_ziel: ['Bauchumfang', 'Zielwert', 'cm', 92],
 };
@@ -113,14 +127,22 @@ export function setzeZiel(ziele, schluessel, gueltig_ab, wert) {
   else ziele.push({ id, schluessel, gueltig_ab, wert });
 }
 
-/** Ist die Minimalversion an diesem Tag aktiv? */
+/** Ist die Minimalversion an diesem Tag aktiv? (Modus "minimal", siehe js/core/modus.js) */
 export function minimalAktiv(einstellungen, datum) {
-  const zr = (einstellungen.minimal && einstellungen.minimal.zeitraeume) || [];
-  return zr.some((z) => z.von <= datum && (!z.bis || datum <= z.bis));
+  const m = modusAm(einstellungen, datum);
+  return !!m && m.art === 'minimal';
+}
+
+/** Ist der Urlaubsmodus an diesem Tag aktiv? */
+export function urlaubAktiv(einstellungen, datum) {
+  const m = modusAm(einstellungen, datum);
+  return !!m && m.art === 'urlaub';
 }
 
 /** Planeintrag des Wochentags (oder null). */
 export function planTag(einstellungen, datum) {
+  // Im Urlaub gilt der Wochenplan nicht (Training an frei wählbaren Tagen, siehe js/core/urlaub.js).
+  if (urlaubAktiv(einstellungen, datum)) return null;
   const plan = einstellungen.plan || {};
   // Frühere Wochenpläne gelten für Tage bis zu ihrem "bis"-Datum weiter.
   const frueher = (plan.wochenplanAlt || []).filter((a) => datum <= a.bis).sort((a, b) => (a.bis < b.bis ? -1 : 1))[0];
@@ -147,11 +169,15 @@ export function planAuswahl(planEintrag) {
 export function tagesZiele(state, datum, fussball) {
   const z = (k) => zielWert(state.ziele, k, datum);
   const minimal = minimalAktiv(state.einstellungen, datum);
+  const urlaub = urlaubAktiv(state.einstellungen, datum);
   const plan = planTag(state.einstellungen, datum);
   const fussballtag = !!plan && plan.typ === 'fussball' && !!fussball;
 
   let kcal;
-  if (fussballtag) {
+  if (urlaub) {
+    // Ring-Ziel: wie sonst 100 kcal über dem Beginn des grünen Bereichs
+    kcal = { art: 'urlaub', ziel: Math.min(z('urlaub_kcal_min') + 100, z('urlaub_kcal_max')), min: z('urlaub_kcal_min'), max: z('urlaub_kcal_max'), gelbMin: z('urlaub_kcal_gelb_min'), gelbMax: z('urlaub_kcal_gelb_max') };
+  } else if (fussballtag) {
     kcal = { art: 'fussball', ziel: z('kcal_so_ziel'), min: z('kcal_so_min'), max: z('kcal_so_max'), gelbMin: z('kcal_so_gelb_min'), gelbMax: z('kcal_so_gelb_max') };
   } else if (minimal) {
     kcal = { art: 'minimal', ziel: z('kcal_mo_sa_ziel'), min: z('kcal_minimal_min'), max: z('kcal_minimal_max'), gelbMin: z('kcal_minimal_gelb_min'), gelbMax: z('kcal_minimal_gelb_max') };
@@ -161,9 +187,12 @@ export function tagesZiele(state, datum, fussball) {
 
   return {
     minimal,
+    urlaub,
     kcal,
-    eiweiss: { ziel: z('eiweiss_ziel'), min: z('eiweiss_min'), gelbMin: z('eiweiss_gelb_min') },
-    schritte: { ziel: minimal ? z('schritte_minimal') : z('schritte_ziel'), gelbPct: z('schritte_gelb_pct'), pflichtGrenze: z('schritte_pflicht_grenze') },
+    eiweiss: urlaub
+      ? { ziel: z('eiweiss_ziel'), min: z('urlaub_eiweiss_min'), gelbMin: z('urlaub_eiweiss_gelb_min') }
+      : { ziel: z('eiweiss_ziel'), min: z('eiweiss_min'), gelbMin: z('eiweiss_gelb_min') },
+    schritte: { ziel: urlaub ? z('urlaub_schritte_ziel') : minimal ? z('schritte_minimal') : z('schritte_ziel'), gelbPct: z('schritte_gelb_pct'), pflichtGrenze: z('schritte_pflicht_grenze') },
     ballaststoffe: { min: z('ballaststoffe_min'), gelbMin: z('ballaststoffe_gelb_min') },
     gesFett: { max: z('ges_fett_max'), gelbMax: z('ges_fett_gelb_max') },
     fettMax: z('fett_max'),

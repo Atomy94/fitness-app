@@ -100,7 +100,7 @@ export function ausHealthData(d, heuteIso) {
 
   // Minimalversion: beginnt automatisch mit Phase 2 und läuft, bis sie ausgeschaltet wird.
   const phase2 = e.phasen.find((p) => p.phase === 2 && istDatum(p.from));
-  if (phase2) e.minimal.zeitraeume.push({ von: phase2.from, bis: istDatum(phase2.to) ? phase2.to : null });
+  if (phase2) e.modi.push({ art: 'minimal', von: phase2.from, bis: istDatum(phase2.to) ? phase2.to : null });
 
   // Trainingsplan
   const tp = d.training_plan || {};

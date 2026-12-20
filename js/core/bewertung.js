@@ -1,7 +1,7 @@
 // Bewertungsregeln. Drei Bereiche werden GETRENNT bewertet: Ernährung, Training, Schritte.
 // Reine Funktionen ohne Bildschirm-Code – vollständig durch tests/ abgedeckt.
 
-import { tagesZiele, planTag, minimalAktiv, zielWert } from './ziele.js';
+import { tagesZiele, planTag, minimalAktiv, urlaubAktiv, zielWert } from './ziele.js';
 import { plusTage, wochenTage, diffTage, wochentag } from './datum.js';
 import { trainingsAm } from './state.js';
 
@@ -106,12 +106,16 @@ export function trainingStatus(state, datum, heuteIso) {
   const plan = planTag(e, datum);
   const einheiten = trainingsAm(state, datum);
   const minimal = minimalAktiv(e, datum);
+  const urlaub = urlaubAktiv(e, datum);
   const ausserhalb = datum > heuteIso || (e.start && datum < e.start);
   const fehlend = datum === heuteIso ? OFFEN : ROT;
   let status = GRAU;
 
   if (ausserhalb) {
     status = LEER;
+  } else if (urlaub) {
+    // Urlaub: kein Wochenplan, keine roten Tage. Jede erledigte Krafteinheit macht den Tag grün.
+    status = einheiten.some((t) => t.typ === 'kraft' && !t.ersetzt) ? GRUEN : GRAU;
   } else if (!plan) {
     status = GRAU;
   } else if (plan.typ === 'kraft') {
@@ -147,7 +151,7 @@ export function trainingStatus(state, datum, heuteIso) {
 
   // Training ohne Wertung (Nicht-Plantag) wird als Zusatz mit Stern gezeigt.
   const zusatz = !ausserhalb && status === GRAU && einheiten.length > 0;
-  return { status, zusatz, plan, einheiten, minimal };
+  return { status, zusatz, plan, einheiten, minimal, urlaub };
 }
 
 /** Vollständige Bewertung eines Tages (alle drei Bereiche plus Einzelwerte). */
@@ -165,6 +169,7 @@ export function tagBewertung(state, datum, heuteIso) {
     ziele,
     fussball,
     minimal: ziele.minimal,
+    urlaub: ziele.urlaub,
     kcal,
     eiweiss,
     ernaehrung: ernaehrungStatus(kcal, eiweiss),

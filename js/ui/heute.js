@@ -13,7 +13,59 @@ import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
 import { schlafKarte } from './schlaf.js';
 import { kcalStatus, eiweissStatus, sonntagsMessungOffen } from '../core/bewertung.js';
-import { deMitTag, stundeBerlin, diffTage } from '../core/datum.js';
+import { deMitTag, de, stundeBerlin, diffTage } from '../core/datum.js';
+import { urlaubHeute, rueckkehr, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
+import { modusTitel } from '../core/modus.js';
+
+const vz = (n, st = 1) => (n === null || n === undefined ? '–' : `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmt(Math.abs(n), st, true)}`);
+
+/** Urlaub: Training ohne Wochenplan – Studio-Zähler, Vorschlag A/B, Hinweis nach einem Studio-Tag. */
+function urlaubTrainingKarte(b, d, u) {
+  const vorschlag = urlaubVorschlag(S.state, d);
+  const andere = urlaubEinheiten(S.state.einstellungen).filter((n) => n !== vorschlag);
+  const heuteKraft = b.einheiten.some((e) => e.typ === 'kraft' && !e.ersetzt);
+  const knoepfe = S.entwurf
+    ? h('a', { class: 'knopf haupt breit', href: `#training/start/${encodeURIComponent(S.entwurf.einheit)}/${S.entwurf.datum}` }, 'Training fortsetzen')
+    : h('div', null,
+      vorschlag ? h('a', { class: 'knopf haupt breit', href: `#training/start/${encodeURIComponent(vorschlag)}` }, `${vorschlag} öffnen (Vorschlag)`) : null,
+      andere.length ? h('div', { class: 'knopfreihe abstand' }, andere.map((n) => h('a', { class: 'knopf schmal', href: `#training/start/${encodeURIComponent(n)}` }, n))) : null,
+      h('a', { class: 'knopf schmal breit abstand', href: `#training/cardio/Spaziergang/${d}` }, 'Spaziergang eintragen'));
+  return karte('Training im Urlaub',
+    h('div', { class: 'ukopf' }, kachel('Krafttraining'), h('div', { class: 'wachs' }, h('p', { class: 'fett' }, studioText(u)), h('div', { class: 'klein' }, 'Kein Wochenplan: Jeder Tag mit Krafteinheit ist grün, alle anderen grau.'))),
+    b.einheiten.length ? h('div', { class: 'liste' }, b.einheiten.map((e) => h('a', { href: `#training/einheit/${e.id}` }, h('span', { class: 'wachs' }, `✓ ${einheitText(e)}`), h('span', { class: 'pfeil' }, '›')))) : null,
+    !heuteKraft && gesternStudio(S.state, d) ? h('div', { class: 'hinweis warn abstand' }, 'Gestern Studio – heute lieber Spaziergang.') : null,
+    !heuteKraft ? h('div', { class: 'abstand' }, knoepfe) : null,
+  );
+}
+
+/** Urlaub: Gewicht und Bauchumfang gegen die Referenz vor dem Urlaub (grün innerhalb der erlaubten Abweichung). */
+function haltenKarte(u) {
+  const zeile = (name, diff, status, einheit, text) => h('li', null, h('span', { class: 'wachs' }, name, h('div', { class: 'klein' }, text)),
+    diff === null ? h('span', { class: 'klein' }, 'noch kein Vergleich') : h('span', { class: `marke s-${status}` }, `${vz(diff)} ${einheit}`));
+  return karte('Ziel: halten',
+    h('ul', { class: 'liste' },
+      zeile('Gewicht', u.gewichtDiff, u.gewichtStatus, 'kg', u.referenz === null ? 'Keine Referenz: in den 7 Tagen vor dem Urlaub kein Gewicht eingetragen.' : `Ø im Urlaub ${u.gewichtSchnitt === null ? '–' : fmt(u.gewichtSchnitt, 1, true) + ' kg'} · Referenz ${fmt(u.referenz, 1, true)} kg (Ø der 7 Tage davor)`),
+      zeile('Bauchumfang', u.bauchDiff, u.bauchStatus, 'cm', u.bauchVorher ? `vor dem Urlaub ${fmt(u.bauchVorher.bauch_cm, 1)} cm (${de(u.bauchVorher.datum)})` : 'keine Messung vor dem Urlaub'),
+    ),
+    h('p', { class: 'klein abstand' }, 'Grün heißt: innerhalb der erlaubten Abweichung (Mehr → Einstellungen → Urlaubsmodus).'),
+  );
+}
+
+/** Erster Tag nach dem Urlaub. */
+function rueckkehrKarte(r) {
+  const zeile = (name, wert) => h('li', null, h('span', { class: 'wachs' }, name), h('b', null, wert));
+  return karte(`Willkommen zurück${r.modus.name ? ` aus ${r.modus.name}` : ''}`,
+    h('ul', { class: 'liste' },
+      zeile('Gewicht', `${r.referenz === null ? '–' : fmt(r.referenz, 1, true) + ' kg'} → ${r.gewichtJetzt === null ? '–' : fmt(r.gewichtJetzt, 1, true) + ' kg'}`),
+      zeile('Studio-Einheiten', `${r.studio} von ${r.ziel}`),
+      zeile('Ø Schritte', r.schritte === null ? '–' : fmt(r.schritte)),
+      zeile('Ø Kalorien', r.kcal === null ? '–' : `${fmt(r.kcal)} kcal`),
+    ),
+    h('div', { class: 'hinweis info abstand' }, 'Morgen früh Bauch messen und Fortschrittsfotos machen',
+      h('div', { class: 'raster2 abstand' }, h('a', { class: 'knopf schmal', href: '#fotos' }, 'Fotos'), h('a', { class: 'knopf schmal', href: '#fortschritt' }, 'Bauchumfang'))),
+    h('p', { class: 'klein abstand' }, 'Mehr Gewicht nach der Reise ist meist Wasser. Bewertet wird der Schnitt nach 7 Tagen.'),
+  );
+}
 
 /** Liest eine gewählte health-data.json ein und ersetzt den Stand. */
 export async function importiereHealthData(datei) {
@@ -145,7 +197,13 @@ function kopfTeil(d) {
   // Regel: nach 15 Uhr und unter 2.000 Schritten → Laufband am Abend ist Pflicht.
   const hatLaufband = b.einheiten.some((e) => e.typ === 'cardio' && /laufband/i.test(e.art || ''));
   const bereit = S.modus === 'demo' || st.einstellungen.eingerichtet;
-  if (bereit && stundeBerlin() >= 15 && (t.schritte ?? 0) < b.ziele.schritte.pflichtGrenze && !hatLaufband) {
+  const u = urlaubHeute(st, d);
+  if (u) {
+    teile.push(h('a', { class: 'hinweis info', href: '#mehr/einstellungen' }, `${modusTitel(u.modus)} · Tag ${u.tag} von ${u.tage} · Ziel: halten`, h('small', null, `${studioText(u)} · Ziele im Urlaub: ${fmt(b.ziele.kcal.min)}–${fmt(b.ziele.kcal.max)} kcal, Eiweiß ab ${fmt(b.ziele.eiweiss.min)} g, ${fmt(b.ziele.schritte.ziel)} Schritte`)));
+  }
+  const zurueck = rueckkehr(st, d);
+  if (zurueck) teile.push(rueckkehrKarte(zurueck));
+  if (bereit && !u && stundeBerlin() >= 15 && (t.schritte ?? 0) < b.ziele.schritte.pflichtGrenze && !hatLaufband) {
     teile.push(h('div', { class: 'hinweis warn' }, 'Laufband heute Abend: Pflicht',
       h('small', null, t.schritte === undefined ? `Noch keine Schritte eingetragen (Grenze: ${fmt(b.ziele.schritte.pflichtGrenze)} bis 15 Uhr).` : `Erst ${fmt(t.schritte)} Schritte (Grenze: ${fmt(b.ziele.schritte.pflichtGrenze)} bis 15 Uhr).`)));
   }
@@ -174,7 +232,7 @@ function kopfTeil(d) {
       ring({ wert: t.schritte ?? null, ziel: sz.ziel, status: b.schritte, titel: 'Schritte', einheit: '' }),
     ),
     h('p', { class: 'klein abstand', style: 'text-align:center' },
-      t.kcal === undefined ? 'Werte kommen aus Yazio (Claude-Import). ' : `Grüner Bereich: ${fmt(k.min)}–${fmt(k.max)} kcal${k.art === 'fussball' ? ' (Fußballtag)' : ''}. `,
+      t.kcal === undefined ? 'Werte kommen aus Yazio (Claude-Import). ' : `Grüner Bereich: ${fmt(k.min)}–${fmt(k.max)} kcal${k.art === 'fussball' ? ' (Fußballtag)' : k.art === 'urlaub' ? ' (Urlaub)' : ''}. `,
       t.ungenau ? 'Eiweiß ungenau. ' : null,
       h('a', { href: `#tag/${d}` }, 'Nachtragen'),
     ),
@@ -190,7 +248,8 @@ function kopfTeil(d) {
 
   const vorschlag = bereit ? vorschlagKarte(b) : null;
   if (vorschlag) teile.push(vorschlag);
-  teile.push(planKarte(b, d));
+  teile.push(u ? urlaubTrainingKarte(b, d, u) : planKarte(b, d));
+  if (u) teile.push(haltenKarte(u));
   teile.push(schlafKarte(d));
   return teile;
 }

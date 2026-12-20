@@ -6,6 +6,8 @@ import { plusTage, montag } from './datum.js';
 
 import { rezepteAusArchiv } from './rezepte.js';
 import { standardSnacks, quarkHinweis } from './vorschlag.js';
+import { modiAusMinimal } from './modus.js';
+import { urlaubVorlage, URLAUB_EINHEITEN_START, referenzenFestschreiben } from './urlaub.js';
 
 export const SAMMLUNGEN = ['tage', 'trainings', 'messungen', 'blutwerte', 'ziele', 'einstellungen', 'checkins', 'rezepte'];
 
@@ -44,7 +46,8 @@ export function standardEinstellungen(start) {
     start, // erster Tag des Plans; davor wird Training nicht bewertet
     profil: {},
     phasen: [],
-    minimal: { zeitraeume: [] }, // [{ von, bis|null }]
+    modi: [], // Modus je Zeitraum: [{ art: 'minimal' | 'urlaub', von, bis|null, name, referenz_kg }] (js/core/modus.js)
+    urlaubEinheiten: [...URLAUB_EINHEITEN_START], // Einheiten im Urlaub; die ersten beiden wechseln sich ab
     minimalKraft: { minuten: 20, uebungen: 3 },
     plan: { maxMinuten: 30, wochenplan: standardWochenplan(), einheiten: standardEinheiten(), progression: '' },
     zielpfad: { von: start, bis: plusTage(start, 203) }, // Bauchumfang: linear von Start- auf Zielwert
@@ -80,12 +83,22 @@ export function ergaenze(state, heuteIso) {
   if (!Array.isArray(state.rezepte)) state.rezepte = rezepteAusArchiv(state.einstellungen && state.einstellungen.archiv);
   for (const s of SAMMLUNGEN) if (state[s] === undefined || state[s] === null) state[s] = leer[s];
   const e = state.einstellungen;
+  // Bis 1.21 gab es nur die Minimalversion mit eigenen Zeiträumen: als Modi übernehmen (nichts geht verloren).
+  if (!Array.isArray(e.modi)) e.modi = modiAusMinimal(e.minimal);
+  delete e.minimal;
   const snacksNeu = e.snacks === undefined; // Stand aus einer Version vor 1.8
   for (const [k, v] of Object.entries(leer.einstellungen)) if (e[k] === undefined) e[k] = v;
   if (snacksNeu) quarkHinweis(e.snacks, e.archiv && e.archiv.nutrition_targets && e.archiv.nutrition_targets.quark_max_g_per_day);
   if (!e.plan.wochenplan) e.plan.wochenplan = standardWochenplan();
   if (!e.plan.einheiten) e.plan.einheiten = standardEinheiten();
-  if (!e.minimal.zeitraeume) e.minimal.zeitraeume = [];
+  // Urlaubs-Einheiten einmalig als Plan-Einheiten anlegen (vorhandene Einheiten bleiben unverändert)
+  if (!e.urlaubVorlage) {
+    const v = urlaubVorlage();
+    for (const [name, liste] of Object.entries(v.einheiten)) if (!e.plan.einheiten[name]) e.plan.einheiten[name] = liste;
+    e.plan.einheitHinweise = { ...v.hinweise, ...(e.plan.einheitHinweise || {}) };
+    e.urlaubVorlage = true;
+  }
+  referenzenFestschreiben(state, heuteIso);
   // Körpergewicht immer mit höchstens einer Nachkommastelle (ältere Stände hatten teils mehr)
   const eineStelle = (o) => { if (o && typeof o.gewicht_kg === 'number') o.gewicht_kg = Math.round(o.gewicht_kg * 10) / 10; };
   Object.values(state.tage).forEach(eineStelle);

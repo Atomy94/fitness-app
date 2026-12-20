@@ -8,6 +8,7 @@ import { ZIEL_INFO, setzeZiel } from './ziele.js';
 import { neueId } from './state.js';
 import { KATEGORIEN, neuesRezept } from './rezepte.js';
 import { REGIONEN } from './check.js';
+import { MODUS_ARTEN, modusEintragen, modusFehler, modusTitel, zeitraumText } from './modus.js';
 
 const CHECK_STUFEN = ['normal', 'leicht', 'reduziert', 'ersatz'];
 
@@ -49,6 +50,8 @@ export const FELDER = {
   einheit: { name: ['text*'], uebungen: ['planuebungen*'] },
   // Ein Wochentag des Wochenplans. "wahl": mehrere Einheiten zur Auswahl (die App fragt beim Start).
   plantag: { wochentag: ['wochentag*'], art: ['planart'], einheit: ['text'], minuten: G(1, 600), text: ['text'], wahl: ['planwahl'], gueltig_ab: ['datum'] },
+  // Modus für einen Zeitraum (normal beendet/entfernt einen Modus in diesem Zeitraum), siehe js/core/modus.js
+  modus: { art: ['modusart*'], von: ['datum*'], bis: ['datum'], name: ['text'] },
   blutwert: { name: ['text*'], wert: Z(-1e9, 1e9), wert_text: ['text'], einheit: ['text'], norm_min: Z(-1e9, 1e9), norm_max: Z(-1e9, 1e9) },
 };
 
@@ -68,13 +71,13 @@ export const FELD_NAMEN = {
   kniebeugen_max: 'Kniebeugen am Stück', quelle: 'Quelle', ungueltig: 'Ungültig', grund: 'Grund',
   wert: 'Wert', wert_text: 'Wert (Text)', norm_min: 'Norm ab', norm_max: 'Norm bis', name: 'Name',
   kategorie: 'Kategorie', bezug: 'Nährwerte gelten', portion: 'Portion', zutaten: 'Zutaten',
-  plantag: 'Plan', hinweis: 'Achtung', wochentag: 'Wochentag', minuten: 'Minuten', wahl: 'Auswahl', gueltig_ab: 'Gültig ab', text: 'Anzeigetext',
+  plantag: 'Plan', modus: 'Modus', von: 'Von', bis: 'Bis', hinweis: 'Achtung', wochentag: 'Wochentag', minuten: 'Minuten', wahl: 'Auswahl', gueltig_ab: 'Gültig ab', text: 'Anzeigetext',
 };
 
-const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', einheit: 'Plan-Einheit', plantag: 'Wochenplan' };
+const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus' };
 const MESSWERTE = new Set(['schlaf_h', 'schlaf_tief_min', 'schlaf_rem_min', 'schlaf_leicht_min', 'schlaf_wach_min', 'einschlafen', 'aufwachen', 'ruhepuls', 'hrv_ms']);
 const CHECK_FELDER = ['check_muskelkater', 'check_schlaf', 'check_energie', 'check_regionen', 'check_vorschlag', 'check_angenommen', 'ersetzt'];
-const OHNE_DATUM = ['ziel', 'rezept', 'einheit', 'plantag'];
+const OHNE_DATUM = ['ziel', 'rezept', 'einheit', 'plantag', 'modus'];
 const PLAN_ARTEN = ['kraft', 'laufband', 'bonus', 'fussball', 'frei'];
 const PLAN_ART_NAMEN = { kraft: 'Kraft (Pflicht)', laufband: 'Laufband', bonus: 'Kraft (Bonus)', fussball: 'Fußball', frei: 'kein Trainingsziel' };
 
@@ -155,6 +158,10 @@ function pruefeWert(spec, wert, wo, fehler) {
     const nr = Number.isInteger(wert) ? wert : kurz >= 0 ? kurz + 1 : lang >= 0 ? lang + 1 : 0;
     if (nr < 1 || nr > 7) { fehler.push(`${wo}: muss ein Wochentag sein (1–7 oder Mo, Di, Mi, Do, Fr, Sa, So).`); return undefined; }
     return nr;
+  }
+  if (typ === 'modusart') {
+    if (!MODUS_ARTEN.includes(wert)) { fehler.push(`${wo}: muss einer von ${MODUS_ARTEN.join(', ')} sein.`); return undefined; }
+    return wert;
   }
   if (typ === 'planart') {
     if (!PLAN_ARTEN.includes(wert)) { fehler.push(`${wo}: muss eines von ${PLAN_ARTEN.join(', ')} sein.`); return undefined; }
@@ -278,6 +285,13 @@ export function leseImport(text) {
     }
     if (roh.typ === 'ziel' && e.schluessel && !ZIEL_INFO[e.schluessel]) {
       fehler.push(`${wo}: unbekannter Ziel-Schlüssel "${e.schluessel}". Erlaubt: ${Object.keys(ZIEL_INFO).join(', ')}.`);
+    }
+    if (roh.typ === 'modus' && e.art && e.von) {
+      const f = modusFehler(e);
+      if (f) fehler.push(`${wo}: ${f}`);
+      // Zwei Modi im selben Block dürfen sich nicht überschneiden ("normal" darf es: es beendet nur)
+      const anderer = e.art !== 'normal' && eintraege.find((x) => x.typ === 'modus' && x.art !== 'normal' && x.von <= (e.bis || '9999-12-31') && e.von <= (x.bis || '9999-12-31'));
+      if (anderer) fehler.push(`${wo}: überschneidet sich mit Eintrag ${anderer.index + 1} (${zeitraumText(anderer)}). Zeiträume dürfen sich nicht überschneiden.`);
     }
     if (unbekannt.length) hinweise.push(`${wo}${e.datum ? ' ' + de(e.datum) : ''}: unbekannte Felder ignoriert: ${unbekannt.join(', ')}`);
     e.index = i;
@@ -425,6 +439,20 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
           if (bis >= (state.einstellungen.start || '') && !plan.wochenplanAlt.some((a) => a.bis >= bis)) plan.wochenplanAlt.push({ bis, wochenplan: structuredClone(plan.wochenplan) });
         }
         plan.wochenplan[e.wochentag] = neu;
+      }
+    } else if (e.typ === 'modus') {
+      p.datum = e.von;
+      const zeitraum = zeitraumText({ von: e.von, bis: e.bis || null });
+      p.titel = e.art === 'normal' ? `Modus normal (${zeitraum})` : `${modusTitel(e)} (${zeitraum})`;
+      const alt = state.einstellungen.modi || [];
+      const { modi, betroffen } = modusEintragen(alt, e);
+      if (gleich(modi, alt)) p.art = 'gleich';
+      else {
+        p.art = e.art === 'normal' ? 'aenderung' : 'neu';
+        p.felder = e.art === 'normal' ? [] : [{ feld: 'modus', alt: null, neu: `${modusTitel(e)}, ${zeitraum}` }];
+        // Vorhandene Zeiträume an dieser Stelle werden gekürzt, geteilt oder entfernt (keine Überschneidung)
+        for (const x of betroffen) p.felder.push({ feld: 'modus', alt: `${modusTitel(x.alt)}, ${zeitraumText(x.alt)}`, neu: x.rest.length ? x.rest.map((r) => `${modusTitel(r)}, ${zeitraumText(r)}`).join(' und ') : 'entfernt' });
+        state.einstellungen.modi = modi;
       }
     } else if (e.typ === 'blutwert') {
       p.titel = `Blutwert ${e.name}, ${de(e.datum)}`;

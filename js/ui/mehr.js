@@ -9,13 +9,77 @@ import { leseImport } from '../core/import.js';
 import { vorschauKarte } from './vorschau.js';
 import { exportText } from '../core/claude-dateien.js';
 import { istVerbunden } from '../cloud.js';
-import { ZIEL_INFO, zielWert, zielVerlauf, setzeZiel, minimalAktiv } from '../core/ziele.js';
+import { ZIEL_INFO, zielWert, zielVerlauf, setzeZiel } from '../core/ziele.js';
+import { MODUS_NAMEN, modusAm, modusListe, modusTitel, zeitraumText, modusEintragen, modusBeenden, modusFehler } from '../core/modus.js';
+import { urlaubReferenz, URLAUB_EINHEITEN_START } from '../core/urlaub.js';
 import { SAMMLUNGEN, neueId } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
 import { de, deKurz, montag, plusTage, WT_LANG, istDatum } from '../core/datum.js';
 
 const zurueck = 'mehr';
 const blur = () => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
+
+// ---------- Modus (normal, Minimalversion, Urlaub) ----------
+
+/** Neuer Modus: Formular-Zustand bleibt beim Neuzeichnen erhalten. */
+const modusForm = { art: 'urlaub', von: '', bis: '', name: '' };
+
+/** Karte "Modus": Zeiträume ansehen, eintragen, beenden, löschen. Von "Heute" aus über das Banner erreichbar. */
+function modusKarte(e, d, sichere) {
+  const st = S.state;
+  const heute = modusAm(e, d);
+  const liste = modusListe(e);
+  const uebernehme = (neuerModus) => {
+    const f = modusFehler(neuerModus);
+    if (f) { meldung(f); return; }
+    const { modi, betroffen } = modusEintragen(e.modi, neuerModus);
+    if (betroffen.length && !confirm(`Dieser Zeitraum überschneidet sich mit: ${betroffen.map((x) => `${modusTitel(x.alt)} (${zeitraumText(x.alt)})`).join(', ')}. Dort wird der neue Modus eingesetzt und der andere unterbrochen bzw. gekürzt. Fortfahren?`)) return;
+    e.modi = modi;
+    Object.assign(modusForm, { von: '', bis: '', name: '' });
+    sichere();
+  };
+  const beenden = (m) => {
+    const vorHeute = m.von < d;
+    if (!confirm(vorHeute ? `${modusTitel(m)} beenden? Gestern war der letzte Tag, ab heute gilt wieder „Normal“.` : `${modusTitel(m)} hat noch nicht begonnen und wird entfernt. Fortfahren?`)) return;
+    e.modi = modusBeenden(e.modi, m, plusTage(d, -1));
+    sichere();
+  };
+  const artWahl = h('div', { class: 'knopfreihe' }, ['urlaub', 'minimal'].map((a) => h('button', { type: 'button', class: `knopf schmal${modusForm.art === a ? ' haupt' : ''}`, onclick: () => { modusForm.art = a; neu(); } }, MODUS_NAMEN[a])));
+  return karte('Modus',
+    h('p', null, h('b', null, `Heute: ${modusTitel(heute)}`), heute ? ` (${zeitraumText(heute)})` : ''),
+    h('p', { class: 'klein' }, 'Normal gilt immer, wenn kein Zeitraum eingetragen ist. Nach dem letzten Tag eines Zeitraums gilt automatisch wieder „Normal“. Minimalversion: Minimalwerte für Schritte, Kalorien und Kraft. Urlaubsmodus: Urlaubsziele, kein Wochenplan, jede Krafteinheit zählt, Ziel ist halten.'),
+    liste.length ? h('ul', { class: 'liste abstand' }, liste.map((m) => {
+      const ref = m.art === 'urlaub' ? urlaubReferenz(st, m) : null;
+      const laeuft = m === heute;
+      return h('li', null,
+        h('span', { class: 'wachs' }, h('b', null, modusTitel(m)), laeuft ? h('span', { class: 'marke akzent', style: 'margin-left:6px' }, 'aktiv') : null,
+          h('div', { class: 'klein' }, zeitraumText(m)),
+          m.art === 'urlaub' ? h('div', { class: 'klein' }, ref === null ? 'Referenzgewicht: noch keins (Ø der 7 Tage vor Beginn)' : `Referenzgewicht ${fmt(ref, 1, true)} kg (Ø der 7 Tage vor Beginn)`) : null),
+        (laeuft || m.von > d) ? h('button', { type: 'button', class: 'knopf schmal', onclick: () => beenden(m) }, laeuft ? 'Heute beenden' : 'Entfernen') : null,
+        !laeuft && m.von <= d ? h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Zeitraum löschen', onclick: () => { if (confirm(`${modusTitel(m)} (${zeitraumText(m)}) löschen? Die Tage werden danach wie normale Tage bewertet.`)) { e.modi = e.modi.filter((x) => x !== m); sichere(); } } }, '✕') : null,
+      );
+    })) : h('p', { class: 'klein abstand' }, 'Noch kein Zeitraum eingetragen.'),
+    h('h3', { class: 'abstand' }, 'Zeitraum eintragen'),
+    artWahl,
+    h('div', { class: 'raster2 abstand' },
+      datumFeld({ label: 'Von (inklusive)', wert: modusForm.von || null, onChange: (v) => { modusForm.von = v || ''; } }),
+      (() => { const i = h('input', { type: 'date', value: modusForm.bis, onchange: () => { modusForm.bis = i.value || ''; } }); return h('label', { class: 'feld' }, h('span', null, modusForm.art === 'urlaub' ? 'Bis (inklusive)' : 'Bis (leer = bis auf Weiteres)'), i); })(),
+    ),
+    modusForm.art === 'urlaub' ? textFeld({ platzhalter: 'Name, optional (z. B. Serbien)', wert: modusForm.name, onChange: (v) => { modusForm.name = v || ''; } }) : null,
+    h('button', { type: 'button', class: 'knopf haupt breit abstand', onclick: () => {
+      if (!modusForm.von) { meldung('Bitte das Datum „Von“ eintragen.'); return; }
+      uebernehme({ art: modusForm.art, von: modusForm.von, bis: modusForm.bis || null, ...(modusForm.art === 'urlaub' && modusForm.name ? { name: modusForm.name.trim() } : {}) });
+    } }, `${MODUS_NAMEN[modusForm.art]} eintragen`),
+    h('h3', { class: 'abstand' }, 'Minimalversion: Kraft'),
+    h('div', { class: 'raster2' },
+      zahlFeld({ label: 'Kraft: Dauer', einheit: 'Min.', wert: e.minimalKraft.minuten, ganz: true, min: 5, max: 120, onChange: (v) => { if (v) { e.minimalKraft.minuten = v; speichern('einstellungen'); } } }),
+      zahlFeld({ label: 'Kraft: erste … Übungen', wert: e.minimalKraft.uebungen, ganz: true, min: 1, max: 20, onChange: (v) => { if (v) { e.minimalKraft.uebungen = v; speichern('einstellungen'); } } }),
+    ),
+    h('h3', { class: 'abstand' }, 'Urlaub: Einheiten'),
+    h('p', { class: 'klein' }, 'Diese Einheiten bietet das Training im Urlaub zuerst an. Die ersten beiden wechseln sich ab (vorgeschlagen wird die, die zuletzt nicht dran war). Durch Komma getrennt; die Übungen bearbeitest du unter Mehr → Trainingsplan.'),
+    textFeld({ wert: (e.urlaubEinheiten || URLAUB_EINHEITEN_START).join(', '), onChange: (v) => { e.urlaubEinheiten = String(v || '').split(',').map((x) => x.trim()).filter(Boolean); speichern('einstellungen'); } }),
+  );
+}
 
 // ---------- Menü ----------
 
@@ -29,7 +93,7 @@ function menue() {
       punkt('#cloud', 'Claude-Verbindung (Dropbox)', istVerbunden() ? 'Verbunden – Claude kann lesen und Einträge ablegen' : 'Einrichten, damit Claude selbst lesen und ablegen kann'),
       punkt('import', 'Von Claude importieren', 'Datenblock „FITNESS-IMPORT v1“ einfügen'),
       punkt('gesundheit', 'Gesundheit', 'Blutwerte und Supplements'),
-      punkt('einstellungen', 'Einstellungen', 'Ziele, Grenzwerte, Phasen, Minimalversion'),
+      punkt('einstellungen', 'Einstellungen', 'Modus (Urlaub, Minimalversion), Ziele, Grenzwerte'),
       punkt('plan', 'Trainingsplan', 'Wochenplan und Übungen bearbeiten'),
       punkt('daten', 'Daten', 'Sicherung, Wiederherstellung, Export, Testdaten'),
     )),
@@ -223,29 +287,8 @@ function einstellungenScreen() {
   const d = heuteIso();
   const gruppen = new Map();
   for (const [k, info] of Object.entries(ZIEL_INFO)) { if (!gruppen.has(info.gruppe)) gruppen.set(info.gruppe, []); gruppen.get(info.gruppe).push(k); }
-  const aktiv = minimalAktiv(e, d);
-  const zr = e.minimal.zeitraeume;
   const sichere = () => { speichern('einstellungen'); neu(); };
-
-  const minimal = karte('Minimalversion',
-    h('p', null, aktiv ? 'Heute aktiv.' : 'Heute nicht aktiv.', ' Schritte, Kalorien-Korridor und Training richten sich in diesen Zeiträumen nach den Minimalwerten.'),
-    h('div', { class: 'abstand' }, aktiv
-      ? h('button', { type: 'button', class: 'knopf breit', onclick: () => {
-        for (const z of zr) if (z.von <= d && (!z.bis || d <= z.bis)) z.bis = plusTage(d, -1);
-        e.minimal.zeitraeume = zr.filter((z) => !z.bis || z.bis >= z.von); sichere();
-      } }, 'Ab heute ausschalten')
-      : h('button', { type: 'button', class: 'knopf haupt breit', onclick: () => { zr.push({ von: d, bis: null }); sichere(); } }, 'Ab heute einschalten')),
-    zr.length ? h('p', { class: 'klein abstand' }, 'Zeiträume (Ende leer = bis auf Weiteres):') : null,
-    zr.map((z) => h('div', { class: 'zeile', style: 'margin-top:6px' },
-      datumFeld({ wert: z.von, onChange: (v) => { z.von = v; sichere(); } }),
-      (() => { const i = h('input', { type: 'date', value: z.bis || '', onchange: () => { z.bis = i.value || null; sichere(); } }); return i; })(),
-      h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Zeitraum löschen', onclick: () => { if (confirm('Diesen Zeitraum löschen?')) { e.minimal.zeitraeume = zr.filter((x) => x !== z); sichere(); } } }, '✕'),
-    )),
-    h('div', { class: 'raster2 abstand' },
-      zahlFeld({ label: 'Kraft: Dauer', einheit: 'Min.', wert: e.minimalKraft.minuten, ganz: true, min: 5, max: 120, onChange: (v) => { if (v) { e.minimalKraft.minuten = v; speichern('einstellungen'); } } }),
-      zahlFeld({ label: 'Kraft: erste … Übungen', wert: e.minimalKraft.uebungen, ganz: true, min: 1, max: 20, onChange: (v) => { if (v) { e.minimalKraft.uebungen = v; speichern('einstellungen'); } } }),
-    ),
-  );
+  const minimal = modusKarte(e, d, sichere);
 
   const phasen = e.phasen && e.phasen.length ? karte('Phasen (aus dem Import)', h('ul', { class: 'liste' }, e.phasen.map((p) => h('li', null,
     h('span', { class: 'wachs' }, h('b', null, `${p.phase}. ${p.name}`), h('div', { class: 'klein' }, `${istDatum(p.from) ? de(p.from) : p.from || ''}${p.to ? ' – ' + (istDatum(p.to) ? de(p.to) : p.to) : ''}${p.expected ? ' · ' + p.expected : ''}`)))))) : null;

@@ -5,6 +5,7 @@ import { h, karte, diagramm, zahlFeld, datumFeld } from './dom.js';
 import { steigerungKarte } from './training.js';
 import { gleitSchnitt, zielpfad } from '../core/bewertung.js';
 import { zielWert, minimalAktiv } from '../core/ziele.js';
+import { modusAm } from '../core/modus.js';
 import { neueId } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
 import { de, plusTage } from '../core/datum.js';
@@ -61,7 +62,7 @@ function bauchKarte(d) {
 function minimalKarte(d) {
   const st = S.state;
   if (!minimalAktiv(st.einstellungen, d)) return null;
-  const zr = st.einstellungen.minimal.zeitraeume.filter((z) => z.von <= d && (!z.bis || d <= z.bis)).sort((a, b) => (a.von < b.von ? 1 : -1))[0];
+  const zr = modusAm(st.einstellungen, d);
   const gew = gleitSchnitt(Object.values(st.tage).filter((t) => typeof t.gewicht_kg === 'number').map((t) => ({ datum: t.datum, wert: t.gewicht_kg })));
   const vorher = [...gew].reverse().find((p) => p.datum <= zr.von) || gew[0];
   const jetzt = gew.at(-1);

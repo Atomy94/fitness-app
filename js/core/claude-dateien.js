@@ -12,10 +12,28 @@ import { SAMMLUNGEN } from './state.js';
 import { KATEGORIEN, NAEHRWERTE } from './rezepte.js';
 import { fmt } from './zahl.js';
 import { de, montag, plusTage, kw, WT_LANG } from './datum.js';
+import { modusAm, modusListe, modusTitel, zeitraumText } from './modus.js';
+import { urlaubHeute, urlaubReferenz, wocheImUrlaub, studioText } from './urlaub.js';
+
+/** Modus heute für stand.md/Export. */
+function modusJson(m) {
+  if (!m) return { art: 'normal' };
+  const aus = { art: m.art, von: m.von, bis: m.bis || null };
+  if (m.name) aus.name = m.name;
+  if (typeof m.referenz_kg === 'number') aus.referenz_kg = m.referenz_kg;
+  return aus;
+}
+
+/** Referenzgewicht des laufenden, sonst des nächsten, sonst des letzten Urlaubs. */
+function referenzGewicht(state, heuteIso) {
+  const urlaube = modusListe(state.einstellungen).filter((m) => m.art === 'urlaub');
+  const m = urlaube.find((x) => x.von <= heuteIso && heuteIso <= x.bis) || urlaube.find((x) => x.von > heuteIso) || urlaube.filter((x) => x.bis < heuteIso).at(-1);
+  return m ? urlaubReferenz(state, m) : null;
+}
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
 export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 9;
+export const LIESMICH_VERSION = 10;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -33,6 +51,7 @@ function wochenUebersicht(state, heuteIso, maxWochen) {
       kcal_schnitt: w.kcalSchnitt === null ? null : Math.round(w.kcalSchnitt), kcal_schnitt_status: w.kcalSchnittStatus,
       wertung_pct: (() => { const p = wochenProzent(state, mo, heuteIso); return p.prozent === null ? null : Math.round(p.prozent); })(),
       gewicht_schnitt_kg: gewichte.length ? Math.round((gewichte.reduce((a, b) => a + b, 0) / gewichte.length) * 100) / 100 : null,
+      ...(() => { const u = wocheImUrlaub(state.einstellungen, mo); return u.regeln ? {} : { urlaub_tage: u.urlaubTage, nach_urlaub: u.nachUrlaub, entscheidungsregeln_anwenden: false }; })(),
     });
   }
   return wochen;
@@ -44,8 +63,15 @@ export function exportDaten(state, heuteIso, tageZahl) {
   const e = state.einstellungen;
   return {
     erstellt: heuteIso, zeitraum: { von: tageZahl ? ab : 'alles', bis: heuteIso },
+    modus_heute: modusJson(modusAm(e, heuteIso)),
+    modus_zeitraeume: modusListe(e).map(modusJson),
+    urlaub_referenz_gewicht_kg: referenzGewicht(state, heuteIso),
+    ...(() => {
+      const u = urlaubHeute(state, heuteIso);
+      return u ? { urlaub_fortschritt: { name: u.modus.name || null, tag: u.tag, tage: u.tage, studio: u.studio, studio_ziel: u.ziel, studio_bonus: u.bonus, gewicht_schnitt_kg: u.gewichtSchnitt, gewicht_diff_kg: u.gewichtDiff, bauch_diff_cm: u.bauchDiff } } : {};
+    })(),
     minimalversion_heute: minimalAktiv(e, heuteIso),
-    minimalversion_zeitraeume: e.minimal.zeitraeume,
+    minimalversion_zeitraeume: modusListe(e).filter((m) => m.art === 'minimal').map((m) => ({ von: m.von, bis: m.bis || null })),
     ziele_heute: Object.fromEntries(Object.keys(ZIEL_INFO).map((k) => [k, zielWert(state.ziele, k, heuteIso)])),
     ziel_aenderungen: state.ziele.filter((z) => z.gueltig_ab !== e.start).map(({ schluessel, gueltig_ab, wert }) => ({ schluessel, gueltig_ab, wert })),
     wochenplan: Object.fromEntries(Object.entries(e.plan.wochenplan).map(([wt, p]) => [WT_LANG[wt - 1], p.text || p.typ])),
@@ -76,19 +102,23 @@ export function standDatei(state, heuteIso, zeitText, version) {
   const w = wochenWertung(state, montag(heuteIso), heuteIso);
   const t = b.tag;
   const z = (v, einheit = '') => (v === undefined || v === null ? '–' : `${fmt(v, 1)}${einheit}`);
+  const mHeute = modusAm(state.einstellungen, heuteIso);
+  const u = urlaubHeute(state, heuteIso);
   return [
     '# Fitness-App: aktueller Stand',
     '',
     `Erzeugt am ${de(heuteIso)} um ${zeitText} Uhr von der App (Version ${version}). Diese Datei wird bei jedem Abgleich überschrieben.`,
     'Regeln und das Format zum Hinzufügen von Daten stehen in `LIESMICH-fuer-Claude.md`.',
     '',
+    `**Modus heute: ${modusTitel(mHeute)}${mHeute ? ` (${zeitraumText(mHeute)})` : ''}**${u ? ` · Tag ${u.tag} von ${u.tage} · ${studioText(u)} · Ziel: Gewicht und Bauchumfang halten` : mHeute && mHeute.art === 'minimal' ? ' · Ziel: Gewicht und Bauchumfang halten' : ''}`,
+    '',
     `## Heute (${de(heuteIso)})`,
     '',
     `- Kalorien: ${z(t.kcal, ' kcal')} (Ziel ${fmt(b.ziele.kcal.ziel)}, grün ${fmt(b.ziele.kcal.min)}–${fmt(b.ziele.kcal.max)}) → ${b.kcal}`,
     `- Eiweiß: ${z(t.eiweiss_g, ' g')} (grün ab ${fmt(b.ziele.eiweiss.min)}) → ${b.eiweiss}`,
     `- Schritte: ${z(t.schritte)} (Ziel ${fmt(b.ziele.schritte.ziel)}) → ${b.schritte}${b.schritteErsetzt ? ' (Fußball ersetzt Schritte)' : ''}`,
-    `- Training: ${b.plan ? b.plan.text || b.plan.typ : 'kein Trainingsziel'} → ${b.training}${b.einheiten.length ? ` (${b.einheiten.map((e) => (e.typ === 'kraft' ? e.einheit : `${e.art} ${e.dauer_min || ''} Min.`)).join(', ')})` : ''}`,
-    `- Gewicht: ${z(t.gewicht_kg, ' kg')} · Minimalversion: ${b.minimal ? 'aktiv' : 'nicht aktiv'}`,
+    `- Training: ${u ? `Urlaub, kein Wochenplan (${studioText(u)})` : b.plan ? b.plan.text || b.plan.typ : 'kein Trainingsziel'} → ${b.training}${b.einheiten.length ? ` (${b.einheiten.map((e) => (e.typ === 'kraft' ? e.einheit : `${e.art} ${e.dauer_min || ''} Min.`)).join(', ')})` : ''}`,
+    `- Gewicht: ${z(t.gewicht_kg, ' kg')}${u && u.referenz !== null ? ` · Referenz vor dem Urlaub ${z(u.referenz, ' kg')}, Ø im Urlaub ${z(u.gewichtSchnitt, ' kg')}` : ''}`,
     `- Schlaf letzte Nacht: ${z(t.schlaf_h, ' Std.')}${t.ruhepuls ? ` · Ruhepuls ${t.ruhepuls}` : ''}${t.hrv_ms ? ` · HRV ${fmt(t.hrv_ms)} ms` : ''} · Stress: ${t.stress ? `${t.stress}/10` : '–'}`,
     '',
     `## Laufende Woche (KW ${kw(heuteIso)})`,
@@ -175,7 +205,8 @@ FITNESS-IMPORT v1
     { "typ": "blutwert", "datum": "2026-11-12", "name": "Ferritin", "wert": 250, "einheit": "ng/ml", "norm_min": 30, "norm_max": 400 },
     { "typ": "rezept", "name": "Linsensuppe", "kategorie": "Mittagessen", "bezug": "100g", "kcal": 85, "eiweiss_g": 5.2, "zutaten": [ { "name": "Rote Linsen", "menge": "300 g" } ] },
     { "typ": "einheit", "name": "Kraft A", "uebungen": [ { "name": "Liegestütze", "saetze": 3, "wdh": "8-12", "kg": 0, "pause_sek": 60, "notiz": "2 Wdh. Reserve", "schwer": { "name": "Liegestütze Füße erhöht", "wdh": "6-10", "notiz": "Füße auf einem Stuhl" } }, { "name": "Seitstütz", "saetze": 2, "sek": 40, "pause_sek": 30 } ] },
-    { "typ": "plantag", "wochentag": "Sa", "art": "bonus", "einheit": "Kraft C", "text": "Kraft C oder Studio (Bonus)", "wahl": [ { "text": "Alleine", "einheit": "Kraft C" }, { "text": "Im Studio", "einheit": "Studio" } ], "gueltig_ab": "2026-11-21" }
+    { "typ": "plantag", "wochentag": "Sa", "art": "bonus", "einheit": "Kraft C", "text": "Kraft C oder Studio (Bonus)", "wahl": [ { "text": "Alleine", "einheit": "Kraft C" }, { "text": "Im Studio", "einheit": "Studio" } ], "gueltig_ab": "2026-11-21" },
+    { "typ": "modus", "art": "urlaub", "von": "2026-12-31", "bis": "2027-01-09", "name": "Reise" }
   ]
 }
 \`\`\`
@@ -184,7 +215,7 @@ Der Nutzer sieht beim nächsten Öffnen der App eine Vorschau (alter Wert → ne
 
 ### Regeln
 
-- Pflicht sind nur \`typ\` und \`datum\` (JJJJ-MM-TT). Ausnahmen: \`ziel\` braucht \`gueltig_ab\`, \`schluessel\`, \`wert\`; \`rezept\` und \`einheit\` brauchen \`name\` und haben kein Datum; \`plantag\` braucht \`wochentag\` und hat kein Datum; \`training\` braucht \`einheit\`, \`cardio\` braucht \`art\`, \`blutwert\` braucht \`name\`.
+- Pflicht sind nur \`typ\` und \`datum\` (JJJJ-MM-TT). Ausnahmen: \`ziel\` braucht \`gueltig_ab\`, \`schluessel\`, \`wert\`; \`rezept\` und \`einheit\` brauchen \`name\` und haben kein Datum; \`plantag\` braucht \`wochentag\` und hat kein Datum; \`modus\` braucht \`art\` und \`von\` statt \`datum\`; \`training\` braucht \`einheit\`, \`cardio\` braucht \`art\`, \`blutwert\` braucht \`name\`.
 - Nur Felder angeben, die du wirklich kennst. Fehlende Felder und \`null\` lassen vorhandene Werte unverändert. Nichts schätzen oder erfinden.
 - Zahlen mit Punkt (93.4). Ein einziger ungültiger Eintrag führt dazu, dass die App die ganze Datei ablehnt.
 - Unbekannte Felder werden ignoriert. Unbekannte Typen sind ein Fehler.
@@ -199,6 +230,7 @@ Der Nutzer sieht beim nächsten Öffnen der App eine Vorschau (alter Wert → ne
 - **rezept**: name, kategorie (${KATEGORIEN.join(' / ')}), bezug („portion“ oder „100g“), portion, zutaten [ { name, menge } ], kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz. Gleicher Name ergänzt das vorhandene Rezept.
 - **einheit** (Trainingsplan, kein Datum): name (z. B. „Kraft A“) und uebungen [ { name, saetze, wdh (Zahl oder Text wie „8-12“), kg (Startgewicht), sek (bei Halteübungen statt wdh), pause_sek (vorgeschriebene Pause nach jedem Satz), notiz, schwer } ]. \`schwer\` ist optional die anspruchsvollere Version derselben Übung: { name (Pflicht), wdh, kg, sek, saetze, pause_sek, notiz }; was dort fehlt, übernimmt die App von der einfachen Version. Der Nutzer wählt vor dem Training per Knopf zwischen einfacher und anspruchsvoller Version. **Ersetzt die komplette Übungsliste** dieser Einheit; die Reihenfolge zählt (in der Minimalversion werden nur die ersten Übungen gemacht). Den aktuellen Plan findest du in \`stand.md\` unter \`einheiten_plan\`. Nur auf ausdrücklichen Wunsch des Nutzers ändern.
 - **plantag** (Wochenplan, kein Datum): wochentag (Pflicht: 1–7 oder Mo…So), art (kraft = Pflicht, bonus, laufband, fussball, frei), einheit (bei kraft/bonus), minuten (bei laufband), text (Anzeigetext), wahl [ { text, einheit } ] (2–4 Möglichkeiten: die App fragt beim Start, welche Einheit es wird; leere Liste entfernt die Auswahl), gueltig_ab (ab diesem Datum; frühere Tage werden weiter nach dem alten Plan bewertet). Nur gelieferte Felder ändern sich. Einheiten, auf die verwiesen wird, müssen im Plan vorhanden sein oder im selben Block als \`einheit\` davor stehen. Nur auf ausdrücklichen Wunsch des Nutzers ändern.
+- **modus** (ab 1.22, kein Datum): art (Pflicht: urlaub, minimal oder normal), von (Pflicht, JJJJ-MM-TT, inklusive), bis (inklusive; bei urlaub Pflicht, bei minimal leer = bis auf Weiteres), name (optional, z. B. Reiseziel). Setzt den Modus für diesen Zeitraum. Liegt dort schon ein anderer Modus, wird er an dieser Stelle unterbrochen bzw. gekürzt (die Vorschau zeigt das). art "normal" beendet oder entfernt einen Modus im angegebenen Zeitraum (z. B. Urlaub früher beendet: { "typ": "modus", "art": "normal", "von": "2027-01-06", "bis": "2027-01-09" }). Zwei Modi im selben Block dürfen sich nicht überschneiden. Nur auf Wunsch des Nutzers.
 - **ziel**: gilt ab \`gueltig_ab\`; frühere Tage behalten den alten Wert. Erlaubte Schlüssel:
 
 ${ziele}
@@ -206,6 +238,8 @@ ${ziele}
 ## Bewertung in der App (zum Verständnis)
 
 Drei Bereiche werden getrennt bewertet: Ernährung (Kalorien-Korridor und Eiweiß), Training (nur an Plantagen), Schritte. Es gibt bewusst keinen Gesamtwert. Hauptkennzahl ist der Bauchumfang, beim Gewicht zählt der 7-Tage-Schnitt. Essen wird nicht in der App geloggt, die Tageswerte stammen aus Yazio.
+
+**Modus (ab 1.22):** Jeder Tag hat einen Modus: normal, minimal (Minimalversion) oder urlaub. Den Modus heute und alle Zeiträume findest du in stand.md (Kopfzeile „Modus heute“, JSON modus_heute und modus_zeitraeume). Im **Urlaubsmodus** gelten die Zielschlüssel urlaub_… (Kalorien-Korridor an allen Tagen gleich, auch sonntags; Eiweiß grün ab urlaub_eiweiss_min, das Ring-Ziel bleibt eiweiss_ziel; Schritte urlaub_schritte_ziel). Der Wochenplan gilt im Urlaub nicht: Es gibt keine roten Trainingstage, jeder Tag mit erledigter Krafteinheit ist grün, alle anderen grau. Gezählt werden Studio-Einheiten im ganzen Urlaub gegen urlaub_trainings_ziel (Bonus urlaub_trainings_bonus); im Urlaub nutzt der Nutzer die Plan-Einheiten „Gym A“, „Gym B“ (wechseln sich ab) und „Band-Zirkel“ (Ersatz). Erfolg im Urlaub = Gewicht und Bauchumfang halten: Referenz ist der Gewichtsschnitt der 7 Tage vor Urlaubsbeginn (urlaub_referenz_gewicht_kg), grün innerhalb ±urlaub_halten_kg bzw. ±urlaub_halten_cm. Während des Urlaubs steht in stand.md urlaub_fortschritt (Tag x von y, Studio-Zähler). **Wichtig für den Wochen-Check-in:** Für Wochen mit Urlaubstagen und für die Woche direkt nach dem Urlaub gelten KEINE Entscheidungsregeln (z. B. keine Kalorien-Anpassung wie „−150 kcal“), denn mehr Gewicht nach der Reise ist meist Wasser; bewertet wird der Schnitt nach 7 Tagen. Der Check-in enthält dann "entscheidungsregeln_anwenden": false mit Grund, die Wochen in stand.md tragen urlaub_tage bzw. nach_urlaub.
 
 **Fußball ersetzt Schritte (ab 1.20):** Beim Fußball ist kein Handy dabei. Gibt es an einem Tag Cardio-Einträge mit Fußball in der Art (z. B. art "Hallenfußball") mit zusammen mindestens fussball_ersetzt_schritte_min Minuten (Zielschlüssel, Startwert 45, per typ "ziel" änderbar), gilt der Bereich Schritte an diesem Tag als grün (Tageswertung Schritte 100 %), egal wie viele Schritte gemessen wurden. Der Tag zählt bei „Schritte x von 7 Tagen“ als erfüllt; der Schrittdurchschnitt rechnet weiter nur mit echten Schritten. In stand.md trägt so ein Tag zusätzlich "schritte_ersetzt_durch_fussball": true. Gilt rückwirkend für alle Tage.
 `;

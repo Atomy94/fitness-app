@@ -57,7 +57,9 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
   datum.js              Datum, Wochen, Berlin-Zeit
   zahl.js               deutsche Zahlen lesen/ausgeben
   state.js              Aufbau der Daten, Startzustand, Standardplan
-  ziele.js              Zielschlüssel, zielWert(datum), Minimalversion, Wochenplan je Datum
+  ziele.js              Zielschlüssel, zielWert(datum), minimalAktiv/urlaubAktiv, Wochenplan je Datum (im Urlaub null)
+  modus.js              Modus je Zeitraum (normal/minimal/urlaub): modusAm, modusEintragen (schneidet Überschneidungen aus), modusBeenden
+  urlaub.js             Urlaubsmodus: Studio-Zähler, Referenzgewicht, Halten, Vorschlag A/B, Rückkehr, Check-in-Einordnung, Vorlage Gym A/B/Band-Zirkel
   bewertung.js          alle Farbregeln, Wochenwertung, 7-Tage-Schnitt, Zielpfad
   import.js             Claude-Import (prüfen, Vorschau, anwenden)
   erstimport.js         health-data.json → App-Stand
@@ -82,7 +84,7 @@ js/ui/                  Bildschirme, je ein Modul
   symbole.js (eigene SVG-Symbole; uebungsArt(name) ordnet Übungen/Sportarten Symbol und Farbgruppe zu; kachel())
   wertung.js (Anzeige der Wertung: große Zahl + drei Bereichsbalken)
   cloud.js (#cloud, Claude-Verbindung)  vorschau.js (Import-Vorschau, von Einfüge-Import und Dropbox-Eingang benutzt)
-tests/                  node:test – bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
+tests/                  node:test – urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
 tools/                  server.mjs (Vorschau), make-icons.mjs
 ```
 
@@ -99,7 +101,7 @@ IndexedDB-Datenbank `fitness-app` (echte Daten) bzw. `fitness-app-demo` (Testdat
 | `messungen` | Liste, ein Eintrag je Datum+Quelle: `bauch_cm, koerperfett_pct, gewicht_kg, muskelmasse_kg, …, liegestuetze_max, kniebeugen_max, quelle, ungueltig, grund` |
 | `blutwerte` | Liste: `{ id, datum, name, wert, wert_text, einheit, norm_min, norm_max }` |
 | `ziele` | Liste: `{ id, schluessel, gueltig_ab, wert }` – Schlüssel siehe `ZIEL_INFO` / IMPORT-FORMAT.md |
-| `einstellungen` | `start, profil, phasen, minimal.zeitraeume[{von,bis}], minimalKraft, plan{maxMinuten, wochenplan{1..7: { typ, einheit, minuten, text, wahl:[{ text, einheit }] }}, wochenplanAlt[{bis, wochenplan}], einheiten{Name:[{ name, saetze, wdh, kg, kg_text, sek, pause_sek, notiz, schwer:{ name, wdh, kg, sek, saetze, pause_sek, notiz } }]}, progression}, zielpfad{von,bis}, pauseSek, snacks:[{ id, name, kcal, eiweiss_g, fett_g, hinweis }], vorschlagAbStunde, autoImportOhneVorschau, supplements, letzteSicherung, eingerichtet, archiv` |
+| `einstellungen` | `start, profil, phasen, modi[{ art: 'minimal'|'urlaub', von, bis|null, name, referenz_kg }] (bis 1.21: minimal.zeitraeume, wird von ergaenze() übernommen), minimalKraft, urlaubEinheiten, urlaubVorlage, plan{maxMinuten, wochenplan{1..7: { typ, einheit, minuten, text, wahl:[{ text, einheit }] }}, wochenplanAlt[{bis, wochenplan}], einheitHinweise{Name: Text}, einheiten{Name:[{ name, saetze, wdh, kg, kg_text, sek, pause_sek, notiz, schwer:{ name, wdh, kg, sek, saetze, pause_sek, notiz } }]}, progression}, zielpfad{von,bis}, pauseSek, snacks:[{ id, name, kcal, eiweiss_g, fett_g, hinweis }], vorschlagAbStunde, autoImportOhneVorschau, supplements, letzteSicherung, eingerichtet, archiv` |
 | `checkins` | Objekt je Montag: `{ verdauung, besonderheiten }` |
 | `rezepte` | Liste: `{ id, name, kategorie (Frühstück/Mittagessen/Abendessen/Snacks), bezug:'portion'|'100g', portion, zutaten:[{ name, menge }], kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz }`. Fehlt die Sammlung (Stand aus 1.0), baut `ergaenze()` sie aus `einstellungen.archiv`. |
 | `fotos` | Metadaten der Fortschrittsfotos `[{ id, datum, ansicht (vorne/seite/hinten), hochgeladen, erstellt }]`; Bilder einzeln unter `foto:<id>` als `{ typ, daten, mini }` (Bytes), dazu `fotos-geloescht` (Dateinamen, die beim Abgleich in der Dropbox gelöscht werden). **Nicht** im Datenstand, nicht in Sicherung, Export oder stand.md. |
@@ -122,12 +124,26 @@ Status: `gruen` geschafft · `gelb` knapp · `rot` verfehlt · `grau` trifft nic
   - Training ohne Wertung wird als Zusatz mit Stern gezeigt.
 - **Fußball und Kalorien:** Schalter `tag.fussball`. Ohne Schalter: Fußball-Einheit eingetragen = gespielt; heute/Zukunft = laut Plan gespielt; vergangener Tag = nicht gespielt (dann gilt das Mo–Sa-Ziel).
 - **Wochenwertung:** Ernährung x/7, Training x/y Plantage (y = Tage mit Wertung), Schritte x/7, dazu Schritte-Schnitt und Kalorien-Wochenschnitt mit eigener Bewertung (zwischen „grün bis“ und „gelb bis“ ist gelb).
-- **Minimalversion** (Zeiträume in den Einstellungen): Schritte 6.000, Kalorien 2.100–2.500 grün, Kraft an Pflichttagen 20 Min./erste 3 Übungen, Laufband ohne Wertung. „Gewicht und Bauchumfang halten“ gilt als Erfolg und wird so angezeigt.
+- **Minimalversion** (Modus `minimal`, Zeiträume unter Mehr → Einstellungen → Modus): Schritte 6.000, Kalorien 2.100–2.500 grün, Kraft an Pflichttagen 20 Min./erste 3 Übungen, Laufband ohne Wertung. „Gewicht und Bauchumfang halten“ gilt als Erfolg und wird so angezeigt.
 - **Fußball ersetzt Schritte (seit 1.20, `schritteDurchFussball()`):** Cardio-Einträge mit Fußball in der Art (z. B. „Hallenfußball“) mit zusammen mindestens `fussball_ersetzt_schritte_min` Minuten (Ziel, Startwert 45) → Schritte grün und Tageswertung Schritte 100 %, egal wie viele Schritte. Zählt bei „Schritte x/7“; der Schrittdurchschnitt bleibt nur aus echten Schritten. Gilt rückwirkend (wird berechnet, nicht gespeichert). Tagesansicht: Hinweis „Fußball ersetzt Schritte“; stand.md/Export: `schritte_ersetzt_durch_fussball: true` am Tag.
 - **Regel 15 Uhr:** ab 15:00 und Schritte unter `schritte_pflicht_grenze` → „Laufband heute Abend: Pflicht“.
 - **Gewicht** wird immer mit höchstens einer Nachkommastelle gespeichert (seit 1.16.1: Import, Eingabefeld und beim Laden vorhandener Daten gerundet). Hauptlinie ist der 7-Tage-Schnitt (`gleitSchnitt`). **Bauchumfang** ist die Hauptkennzahl, mit linearem Zielpfad.
 - Schlaf, Ruhepuls, HRV und Stress werden angezeigt, nicht bewertet (siehe „Schlaf“).
 - **Sonntags-Hinweis (seit 1.15):** Sonntags zeigt „Heute“ „Bauchumfang messen und Fotos machen“ (Knöpfe zur Tagesansicht mit dem Feld Bauchumfang und, seit 1.18, zu den Fotos), bis für diesen Sonntag ein gültiger Bauchumfang eingetragen ist (`sonntagsMessungOffen()` in `js/core/bewertung.js`, Messung mit beliebiger Quelle).
+
+## Modus und Urlaubsmodus (seit 1.22, `js/core/modus.js`, `js/core/urlaub.js`)
+
+- **Modus je Zeitraum:** normal (kein Eintrag), `minimal` (Minimalversion) oder `urlaub`. Gespeichert in `einstellungen.modi` (von/bis inklusive, Urlaub mit Pflicht-Enddatum, optional `name`). Zeiträume überschneiden sich nie: `modusEintragen()` schneidet vorhandene an der Stelle aus (eine offene Minimalversion läuft nach dem Urlaub weiter). Nach dem Enddatum gilt automatisch normal. Einstellbar unter Mehr → Einstellungen → Modus (dorthin führt auch das Banner auf „Heute“) und per Import `modus`.
+- **Migration:** `ergaenze()` übernimmt `minimal.zeitraeume` aus älteren Ständen/Sicherungen als `modi` und entfernt `minimal`. Der Export behält `minimalversion_heute`/`minimalversion_zeitraeume` (abgeleitet).
+- **Urlaub, Ziele:** Schlüssel `urlaub_…` (Gruppe „Urlaubsmodus“), Kalorien an allen Urlaubstagen gleich (auch Fußball-Sonntag), Eiweiß grün/gelb aus den Urlaubsschlüsseln, Ring-Ziel bleibt `eiweiss_ziel`, Schritte `urlaub_schritte_ziel`. `tagesZiele()` liefert `urlaub: true`, `kcal.art: 'urlaub'`.
+- **Urlaub, Training:** `planTag()` liefert im Urlaub `null`. `trainingStatus`: erledigte Krafteinheit (nicht `ersetzt`) grün, sonst grau (nie rot). Zähler „Studio x von y (Bonus z)“ (`studioTage()`, Tage mit Krafteinheit im ganzen Urlaub) auf Heute, im Kalender („Diese Woche“) und im Check-in. Training bietet zuerst `einstellungen.urlaubEinheiten` an (Start: Gym A, Gym B, Band-Zirkel); `urlaubVorschlag()`: die ersten beiden wechseln sich ab, vorgeschlagen wird die zuletzt nicht gemachte. Hinweis „Gestern Studio – heute lieber Spaziergang.“ (nicht blockierend).
+- **Vorlage:** `ergaenze()` legt Gym A, Gym B und Band-Zirkel einmalig (`urlaubVorlage`-Flag) als Plan-Einheiten in den DATEN an, nur wenn der Name fehlt; Hinweise über der Einheit in `plan.einheitHinweise` (Aufwärmen, Ablauf Zirkel). kg = Startgewicht (Kurzhanteln je Hand), Ziel in der Notiz; bei Urlaubs-Einheiten zeigt das Training den Notiz-Teil „Ziel …“ als „Ziel bis Einheit 3–4: …“. Bandstärke bei Klimmzügen bis Punkt 5 in der Notiz.
+- **Steigerung** (`steigerungHinweis()` in `js/core/kraft.js`): alle Sätze an der oberen Wiederholungszahl → Kurzhantel („je Hand“/Kurzhantel) +2 kg je Hand, Maschine (Maschine/Beinpresse/Latzug/Kabel) +5 kg, sonst 1–2 kg.
+- **Halten:** Referenz = Ø Gewicht der 7 Tage vor Urlaubsbeginn, wird ab Beginn in `referenz_kg` festgeschrieben (`referenzenFestschreiben()` in `ergaenze()`). Heute-Karte „Ziel: halten“: Ø der Urlaubstage gegen Referenz, grün innerhalb ±`urlaub_halten_kg`, gelb bis doppelt, sonst rot; Bauchumfang gegen die letzte Messung vor Beginn (±`urlaub_halten_cm`).
+- **Anzeige:** Heute-Banner „Urlaubsmodus Name · Tag x von y · Ziel: halten“, Karte „Training im Urlaub“ statt Wochenplan, keine 15-Uhr-Laufband-Regel. Kalender: Koffer-Symbol oben links an Urlaubstagen. Tagesansicht: Hinweis.
+- **Check-in:** Urlaubswoche vereinfacht (Gewicht Ø vs. Referenz, Studio, Schritte Ø, Kalorien Ø, Schlaf Ø). Wochen mit Urlaubstagen und die Woche direkt danach: `entscheidungsregeln_anwenden: false` mit Grund (JSON und Text; die Regeln selbst wendet Claude an, siehe LIESMICH).
+- **Rückkehr:** am ersten Tag nach dem Urlaub Karte „Willkommen zurück“ (Gewicht Referenz → jetzt, Studio, Ø Schritte, Ø Kalorien, „Morgen früh Bauch messen und Fortschrittsfotos machen“, Wasser-Hinweis).
+- **stand.md:** Kopfzeile „Modus heute: …“, JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt`; Wochen mit `urlaub_tage`/`nach_urlaub`.
 
 ## Tages- und Wochenwertung in Prozent (seit 1.9, Umsetzung: `js/core/wertung.js`)
 
@@ -191,7 +207,7 @@ Zusätzlich zu den Farbstatus der drei Bereiche. Pro Tag 0–100 %, nie mehr.
 Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 
 - Textblock beginnt mit `FITNESS-IMPORT v1`, danach JSON `{ "eintraege": [ … ] }`.
-- Typen: `tag`, `training`, `cardio`, `messung`, `ziel`, `blutwert`, `rezept` (ohne Datum, Schlüssel ist der Name), `einheit` (ohne Datum; ersetzt die Übungsliste einer Plan-Einheit oder legt eine neue an), `plantag` (ohne Datum; ändert einen Wochentag des Wochenplans, auch mit Auswahl mehrerer Einheiten).
+- Typen: `tag`, `training`, `cardio`, `messung`, `ziel`, `blutwert`, `modus` (ohne Datum, `art`/`von`/`bis`/`name`, seit 1.22), `rezept` (ohne Datum, Schlüssel ist der Name), `einheit` (ohne Datum; ersetzt die Übungsliste einer Plan-Einheit oder legt eine neue an), `plantag` (ohne Datum; ändert einen Wochentag des Wochenplans, auch mit Auswahl mehrerer Einheiten).
 - Pflicht nur `typ` und `datum` (plus Kennfelder: `einheit`, `art`, `name`, bei `ziel`: `gueltig_ab`, `schluessel`, `wert`).
 - Nur vorhandene Felder werden übernommen; `null` = nicht ändern.
 - Vorschau (neu / alt → neu) vor dem Speichern; gespeichert wird erst nach „Übernehmen“.
@@ -249,7 +265,7 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - Rezepte aus der health-data.json: `standard_meals` (pro Portion) und `foods_per_100g` (pro 100 g). Die Kategorie wird geschätzt (Gerichte → Abendessen) und ist in der App änderbar.
 
 - Eiweißwerte bis 13.11.2026 sind 5–15 g zu niedrig (falsches Proteinpulver in Yazio). Diese Tage tragen `ungenau: true` und werden als „Werte ungenau“ gezeigt. Ein neuer Eiweißwert per Import entfernt die Markierung.
-- Die Minimalversion beginnt laut Erstimport am 07.12.2026 ohne Enddatum (Prüfungstermin unbekannt); der Nutzer schaltet sie aus oder trägt ein Ende ein.
+- Die Minimalversion beginnt laut Erstimport am 07.12.2026 ohne Enddatum (Prüfungstermin unbekannt); der Nutzer schaltet sie aus oder trägt ein Ende ein. Ein Urlaub (ab 31.12.2026 geplant) unterbricht sie nur.
 - Blutwerte ohne Normbereich in der Quelldatei werden ohne Markierung angezeigt.
 - Tanita-Messung mit `ungueltig` bleibt sichtbar (ausgegraut), fließt nicht in Verläufe ein.
 

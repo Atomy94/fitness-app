@@ -349,6 +349,9 @@ pre.block { white-space: pre-wrap; word-break: break-word; font: 12px/1.4 ui-mon
 .tagz { position: relative; }
 .tjoker { position: absolute; top: 2px; right: 2px; line-height: 0; color: var(--akzent); }
 .tjoker .sym { width: 11px; height: 11px; fill: currentColor; stroke-width: 1; }
+.turlaub { position: absolute; top: 2px; left: 2px; line-height: 0; color: var(--akzent); }
+.turlaub .sym { width: 11px; height: 11px; }
+.turlaub.fest { position: static; display: inline-block; vertical-align: middle; margin-right: 3px; }
 .tjoker.fest { position: static; display: inline-block; vertical-align: middle; margin-right: 3px; }
 
 /* Bestwerte */

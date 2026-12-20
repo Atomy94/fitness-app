@@ -5,6 +5,8 @@ import { h, karte, punkt, marke, diagramm, STATUS_ZEICHEN } from './dom.js';
 import { tagBewertung, wochenWertung } from '../core/bewertung.js';
 import { tagWertung, wochenProzent, wochenVerlauf, streak } from '../core/wertung.js';
 import { symbol } from './symbole.js';
+import { urlaubAktiv } from '../core/ziele.js';
+import { urlaubHeute, studioText } from '../core/urlaub.js';
 import { wertungBlock, wertungStatus } from './wertung.js';
 import { fmt } from '../core/zahl.js';
 import { MONATE, WT_KURZ, monatsRaster, montag, plusTage, deKurz, kw } from '../core/datum.js';
@@ -19,12 +21,13 @@ function tagZelle(datum, imMonat, heuteD) {
   const nr = Number(datum.slice(8));
   const klassen = ['tagz', imMonat ? '' : 'fremd', datum === heuteD ? 'heute' : ''];
   const jokerMarke = jokerTage.has(datum) ? h('span', { class: 'tjoker', title: 'Joker-Tag' }, symbol('joker')) : null;
+  const urlaubMarke = urlaubAktiv(S.state.einstellungen, datum) ? h('span', { class: 'turlaub', title: 'Urlaubsmodus' }, symbol('koffer')) : null;
   if (sicht.filter === 'alle') {
     return h('a', { class: klassen.join(' '), href: `#tag/${datum}` },
       h('span', { class: 'nr' }, nr),
       w.gewertet ? h('span', { class: `tpct wert-s s-${wertungStatus(w.prozent, w.schwelle)}` }, `${fmt(w.prozent)}${w.vorlaeufig ? '*' : ''}`) : h('span', { class: 'tpct' }, ''),
       h('span', { class: 'dreier' }, punkt(b.ernaehrung, 'E'), punkt(b.training, 'T', b.zusatz), punkt(b.schritte, 'S')),
-      jokerMarke,
+      jokerMarke, urlaubMarke,
     );
   }
   const status = b[sicht.filter];
@@ -32,7 +35,7 @@ function tagZelle(datum, imMonat, heuteD) {
   return h('a', { class: [...klassen, 'voll', `s-${status}`].join(' '), href: `#tag/${datum}` },
     h('span', { class: 'nr' }, nr),
     h('span', { class: 'zeichen' }, stern ? '★' : STATUS_ZEICHEN[status]),
-    jokerMarke,
+    jokerMarke, urlaubMarke,
   );
 }
 
@@ -104,6 +107,7 @@ export function kalenderScreen() {
       h('div', { class: 'legende' },
         h('span', null, punkt('gruen', '✓'), 'geschafft'), h('span', null, punkt('gelb', '≈'), 'knapp'), h('span', null, punkt('rot', '✕'), 'verfehlt'),
         h('span', null, punkt('grau', '–'), 'trifft nicht zu'), h('span', null, punkt('leer', ''), 'keine Daten'), h('span', null, '★ Zusatztraining'), h('span', null, h('span', { class: 'tjoker fest' }, symbol('joker')), 'Joker-Tag'),
+        h('span', null, h('span', { class: 'turlaub fest' }, symbol('koffer')), 'Urlaub'),
         sicht.filter === 'alle' ? h('span', null, 'E = Ernährung · T = Training · S = Schritte · Zahl = Tageswertung in % (* = vorläufig)') : null,
       ),
     ),
@@ -112,7 +116,9 @@ export function kalenderScreen() {
       wertungBlock({ prozent: dieseProzent.prozent, bereiche: dieseProzent.bereiche, schwelle: dieseProzent.schwelle, vorlaeufig: dieseProzent.vorlaeufig, unter: `${dieseProzent.anzahl} ${dieseProzent.anzahl === 1 ? 'gewerteter Tag' : 'gewertete Tage'}`, leerText: 'noch kein gewerteter Tag' }),
       h('ul', { class: 'liste abstand' },
         h('li', null, punkt('grau', 'E'), h('span', { class: 'wachs' }, 'Ernährung'), h('b', null, `${diese.ernaehrung.x} von 7 Tagen`)),
-        h('li', null, punkt('grau', 'T'), h('span', { class: 'wachs' }, 'Training'), h('b', null, `${diese.training.x} von ${diese.training.von} Plantagen`)),
+        (() => { const u = urlaubHeute(S.state, heuteD); return u
+          ? h('li', null, punkt('grau', 'T'), h('span', { class: 'wachs' }, 'Training', h('div', { class: 'klein' }, 'Urlaub: im ganzen Urlaub gezählt')), h('b', null, studioText(u)))
+          : h('li', null, punkt('grau', 'T'), h('span', { class: 'wachs' }, 'Training'), h('b', null, `${diese.training.x} von ${diese.training.von} Plantagen`)); })(),
         h('li', null, punkt('grau', 'S'), h('span', { class: 'wachs' }, 'Schritte', h('div', { class: 'klein' }, `Wochenschnitt ${fmt(diese.schritteSchnitt)}`)), h('b', null, `${diese.schritte.x} von 7 Tagen`)),
         h('li', null, h('span', { class: 'wachs' }, 'Kalorien-Wochenschnitt'), h('b', null, diese.kcalSchnitt === null ? '–' : `${fmt(diese.kcalSchnitt)} kcal`), diese.kcalSchnitt === null ? null : marke(diese.kcalSchnittStatus)),
       ),
