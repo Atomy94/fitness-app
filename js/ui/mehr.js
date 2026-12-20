@@ -13,6 +13,7 @@ import { ZIEL_INFO, zielWert, zielVerlauf, setzeZiel } from '../core/ziele.js';
 import { MODUS_NAMEN, modusAm, modusListe, modusTitel, zeitraumText, modusEintragen, modusBeenden, modusFehler, beendenOptionen } from '../core/modus.js';
 import { urlaubReferenz, URLAUB_EINHEITEN_START } from '../core/urlaub.js';
 import { bandReihe } from '../core/band.js';
+import { fotoIntervall, FOTO_INTERVALL_START } from '../core/fotos.js';
 import { SAMMLUNGEN, neueId } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
 import { de, deKurz, montag, plusTage, WT_LANG, istDatum } from '../core/datum.js';
@@ -335,8 +336,13 @@ function einstellungenScreen() {
     textFeld({ wert: bandReihe(e).join(', '), onChange: (v) => { const l = String(v || '').split(',').map((x) => x.trim()).filter(Boolean); if (l.length >= 2) { e.baender = l; speichern('einstellungen'); } else meldung('Bitte mindestens zwei Bänder angeben.'); } }),
   );
 
+  const fotoKarte = karte('Fortschrittsfotos',
+    h('p', { class: 'klein' }, 'Erinnerung auf „Heute“, wenn so viele Tage keine Fotos gemacht wurden.'),
+    zahlFeld({ label: 'Erinnern nach', einheit: 'Tagen', wert: fotoIntervall(e), ganz: true, min: 1, max: 365, onChange: (v) => { e.fotoIntervallTage = v ?? FOTO_INTERVALL_START; speichern('einstellungen'); } }),
+  );
+
   return { titel: 'Einstellungen', zurueck, knoten: h('div', null,
-    minimal, phasen, pfad, snacks, baender,
+    minimal, phasen, pfad, snacks, baender, fotoKarte,
     h('p', { class: 'klein', style: 'margin:4px 4px 8px' }, 'ZIELE UND GRENZWERTE – Änderungen gelten ab dem gewählten Datum. Vergangene Tage werden weiter mit dem alten Wert bewertet.'),
     [...gruppen].map(([name, keys]) => karte(name, h('ul', { class: 'liste' }, keys.map((k) => zielZeile(k, d))),
       name === 'Schritte' ? h('p', { class: 'klein abstand' }, 'Die Phasen (5.000 → 7.000 → 8.000) sind mehrere Einträge beim „Tagesziel (Phase)“ mit unterschiedlichem Datum.') : null)),

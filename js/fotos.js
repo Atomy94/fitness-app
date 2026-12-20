@@ -6,6 +6,7 @@
 
 import * as db from './db.js';
 import { aktuelleDb, meldeAenderung } from './store.js';
+import { berlinIso } from './core/satzzeit.js';
 import { zielMasse, fotoDateiname, FOTO_ORDNER, MAX_SEITE, fotoAbgleichPlan, fotosNeuesDatum } from './core/fotos.js';
 
 const MINI_SEITE = 400;
@@ -62,7 +63,11 @@ async function bytesUndMini(datei) {
 /** Speichert ein neues Foto (Datei aus der Kamera oder der Mediathek). */
 export async function fotoHinzufuegen(datei, datum, ansicht) {
   const inhalt = await bytesUndMini(datei);
-  const foto = { id: neueFotoId(), datum, ansicht, hochgeladen: false, erstellt: new Date().toISOString() };
+  const jetzt = Date.now();
+  const foto = { id: neueFotoId(), datum, ansicht, hochgeladen: false, erstellt: new Date(jetzt).toISOString() };
+  // Uhrzeit (Berlin) nur, wenn das Foto heute gespeichert wird – bei nachgetragenen Fotos ist sie unbekannt
+  const b = berlinIso(jetzt);
+  if (b.slice(0, 10) === datum) foto.uhrzeit = b.slice(11, 16);
   const liste = [...(await fotos()), foto];
   await db.schreibe(aktuelleDb(), { [schluessel(foto.id)]: inhalt, fotos: liste });
   meldeAenderung();

@@ -16,6 +16,8 @@ import { kcalStatus, eiweissStatus, sonntagsMessungOffen } from '../core/bewertu
 import { deMitTag, de, stundeBerlin, diffTage } from '../core/datum.js';
 import { urlaubHeute, rueckkehr, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
 import { modusTitel, modusAm, zeitraumText } from '../core/modus.js';
+import { fotosFaellig, fotoIntervall, morgenUrlaub } from '../core/fotos.js';
+import { fotos } from '../fotos.js';
 
 const vz = (n, st = 1) => (n === null || n === undefined ? '–' : `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmt(Math.abs(n), st, true)}`);
 
@@ -207,7 +209,28 @@ function kopfTeil(d) {
     teile.push(h('div', { class: 'hinweis warn' }, 'Laufband heute Abend: Pflicht',
       h('small', null, t.schritte === undefined ? `Noch keine Schritte eingetragen (Grenze: ${fmt(b.ziele.schritte.pflichtGrenze)} bis 15 Uhr).` : `Erst ${fmt(t.schritte)} Schritte (Grenze: ${fmt(b.ziele.schritte.pflichtGrenze)} bis 15 Uhr).`)));
   }
-  if (bereit && sonntagsMessungOffen(st, d)) {
+  // Fotos: am letzten Tag vor dem Urlaub Fotos und Bauchumfang, sonst alle x Tage (nachgeladen, weil die Fotoliste extra liegt)
+  if (bereit) {
+    const platz = h('div');
+    teile.push(platz);
+    const sonntag = sonntagsMessungOffen(st, d);
+    const vorUrlaub = morgenUrlaub(st.einstellungen, d);
+    fotos().then((liste) => {
+      const heuteFotos = liste.some((f) => f.datum === d);
+      const bauchHeute = (st.messungen || []).some((m) => m.datum === d && typeof m.bauch_cm === 'number' && !m.ungueltig);
+      if (vorUrlaub && (!heuteFotos || !bauchHeute)) {
+        platz.replaceChildren(h('div', { class: 'hinweis info' }, `Morgen beginnt ${modusTitel(vorUrlaub)}: heute Fotos und Bauchumfang`,
+          h('small', null, [!heuteFotos ? 'Fortschrittsfotos (morgens, nüchtern, gleiche Stelle)' : null, !bauchHeute ? 'Bauchumfang messen' : null].filter(Boolean).join(' · ') + ' – als Vergleich für die Rückkehr.'),
+          h('div', { class: 'raster2 abstand' }, h('a', { class: 'knopf schmal', href: '#fotos' }, 'Fotos'), h('a', { class: 'knopf schmal', href: `#tag/${d}` }, 'Bauchumfang'))));
+        return;
+      }
+      const f = fotosFaellig(liste, d, fotoIntervall(st.einstellungen));
+      if (vorUrlaub || sonntag || u || !f.faellig) return; // im Urlaub keine Erinnerung (Rückkehr-Karte erinnert)
+      platz.replaceChildren(h('a', { class: 'hinweis info', href: '#fotos' }, 'Fortschrittsfotos fällig (morgens, nüchtern, gleiche Stelle)',
+        h('small', null, f.letztes ? `Letzte Fotos vor ${f.tage} Tagen (${de(f.letztes)}). Tippen zum Aufnehmen.` : 'Noch keine Fotos. Tippen zum Aufnehmen.')));
+    }).catch(() => {});
+  }
+  if (bereit && sonntagsMessungOffen(st, d) && !morgenUrlaub(st.einstellungen, d)) { // vor dem Urlaub übernimmt die Urlaubs-Erinnerung
     teile.push(h('div', { class: 'hinweis info' }, 'Bauchumfang messen und Fotos machen', h('small', null, 'Sonntag ist Messtag. Sobald der Bauchumfang eingetragen ist, verschwindet der Hinweis.'),
       h('div', { class: 'raster2 abstand' }, h('a', { class: 'knopf schmal', href: `#tag/${d}` }, 'Bauchumfang'), h('a', { class: 'knopf schmal', href: '#fotos' }, 'Fotos'))));
   }

@@ -5,7 +5,7 @@ import { S, heuteIso, neu, beiVerlassen } from '../store.js';
 import { h, karte, datumFeld, toast } from './dom.js';
 import { fmt } from '../core/zahl.js';
 import { de, deMitTag } from '../core/datum.js';
-import { ANSICHTEN, ansichtName, fotoTermine, termineMitAnsicht, vergleichStart, fotoAm, messwerteAm } from '../core/fotos.js';
+import { ANSICHTEN, ansichtName, fotoTermine, termineMitAnsicht, vergleichStart, fotoAm, messwerteAm, fotoUhrzeit, tageszeit, tageszeitHinweis } from '../core/fotos.js';
 import { fotos, fotoHinzufuegen, fotoLoeschen, fotoDatumAendern, fotoUrl, urlsFreigeben } from '../fotos.js';
 import { istVerbunden } from '../cloud.js';
 
@@ -61,7 +61,7 @@ function zeigeGross(foto) {
   const schliessen = () => ebene.remove();
   const ebene = h('div', { class: 'foto-gross', onclick: (e) => { if (e.target === ebene) schliessen(); } },
     h('div', { class: 'foto-gross-kopf' },
-      h('span', { class: 'wachs' }, h('b', null, `${ansichtName(foto.ansicht)} · ${deMitTag(foto.datum)}`), messText(foto.datum) ? h('div', { class: 'klein' }, messText(foto.datum)) : null),
+      h('span', { class: 'wachs' }, h('b', null, `${ansichtName(foto.ansicht)} · ${deMitTag(foto.datum)}${tageszeit(foto) ? ` · ${tageszeit(foto)} ${fotoUhrzeit(foto)}` : ''}`), messText(foto.datum) ? h('div', { class: 'klein' }, messText(foto.datum)) : null),
       h('button', { type: 'button', class: 'knopf schmal', onclick: schliessen }, 'Schließen')),
     bild(foto.id, { alt: `${ansichtName(foto.ansicht)} am ${de(foto.datum)}` }),
     datumAendern([foto.id], foto.datum, 'Datum dieses Fotos ändern', () => schliessen()),
@@ -118,7 +118,9 @@ function vergleichKarte(liste) {
       termine.map((t) => h('option', { value: t, selected: t === wahlStand[feld] ? '' : null }, de(t)))));
   const vorher = fotoAm(liste, wahlStand.vorher, wahlStand.ansicht);
   const nachher = fotoAm(liste, wahlStand.nachher, wahlStand.ansicht);
-  const unterschrift = (d) => h('div', { class: 'klein foto-unter' }, h('b', null, de(d)), messText(d) ? ` · ${messText(d)}` : '');
+  const zeitText = (f) => (tageszeit(f) ? ` · ${tageszeit(f)} ${fotoUhrzeit(f)}` : '');
+  const unterschrift = (d) => { const f = d === vorher.datum ? vorher : nachher; return h('div', { class: 'klein foto-unter' }, h('b', null, de(d)), zeitText(f), messText(d) ? ` · ${messText(d)}` : ''); };
+  const zeitHinweis = tageszeitHinweis(vorher, nachher);
 
   let ansicht;
   if (wahlStand.modus === 'neben') {
@@ -138,6 +140,7 @@ function vergleichKarte(liste) {
     segment(mitZwei.map((a) => [a.key, a.name]), wahlStand.ansicht, (w) => { wahlStand.ansicht = w; neu(); }),
     h('div', { class: 'raster2 abstand' }, auswahl('vorher', 'Vorher'), auswahl('nachher', 'Nachher')),
     segment([['neben', 'Nebeneinander'], ['blende', 'Überblenden']], wahlStand.modus, (w) => { wahlStand.modus = w; neu(); }),
+    zeitHinweis ? h('div', { class: 'hinweis info abstand' }, zeitHinweis) : null,
     h('div', { class: 'abstand' }, ansicht));
 }
 

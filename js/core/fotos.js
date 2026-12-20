@@ -1,7 +1,10 @@
 // Fortschrittsfotos: reine Logik ohne Bildschirm und ohne Speicher (in Node testbar).
 // Die Bilder selbst liegen in IndexedDB (js/fotos.js) und in der Dropbox unter "fotos/".
-// Ein Foto: { id, datum, ansicht, hochgeladen }. Der Dateiname trägt Datum, Ansicht und id,
+// Ein Foto: { id, datum, ansicht, hochgeladen, erstellt, uhrzeit (seit 1.27, "HH:MM") }. Der Dateiname trägt Datum, Ansicht und id,
 // damit sich die Galerie auf einem neuen Gerät allein aus der Dropbox wiederherstellen lässt.
+
+import { berlinIso } from './satzzeit.js';
+import { diffTage, plusTage } from './datum.js';
 
 export const ANSICHTEN = [
   { key: 'vorne', name: 'Vorne' },
@@ -116,4 +119,60 @@ export function fotoAbgleichPlan(lokal, entfernt, geloescht = []) {
   const loeschen = (geloescht || []).filter((n) => oben.has(n.toLowerCase()));
   const erledigtGeloescht = (geloescht || []).filter((n) => !oben.has(n.toLowerCase()));
   return { hoch, runter, loeschen, erledigtGeloescht, schonOben };
+}
+
+// ---------- Tageszeit und Erinnerungen (seit 1.27) ----------
+
+/** Fotos vor dieser Stunde gelten als "morgens", danach als "abends". */
+export const MORGENS_BIS = 11;
+/** Startwert: Fortschrittsfotos alle 14 Tage (einstellungen.fotoIntervallTage). */
+export const FOTO_INTERVALL_START = 14;
+export const fotoIntervall = (einstellungen) => {
+  const n = einstellungen && einstellungen.fotoIntervallTage;
+  return typeof n === 'number' && n >= 1 ? n : FOTO_INTERVALL_START;
+};
+
+/**
+ * Uhrzeit eines Fotos "HH:MM" (Berliner Zeit) oder null. Seit 1.27 steht sie im Feld uhrzeit (nur wenn das Foto
+ * am selben Tag gespeichert wurde). Ältere Fotos: aus "erstellt", wenn das am Tag des Fotos war.
+ */
+export function fotoUhrzeit(foto) {
+  if (!foto) return null;
+  if (typeof foto.uhrzeit === 'string' && /^\d{2}:\d{2}$/.test(foto.uhrzeit)) return foto.uhrzeit;
+  if (typeof foto.erstellt !== 'string') return null;
+  const ms = Date.parse(foto.erstellt);
+  if (Number.isNaN(ms)) return null;
+  const b = berlinIso(ms);
+  return b.slice(0, 10) === foto.datum ? b.slice(11, 16) : null;
+}
+
+/** "morgens" (vor 11 Uhr), "abends" oder null (Uhrzeit unbekannt). */
+export function tageszeit(foto) {
+  const u = fotoUhrzeit(foto);
+  if (!u) return null;
+  return Number(u.slice(0, 2)) < MORGENS_BIS ? 'morgens' : 'abends';
+}
+
+/** Hinweis im Vorher/Nachher-Vergleich, wenn die Fotos zu unterschiedlicher Tageszeit entstanden sind. */
+export function tageszeitHinweis(vorher, nachher) {
+  const a = tageszeit(vorher), b = tageszeit(nachher);
+  return a && b && a !== b ? 'Unterschiedliche Tageszeit – morgens wirkt der Bauch flacher.' : null;
+}
+
+/**
+ * Sind Fortschrittsfotos fällig? Ja, wenn das letzte Foto mindestens intervall Tage zurückliegt (oder es noch keines gibt).
+ * → { faellig, tage (seit dem letzten Foto, null ohne Foto), letztes }
+ */
+export function fotosFaellig(liste, heuteIso, intervall = FOTO_INTERVALL_START) {
+  const daten = (liste || []).map((f) => f.datum).filter((d) => d <= heuteIso).sort();
+  const letztes = daten.at(-1) || null;
+  if (!letztes) return { faellig: true, tage: null, letztes: null };
+  const tage = diffTage(letztes, heuteIso);
+  return { faellig: tage >= intervall, tage, letztes };
+}
+
+/** Beginnt morgen ein Urlaubsmodus? Dann liefert das den Zeitraum (letzter Tag davor: Fotos und Bauchumfang). */
+export function morgenUrlaub(einstellungen, heuteIso) {
+  const morgen = plusTage(heuteIso, 1);
+  return ((einstellungen && einstellungen.modi) || []).find((m) => m.art === 'urlaub' && m.von === morgen) || null;
 }
