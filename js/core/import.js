@@ -8,6 +8,7 @@ import { ZIEL_INFO, setzeZiel } from './ziele.js';
 import { neueId } from './state.js';
 import { KATEGORIEN, neuesRezept } from './rezepte.js';
 import { REGIONEN } from './check.js';
+import { CARDIO_QUELLEN } from './cardio.js';
 import { MODUS_ARTEN, modusEintragen, modusFehler, modusTitel, zeitraumText } from './modus.js';
 
 const CHECK_STUFEN = ['normal', 'leicht', 'reduziert', 'ersatz'];
@@ -33,7 +34,8 @@ export const FELDER = {
     check_vorschlag: ['checkstufe'], check_angenommen: ['bool'], ersetzt: ['bool'],
     start: ['zeitpunkt'], ende: ['zeitpunkt'],
   },
-  cardio: { art: ['text*'], dauer_min: Z(0, 1440), km: Z(0, 500), notiz: ['text'] },
+  // ab 1.25: km_geschaetzt, quelle, puls_schnitt, puls_max, kcal_aktiv (siehe js/core/cardio.js)
+  cardio: { art: ['text*'], dauer_min: Z(0, 1440), km: Z(0, 500), km_geschaetzt: ['bool'], quelle: ['cardioquelle'], puls_schnitt: G(30, 230), puls_max: G(30, 240), kcal_aktiv: G(0, 10000), notiz: ['text'] },
   messung: {
     bauch_cm: Z(30, 250), koerperfett_pct: Z(1, 80), gewicht_kg: Z(20, 400), muskelmasse_kg: Z(5, 200),
     fettmasse_kg: Z(0, 200), fettfrei_kg: Z(5, 300), viszeral: Z(0, 60), grundumsatz_kcal: Z(500, 6000),
@@ -65,7 +67,7 @@ export const FELD_NAMEN = {
   ungenau: 'Werte ungenau', notiz: 'Notiz', einheit: 'Einheit', dauer_min: 'Dauer (Min.)', verkuerzt: 'Verkürzt',
   check_muskelkater: 'Check: Muskelkater', check_schlaf: 'Check: Schlaf', check_energie: 'Check: Energie', check_regionen: 'Check: Muskelkater-Regionen',
   check_vorschlag: 'Check: Vorschlag', check_angenommen: 'Check: Vorschlag angenommen', ersetzt: 'Durch Bewegung ersetzt', start: 'Beginn', ende: 'Ende',
-  uebungen: 'Übungen', art: 'Art', km: 'Strecke (km)', koerperfett_pct: 'Körperfett (%)',
+  uebungen: 'Übungen', art: 'Art', km: 'Strecke (km)', km_geschaetzt: 'Strecke geschätzt', quelle: 'Quelle', puls_schnitt: 'Puls Ø', puls_max: 'Puls max', kcal_aktiv: 'Aktive kcal', koerperfett_pct: 'Körperfett (%)',
   muskelmasse_kg: 'Muskelmasse (kg)', fettmasse_kg: 'Fettmasse (kg)', fettfrei_kg: 'Fettfreie Masse (kg)',
   viszeral: 'Viszeralfett', grundumsatz_kcal: 'Grundumsatz (kcal)', liegestuetze_max: 'Liegestütze am Stück',
   kniebeugen_max: 'Kniebeugen am Stück', quelle: 'Quelle', ungueltig: 'Ungültig', grund: 'Grund',
@@ -158,6 +160,10 @@ function pruefeWert(spec, wert, wo, fehler) {
     const nr = Number.isInteger(wert) ? wert : kurz >= 0 ? kurz + 1 : lang >= 0 ? lang + 1 : 0;
     if (nr < 1 || nr > 7) { fehler.push(`${wo}: muss ein Wochentag sein (1–7 oder Mo, Di, Mi, Do, Fr, Sa, So).`); return undefined; }
     return nr;
+  }
+  if (typ === 'cardioquelle') {
+    if (!CARDIO_QUELLEN.includes(wert)) { fehler.push(`${wo}: muss einer von ${CARDIO_QUELLEN.map((q) => `"${q}"`).join(', ')} sein (ist: ${JSON.stringify(wert)}).`); return undefined; }
+    return wert;
   }
   if (typ === 'modusart') {
     if (!MODUS_ARTEN.includes(wert)) { fehler.push(`${wo}: muss einer von ${MODUS_ARTEN.join(', ')} sein.`); return undefined; }
@@ -373,7 +379,7 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       let c = state.trainings.find((t) => t.typ === 'cardio' && t.datum === e.datum && t.art === e.art);
       const vorhanden = !!c;
       if (!c) { c = { id: neueId(), typ: 'cardio', datum: e.datum, art: e.art }; state.trainings.push(c); }
-      p.felder = mische(c, e, ['dauer_min', 'km', 'notiz']);
+      p.felder = mische(c, e, ['dauer_min', 'km', 'km_geschaetzt', 'quelle', 'puls_schnitt', 'puls_max', 'kcal_aktiv', 'notiz']);
       p.art = !vorhanden ? 'neu' : p.felder.length ? 'aenderung' : 'gleich';
     } else if (e.typ === 'messung') {
       p.titel = `Messung ${de(e.datum)}${e.quelle ? ' (' + e.quelle + ')' : ''}`;

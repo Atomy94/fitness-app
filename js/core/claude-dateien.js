@@ -33,7 +33,7 @@ function referenzGewicht(state, heuteIso) {
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
 export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 11;
+export const LIESMICH_VERSION = 12;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -199,7 +199,8 @@ FITNESS-IMPORT v1
   "eintraege": [
     { "typ": "tag", "datum": "2026-11-14", "kcal": 2078, "eiweiss_g": 172, "kh_g": 206, "fett_g": 54, "ballaststoffe_g": 28.5, "ges_fett_g": 22.1, "salz_g": 6.2, "schritte": 6900, "gewicht_kg": 93.4, "schlaf_h": 7.5, "schlaf_qualitaet": 4, "stress": 5, "kreatin": true, "fussball": null, "notiz": "..." },
     { "typ": "training", "datum": "2026-11-14", "einheit": "Kraft C", "dauer_min": 35, "verkuerzt": false, "uebungen": [ { "name": "Liegestütze", "saetze": [ { "wdh": 10, "kg": 0 }, { "wdh": 10, "kg": 0 } ], "notiz": "..." } ] },
-    { "typ": "cardio", "datum": "2026-11-14", "art": "Laufband", "dauer_min": 26, "km": 2.85 },
+    { "typ": "cardio", "datum": "2026-11-14", "art": "Laufband", "dauer_min": 26, "km": 2.85, "quelle": "Laufband" },
+    { "typ": "cardio", "datum": "2026-11-15", "art": "Hallenfußball", "dauer_min": 60, "km": 5.5, "km_geschaetzt": true, "quelle": "Uhr", "puls_schnitt": 148, "puls_max": 182, "kcal_aktiv": 620 },
     { "typ": "messung", "datum": "2026-11-15", "bauch_cm": 101, "quelle": "Maßband" },
     { "typ": "ziel", "gueltig_ab": "2026-12-07", "schluessel": "kcal_mo_sa_min", "wert": 2350 },
     { "typ": "blutwert", "datum": "2026-11-12", "name": "Ferritin", "wert": 250, "einheit": "ng/ml", "norm_min": 30, "norm_max": 400 },
@@ -224,7 +225,7 @@ Der Nutzer sieht beim nächsten Öffnen der App eine Vorschau (alter Wert → ne
 
 - **tag**: kcal, eiweiss_g, kh_g, fett_g, ballaststoffe_g, ges_fett_g, zucker_g, salz_g, schritte (ganze Zahl), gewicht_kg, bauch_cm, schlaf_h (Gesamtschlaf der Nacht, die am Morgen dieses Tages endet), schlaf_qualitaet (1–5, alt), stress (1–10), ab 1.17 optional: schlaf_tief_min, schlaf_rem_min, schlaf_leicht_min, schlaf_wach_min (Minuten je Schlafphase), einschlafen, aufwachen ("HH:MM"), ruhepuls (Schläge/Min.), hrv_ms, kreatin (true/false), fussball (true/false: hat am Fußballtag Fußball stattgefunden), ungenau (true/false), notiz
 - **training** (Krafteinheit): einheit (z. B. „Kraft A“, „Kraft B“, „Kraft C“), dauer_min, verkuerzt (true/false), uebungen [ { name, saetze [ { wdh, kg, sek } ], notiz } ], notiz. Optional (ab 1.16, Check vor dem Training, je 1–5, 5 = gut): check_muskelkater, check_schlaf, check_energie, check_regionen (Liste aus „Oberkörper“, „Beine“, „Rumpf“), check_vorschlag (normal, leicht, reduziert, ersatz), check_angenommen (true/false), ersetzt (true = Kraft durch Spaziergang/Laufband ersetzt, zählt wie verkürzt). **Zeiten (ab 1.19, nur bei live in der App aufgezeichneten Einheiten; fehlen bei alten oder nachgetragenen):** am Training start und ende (Ortszeit Berlin, "2026-11-21T17:05:12"); je Übung pause_geplant_sek (Pause laut Plan); je Satz start (Beginn), dauer_sek (Satzdauer) und pause_sek (gemessene Pause bis zum nächsten Satz, egal welcher Übung – bei Supersätzen also bis zur Partnerübung; beim allerletzten Satz null). Die App kennt nur den Haken: Satzende = ✓, Satzbeginn = Ende der Pause (Timer abgelaufen, „Pause aus“ oder Anhalten) bzw. Trainingsstart; kommt der ✓ vor Ablauf der Pause, gilt Pause 0. Angehaltene Zeit zählt nicht mit. Beispiel: { "wdh": 12, "kg": 16, "start": "2026-11-21T17:05:12", "dauer_sek": 38, "pause_sek": 72 }. Gleiches Datum und gleiche Einheit **ersetzt** die vorhandene Einheit (der Nutzer wird gefragt).
-- **cardio**: art („Laufband“, „Hallenfußball“, „Spaziergang“ werden ausgewertet), dauer_min, km, notiz
+- **cardio**: art („Laufband“, „Hallenfußball“, „Spaziergang“ werden ausgewertet), dauer_min, km, notiz. Ab 1.25 optional: km_geschaetzt (true = Strecke nur geschätzt, z. B. aus Schritten; die App zeigt „ca.“ und zählt sie nicht zu Bestwerten und km-Summen), quelle ("Laufband", "Uhr", "Schritte" oder "manuell"), puls_schnitt und puls_max (Schläge/Min., ganze Zahlen), kcal_aktiv (aktive Kalorien laut Uhr; fließen NICHT in die Ernährung ein). Beim Fußball ist km freiwillig. Schätze keine Strecke selbst; liefere km_geschaetzt nur, wenn die Quelle selbst schätzt.
 - **messung**: bauch_cm, koerperfett_pct, gewicht_kg, muskelmasse_kg, fettmasse_kg, fettfrei_kg, viszeral, grundumsatz_kcal, liegestuetze_max, kniebeugen_max, quelle („Maßband“, „Tanita“, „Krafttest“), ungueltig, grund
 - **blutwert**: name, wert, wert_text, einheit, norm_min, norm_max
 - **rezept**: name, kategorie (${KATEGORIEN.join(' / ')}), bezug („portion“ oder „100g“), portion, zutaten [ { name, menge } ], kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz. Gleicher Name ergänzt das vorhandene Rezept.

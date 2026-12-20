@@ -1,6 +1,7 @@
 // Tagesformular (Schnelleingabe auf "Heute", vollständig in der Tagesansicht) und Tagesdetail.
 
 import { S, speichern, heuteIso } from '../store.js';
+import { kmText } from '../core/cardio.js';
 import { h, karte, zahlFeld, textFeld, wahl, punkt, marke, STATUS_TEXT } from './dom.js';
 import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { tagWertung, streak } from '../core/wertung.js';
@@ -82,7 +83,7 @@ const wertZeile = (name, wert, status, zusatz) => h('li', null,
 
 export function einheitText(t) {
   if (t.typ === 'kraft') return `${t.einheit}${t.ersetzt ? ' (durch Bewegung ersetzt)' : t.verkuerzt ? ' (verkürzt)' : ''}${t.dauer_min ? ` · ${t.dauer_min} Min.` : ''}`;
-  return `${t.art}${t.dauer_min ? ` · ${t.dauer_min} Min.` : ''}${t.km ? ` · ${fmt(t.km, 2)} km` : ''}`;
+  return `${t.art}${t.dauer_min ? ` · ${t.dauer_min} Min.` : ''}${kmText(t) ? ` · ${kmText(t)}` : ''}`;
 }
 
 /** Schlaf der Nacht zu diesem Tag in einer Zeile. */

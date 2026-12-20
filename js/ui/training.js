@@ -14,6 +14,7 @@ import { fmt } from '../core/zahl.js';
 import { uebungsVerlaeufe, vergleich, variante, zuletztSchwer, ergaenzePlanUebung, rekord, markiereRekorde, steigerungHinweis } from '../core/kraft.js';
 import { urlaubHeute, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
 import { modusTitel } from '../core/modus.js';
+import { CARDIO_QUELLEN, kmText, pulsText, cardioStatistik, pulsVerlauf, istFussball } from '../core/cardio.js';
 import { pausenSignal } from '../core/signal.js';
 import { wachhalter } from '../core/wach.js';
 import { zeitBeiHaken, zeitZurueck, pauseBeginnt, pauseLaenger, pauseEndet, uebungenZumSpeichern, zeitAuswertung, berlinIso, dauerText as zeitText } from '../core/satzzeit.js';
@@ -78,6 +79,9 @@ function notizAnzeige(notiz, einheit) {
   const rest = teile.filter((x) => x !== ziel).join(' · ');
   return h('p', { class: 'klein abstand' }, ziel ? h('b', null, `Ziel bis Einheit 3–4: ${ziel.replace(/^Ziel\s*/, '')}`) : null, ziel && rest ? h('br') : null, rest || null);
 }
+
+/** Kleines Symbol für geschätzte Strecken. */
+const schaetzMarke = () => h('span', { class: 'schaetz', title: 'Strecke geschätzt' }, symbol('ungefaehr'));
 
 // ---------- Bausteine für die Gestaltung ----------
 
@@ -208,7 +212,7 @@ function uebersicht() {
 const einheitZeile = (t) => h('a', { href: `#training/einheit/${t.id}` },
   einheitKachel(t, 'klein'),
   h('span', { class: 'wachs' }, h('b', null, t.typ === 'kraft' ? t.einheit : t.art),
-    h('div', { class: 'klein' }, `${WT_LANG[wochentag(t.datum) - 1].slice(0, 2)}, ${deKurz(t.datum)}${t.dauer_min ? ` · ${t.dauer_min} Min.` : ''}${t.km ? ` · ${fmt(t.km, 2)} km` : ''}${t.ersetzt ? ' · ersetzt' : t.verkuerzt ? ' · verkürzt' : ''}`)),
+    h('div', { class: 'klein' }, `${WT_LANG[wochentag(t.datum) - 1].slice(0, 2)}, ${deKurz(t.datum)}${t.dauer_min ? ` · ${t.dauer_min} Min.` : ''}${kmText(t) ? ` · ${kmText(t)}` : ''}${t.ersetzt ? ' · ersetzt' : t.verkuerzt ? ' · verkürzt' : ''}`, t.km_geschaetzt && kmText(t) ? schaetzMarke() : null)),
   h('span', { class: 'pfeil' }, '›'));
 
 function listeScreen() {
@@ -748,7 +752,7 @@ function nachtragScreen(datumArg) {
 // ---------- Cardio ----------
 
 function cardioScreen(artArg, datumArg) {
-  const f = { art: CARDIO_ARTEN.includes(artArg) ? artArg : 'Laufband', datum: istDatum(datumArg) ? datumArg : heuteIso(), dauer_min: null, km: null, notiz: '' };
+  const f = { art: CARDIO_ARTEN.includes(artArg) ? artArg : 'Laufband', datum: istDatum(datumArg) ? datumArg : heuteIso(), dauer_min: null, km: null, km_geschaetzt: false, quelle: '', puls_schnitt: null, puls_max: null, kcal_aktiv: null, notiz: '' };
   const artWahl = h('select', { onchange: () => { f.art = artWahl.value; } }, CARDIO_ARTEN.map((a) => h('option', { value: a }, a)));
   artWahl.value = f.art;
   const bild = h('div', { style: 'text-align:center;margin-bottom:10px' }, kachel(f.art, 'gross'));
@@ -761,11 +765,29 @@ function cardioScreen(artArg, datumArg) {
       zahlFeld({ label: 'Dauer', einheit: 'Min.', wert: null, min: 0, max: 1440, onChange: (v) => { f.dauer_min = v; } }),
       zahlFeld({ label: 'Strecke (optional)', einheit: 'km', wert: null, min: 0, max: 500, onChange: (v) => { f.km = v; } }),
     ),
+    (() => {
+      const haken = h('input', { type: 'checkbox', style: 'width:24px;height:24px', onchange: () => { f.km_geschaetzt = haken.checked; } });
+      return h('label', { class: 'zeile', style: 'min-height:44px' }, haken, h('span', { class: 'wachs' }, 'Strecke nur geschätzt (zählt nicht zu Bestwerten und km-Summen)'));
+    })(),
+    h('details', { class: 'abstand' }, h('summary', null, 'Mehr Angaben: Quelle, Puls, aktive Kalorien'),
+      (() => {
+        const q = h('select', { onchange: () => { f.quelle = q.value; } }, [h('option', { value: '' }, '– keine Angabe –'), ...CARDIO_QUELLEN.map((x) => h('option', { value: x }, x))]);
+        return h('label', { class: 'feld' }, h('span', null, 'Quelle der Werte'), q);
+      })(),
+      h('div', { class: 'raster2' },
+        zahlFeld({ label: 'Puls Ø', einheit: '/Min.', wert: null, ganz: true, min: 30, max: 230, onChange: (v) => { f.puls_schnitt = v; } }),
+        zahlFeld({ label: 'Puls max', einheit: '/Min.', wert: null, ganz: true, min: 30, max: 240, onChange: (v) => { f.puls_max = v; } }),
+      ),
+      zahlFeld({ label: 'Aktive Kalorien', einheit: 'kcal', wert: null, ganz: true, min: 0, max: 10000, onChange: (v) => { f.kcal_aktiv = v; } }),
+    ),
     textFeld({ label: 'Notiz', wert: '', onChange: (v) => { f.notiz = v; } }),
     h('button', { type: 'button', class: 'knopf haupt breit', onclick: () => {
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       if (!f.dauer_min) { meldung('Bitte die Dauer in Minuten eintragen.'); return; }
       const t = { id: neueId(), typ: 'cardio', datum: f.datum, art: f.art, dauer_min: f.dauer_min, km: f.km };
+      if (f.km && f.km_geschaetzt) t.km_geschaetzt = true;
+      if (f.quelle) t.quelle = f.quelle;
+      for (const k of ['puls_schnitt', 'puls_max', 'kcal_aktiv']) if (typeof f[k] === 'number') t[k] = f[k];
       if (f.notiz) t.notiz = f.notiz;
       S.state.trainings.push(t);
       const p = planTag(S.state.einstellungen, f.datum);
@@ -779,6 +801,36 @@ function cardioScreen(artArg, datumArg) {
 }
 
 // ---------- Detail einer Einheit ----------
+
+/** Cardio: Werte der Einheit, Überblick über die Art (geschätzte Strecken getrennt), Puls-Verlauf bei Fußball. */
+function cardioKarten(t) {
+  const zeile = (name, wert, zusatz) => h('li', null, h('span', { class: 'wachs' }, name, zusatz ? h('div', { class: 'klein' }, zusatz) : null), h('span', { class: 'fett' }, wert));
+  const s = cardioStatistik(S.state, t.art);
+  const verlauf = istFussball(t.art) ? pulsVerlauf(S.state) : [];
+  return [
+    karte('Werte',
+      h('ul', { class: 'liste' },
+        zeile('Dauer', t.dauer_min ? `${t.dauer_min} Min.` : '–'),
+        zeile('Strecke', kmText(t) ? h('span', null, kmText(t), t.km_geschaetzt ? schaetzMarke() : null) : '–', t.km_geschaetzt ? 'geschätzt – zählt nicht zu Bestwerten und km-Summen' : istFussball(t.art) ? 'beim Fußball freiwillig' : null),
+        zeile('Puls Ø / max', `${t.puls_schnitt ?? '–'} / ${t.puls_max ?? '–'}`, t.puls_schnitt || t.puls_max ? 'Schläge pro Minute' : null),
+        zeile('Aktive Kalorien', typeof t.kcal_aktiv === 'number' ? `${fmt(t.kcal_aktiv)} kcal` : '–'),
+        t.quelle ? zeile('Quelle', t.quelle) : null,
+      )),
+    s.anzahl > 1 ? karte(`Bisher: ${t.art}`,
+      h('ul', { class: 'liste' },
+        zeile('Einheiten', `${s.anzahl} · ${fmt(s.minuten)} Min.`),
+        zeile('Strecke gemessen', `${fmt(s.km, 1)} km`, s.kmGeschaetzt ? `davon getrennt: geschätzt ca. ${fmt(s.kmGeschaetzt, 1)} km (${s.anzahlGeschaetzt}×)` : null),
+        s.laengste ? zeile('Längste gemessene Strecke', `${fmt(s.laengste.km, 2)} km`, deKurz(s.laengste.datum)) : null,
+        s.pulsSchnitt !== null ? zeile('Puls Ø über alle Einheiten', fmt(s.pulsSchnitt)) : null,
+      )) : null,
+    verlauf.length ? karte('Puls beim Fußball',
+      diagramm({ einheit: 'Schläge pro Minute', serien: [
+        { name: 'Ø', klasse: 'c1', radius: 4, dick: 3, punkte: verlauf.filter((v) => v.schnitt !== null).map((v) => ({ x: v.datum, y: v.schnitt })) },
+        { name: 'max', klasse: 'c3', radius: 3, punkte: verlauf.filter((v) => v.max !== null).map((v) => ({ x: v.datum, y: v.max })) },
+      ] }),
+      h('p', { class: 'klein abstand' }, 'Ein sinkender Ø-Puls bei gleicher Spielzeit spricht für bessere Ausdauer.')) : null,
+  ];
+}
 
 /** Satz- und Pausenzeiten einer Einheit (nur wenn live aufgezeichnet). */
 function zeitKarte(t) {
@@ -813,6 +865,7 @@ function einheitScreen(id) {
       checkZeile(t) ? h('p', { class: 'klein abstand' }, checkZeile(t)) : null,
       h('a', { class: 'knopf schmal breit abstand', href: `#tag/${t.datum}` }, 'Zum Tag'),
     ),
+    t.typ === 'cardio' ? cardioKarten(t) : null,
     t.typ === 'kraft' ? zeitKarte(t) : null,
     t.typ === 'kraft'
       ? (t.uebungen || []).map((u) => h('section', { class: `karte ukarte k-${uebungsArt(u.name).farbe}` },

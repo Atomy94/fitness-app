@@ -76,6 +76,7 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
   schlaf.js             Schlaf je Nacht, Phasenanteile, Wochenschnitt, Verlauf, Vorbelegung des Checks (schlafNote)
   signal.js             Zeitplan der Töne am Pausenende
   wach.js               Bildschirm anlassen während des Trainings (Screen Wake Lock, still ohne Unterstützung)
+  cardio.js             Cardio: kmText ("ca." bei geschätzt), pulsText, cardioStatistik (km nur gemessen, geschätzt getrennt, längste Strecke), pulsVerlauf (Fußball)
   kraft.js              Verlauf je Übung (Gewicht × Wdh.), Kennzahlen, Vergleich zur Vorgänger-Einheit
   demo.js               Testdaten (3 Wochen, erfunden)
 js/ui/                  Bildschirme, je ein Modul
@@ -84,7 +85,7 @@ js/ui/                  Bildschirme, je ein Modul
   symbole.js (eigene SVG-Symbole; uebungsArt(name) ordnet Übungen/Sportarten Symbol und Farbgruppe zu; kachel())
   wertung.js (Anzeige der Wertung: große Zahl + drei Bereichsbalken)
   cloud.js (#cloud, Claude-Verbindung)  vorschau.js (Import-Vorschau, von Einfüge-Import und Dropbox-Eingang benutzt)
-tests/                  node:test – naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
+tests/                  node:test – cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
 tools/                  server.mjs (Vorschau), make-icons.mjs
 ```
 
@@ -97,7 +98,7 @@ IndexedDB-Datenbank `fitness-app` (echte Daten) bzw. `fitness-app-demo` (Testdat
 | Sammlung | Inhalt |
 |---|---|
 | `tage` | Objekt je Datum: `kcal, eiweiss_g, kh_g, fett_g, ballaststoffe_g, ges_fett_g, zucker_g, salz_g, schritte, gewicht_kg, schlaf_h, schlaf_qualitaet (alt), schlaf_tief_min, schlaf_rem_min, schlaf_leicht_min, schlaf_wach_min, einschlafen, aufwachen, ruhepuls, hrv_ms, stress, kreatin, fussball, notiz, ungenau` (Schlaf = Nacht, die am Morgen des Tages endet) |
-| `trainings` | Liste. Kraft: `{ id, typ:'kraft', datum, einheit, start, ende, dauer_min, verkuerzt, ersetzt, check_muskelkater, check_schlaf, check_energie, check_regionen, check_vorschlag, check_angenommen, uebungen:[{ name, pause_geplant_sek, saetze:[{ wdh, kg, sek, start, dauer_sek, pause_sek }], notiz }], notiz }` (Zeitfelder seit 1.19, nur bei live aufgezeichneten Einheiten) · Cardio: `{ id, typ:'cardio', datum, art, dauer_min, km, notiz }` |
+| `trainings` | Liste. Kraft: `{ id, typ:'kraft', datum, einheit, start, ende, dauer_min, verkuerzt, ersetzt, check_muskelkater, check_schlaf, check_energie, check_regionen, check_vorschlag, check_angenommen, uebungen:[{ name, pause_geplant_sek, saetze:[{ wdh, kg, sek, start, dauer_sek, pause_sek }], notiz }], notiz }` (Zeitfelder seit 1.19, nur bei live aufgezeichneten Einheiten) · Cardio: `{ id, typ:'cardio', datum, art, dauer_min, km, km_geschaetzt, quelle, puls_schnitt, puls_max, kcal_aktiv, notiz }` (die fünf Felder seit 1.25, optional) |
 | `messungen` | Liste, ein Eintrag je Datum+Quelle: `bauch_cm, koerperfett_pct, gewicht_kg, muskelmasse_kg, …, liegestuetze_max, kniebeugen_max, quelle, ungueltig, grund` |
 | `blutwerte` | Liste: `{ id, datum, name, wert, wert_text, einheit, norm_min, norm_max }` |
 | `ziele` | Liste: `{ id, schluessel, gueltig_ab, wert }` – Schlüssel siehe `ZIEL_INFO` / IMPORT-FORMAT.md |
@@ -261,6 +262,12 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - Jede gespeicherte Einheit hält je Übung alle Sätze mit Gewicht und Wiederholungen fest.
 - **„Steigerung je Übung“** (auf „Training“ und „Fortschritt“): letzter Stand je Übung, Veränderung zur vorherigen Einheit und seit dem ersten Eintrag. Detail je Übung: Bestwert, Diagramme (Gewicht, Wiederholungen, Gewicht × Wdh.), alle Einträge mit Veränderung.
 - Übungen werden über `uebungsSchluessel()` zusammengeführt (`uebungsName()` in Kleinschreibung, siehe oben). Mehr Gewicht zählt als Steigerung, auch bei weniger Wiederholungen.
+
+## Cardio (seit 1.25, `js/core/cardio.js`)
+
+- Optionale Felder: `km_geschaetzt`, `quelle` (Laufband/Uhr/Schritte/manuell), `puls_schnitt`, `puls_max`, `kcal_aktiv` – im Formular „Cardio eintragen“ (Haken „Strecke nur geschätzt“, Rest unter „Mehr Angaben“) und per Import.
+- Geschätzte Strecken: „ca. 5,5 km“ plus Symbol `ungefaehr`; nicht in km-Summe und längster Strecke (`cardioStatistik()`), dort getrennt als „geschätzt“. Fußball: Strecke freiwillig.
+- Einheiten-Detail (Cardio): Karte „Werte“ (Dauer, Strecke, Puls Ø/max, aktive kcal, Quelle), „Bisher: Art“ (ab 2 Einträgen), bei Fußball Diagramm „Puls beim Fußball“ (Ø und max). Aktive kcal fließen nicht in die Ernährung ein.
 
 ## Besonderheiten der Daten
 

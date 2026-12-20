@@ -97,8 +97,14 @@ Alle `check_`-Felder sind optional; ältere App-Versionen ignorieren sie.
 |---|---|---|
 | `art` | Text, Pflicht | „Laufband“, „Hallenfußball“, „Spaziergang“ (diese drei wertet die App aus), sonst frei |
 | `dauer_min` | Zahl | |
-| `km` | Zahl | |
+| `km` | Zahl | Strecke; beim Fußball freiwillig |
+| `km_geschaetzt` | true/false | ab 1.25: Strecke nur geschätzt (z. B. aus Schritten). Anzeige „ca.“ mit Symbol, zählt nicht zu Bestwerten und km-Summen (wird dort getrennt als „geschätzt“ geführt) |
+| `quelle` | Text | ab 1.25: `Laufband`, `Uhr`, `Schritte` oder `manuell` (sonst Fehler) |
+| `puls_schnitt` / `puls_max` | ganze Zahl | ab 1.25: Puls Ø / max (30–230 bzw. 30–240). Beim Fußball gibt es einen Verlauf des Ø-Pulses |
+| `kcal_aktiv` | ganze Zahl | ab 1.25: aktive Kalorien laut Uhr; nur Anzeige, ohne Einfluss auf die Ernährung |
 | `notiz` | Text | |
+
+Beispiel: `{ "typ": "cardio", "datum": "2026-11-15", "art": "Hallenfußball", "dauer_min": 60, "km": 5.5, "km_geschaetzt": true, "quelle": "Uhr", "puls_schnitt": 148, "puls_max": 182, "kcal_aktiv": 620 }`
 
 Gleiches Datum und gleiche Art: Felder werden ergänzt bzw. überschrieben (kein zweiter Eintrag).
 
