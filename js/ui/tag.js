@@ -2,7 +2,7 @@
 
 import { S, speichern, heuteIso } from '../store.js';
 import { h, karte, zahlFeld, textFeld, wahl, punkt, marke, STATUS_TEXT } from './dom.js';
-import { tagBewertung } from '../core/bewertung.js';
+import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
 import { nacht, dauerText } from '../core/schlaf.js';
@@ -47,14 +47,15 @@ export function tagFormular(datum, { voll = false, onChange = () => {} } = {}) {
   if (voll) {
     teile.push(karte('Ernährung (aus Yazio)',
       h('div', { class: 'raster2' },
+        // gleiche Reihenfolge wie die Anzeige der 8 Nährwerte
         z('Kalorien', 'kcal', 'kcal', { min: 0, max: 15000 }),
-        z('Eiweiß', 'eiweiss_g', 'g', { min: 0, max: 1000 }),
-        z('Kohlenhydrate', 'kh_g', 'g', { min: 0, max: 2000 }),
         z('Fett', 'fett_g', 'g', { min: 0, max: 1000 }),
-        z('Ballaststoffe', 'ballaststoffe_g', 'g', { min: 0, max: 500 }),
         z('Gesättigte Fette', 'ges_fett_g', 'g', { min: 0, max: 500 }),
-        z('Salz', 'salz_g', 'g', { min: 0, max: 100 }),
+        z('Kohlenhydrate', 'kh_g', 'g', { min: 0, max: 2000 }),
         z('Zucker', 'zucker_g', 'g', { min: 0, max: 1000 }),
+        z('Ballaststoffe', 'ballaststoffe_g', 'g', { min: 0, max: 500 }),
+        z('Eiweiß', 'eiweiss_g', 'g', { min: 0, max: 1000 }),
+        z('Salz', 'salz_g', 'g', { min: 0, max: 100 }),
       ),
       tag.ungenau ? h('button', { type: 'button', class: 'knopf schmal', onclick: () => { setzeFeld(datum, 'ungenau', null); onChange(true); } }, 'Markierung „Werte ungenau“ entfernen') : null,
     ));
@@ -104,12 +105,12 @@ export function bereicheDetail(datum) {
   const ernaehrung = h('section', { class: 'karte' }, kopf('E', 'Ernährung', b.ernaehrung),
     h('ul', { class: 'liste' },
       wertZeile('Kalorien', g(t.kcal, 'kcal'), b.kcal, `grün ${fmt(k.min)}–${fmt(k.max)} · Ziel ${fmt(k.ziel)}${k.art === 'fussball' ? ' (Fußballtag)' : k.art === 'minimal' ? ' (Minimalversion)' : k.art === 'urlaub' ? ' (Urlaub)' : ''}`),
-      wertZeile('Eiweiß', g(t.eiweiss_g, 'g'), b.eiweiss, `grün ab ${fmt(b.ziele.eiweiss.min)} g · Ziel ${fmt(b.ziele.eiweiss.ziel)} g${t.ungenau ? ' · Werte ungenau (eher 5–15 g mehr)' : ''}`),
-      wertZeile('Ballaststoffe', g(t.ballaststoffe_g, 'g', 1), b.ballaststoffe, `grün ab ${fmt(b.ziele.ballaststoffe.min)} g · ohne Einfluss auf den Bereich`),
-      wertZeile('Gesättigte Fette', g(t.ges_fett_g, 'g', 1), b.gesFett, `grün bis ${fmt(b.ziele.gesFett.max)} g · ohne Einfluss auf den Bereich`),
+      // Alle 8 Nährwerte in fester Reihenfolge; nur Kalorien und Eiweiß bestimmen den Bereich
+      naehrwerte(b).filter((n) => n.feld !== 'kcal').map((n) => wertZeile(n.name, g(n.wert, n.einheit, n.stellen), n.status || undefined,
+        n.feld === 'eiweiss_g'
+          ? `grün ab ${fmt(b.ziele.eiweiss.min)} g · Ziel ${fmt(b.ziele.eiweiss.ziel)} g · Obergrenze ${fmt(b.ziele.eiweissMax)} g${n.hinweis ? ' · ' + n.hinweis : ''}${t.ungenau ? ' · Werte ungenau (eher 5–15 g mehr)' : ''}`
+          : n.status ? `${n.ziel} · ohne Einfluss auf den Bereich` : 'kein Ziel')),
       wertZeile('Kreatin', t.kreatin === true ? 'ja' : t.kreatin === false ? 'nein' : '–', b.kreatin, 'ohne Einfluss auf den Bereich'),
-      wertZeile('Kohlenhydrate / Fett', `${g(t.kh_g, 'g')} / ${g(t.fett_g, 'g')}`),
-      t.salz_g !== undefined || t.zucker_g !== undefined ? wertZeile('Salz / Zucker', `${g(t.salz_g, 'g', 1)} / ${g(t.zucker_g, 'g', 1)}`) : null,
     ),
   );
 
@@ -149,11 +150,11 @@ export function tagScreen([datum]) {
   const zeichneOben = () => {
     const w = tagWertung(S.state, datum, heuteIso());
     const bw = tagBewertung(S.state, datum, heuteIso());
-    oben.replaceChildren(
+    oben.replaceChildren(...[
       karte('Tageswertung', wertungBlock({ prozent: w.prozent, bereiche: w.bereiche, schwelle: w.schwelle, vorlaeufig: w.vorlaeufig && w.gewertet, status: { ernaehrung: bw.ernaehrung, training: bw.training, schritte: bw.schritte }, leerText: datum > heuteIso() ? 'liegt in der Zukunft' : 'ohne Ernährungsdaten nicht gewertet' })),
       streak(S.state, heuteIso()).joker.includes(datum) ? h('div', { class: 'hinweis ruhig' }, h('b', null, 'Joker-Tag'), h('small', null, 'Kein guter Tag, aber der eine Joker der Woche hat den Streak gehalten. Der Tag zählt nicht mit.')) : null,
       ...bereicheDetail(datum),
-    );
+    ].filter(Boolean)); // replaceChildren würde null als Text „null“ zeigen
   };
   const zeichneFormular = () => formular.replaceChildren(tagFormular(datum, { voll: true, onChange: (allesNeu) => { zeichneOben(); if (allesNeu) zeichneFormular(); } }));
   zeichneOben();

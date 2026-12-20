@@ -127,6 +127,7 @@ Tage **vor** `gueltig_ab` werden weiter mit dem alten Wert bewertet.
 | `kcal_woche_gelb_min` / `kcal_woche_gelb_max` | darunter/darüber rot | 2000 / 2600 |
 | `eiweiss_ziel` | Eiweiß: Tagesziel (Ring) | 160 |
 | `eiweiss_min` / `eiweiss_gelb_min` | grün ab / gelb ab | 150 / 135 |
+| `eiweiss_max` | ab 1.24: Obergrenze, darüber gelb „über Obergrenze“ (ohne Einfluss auf die Wertung) | 180 |
 | `schritte_ziel` | Schritte: Tagesziel (Phasen = mehrere Einträge mit Datum) | 5000 → 7000 → 8000 |
 | `schritte_minimal` | Schritte in der Minimalversion | 6000 |
 | `schritte_gelb_pct` | gelb ab … % des Ziels | 90 |
@@ -136,7 +137,8 @@ Tage **vor** `gueltig_ab` werden weiter mit dem alten Wert bewertet.
 | `spaziergang_min` | Spaziergang als Fußball-Ersatz ab (Min.) | 45 |
 | `ballaststoffe_min` / `ballaststoffe_gelb_min` | grün ab / gelb ab | 30 / 25 |
 | `ges_fett_max` / `ges_fett_gelb_max` | grün bis / gelb bis | 25 / 30 |
-| `fett_max` | Fett höchstens pro Tag (für die Abend-Vorschläge, ab 1.8) | 75 |
+| `fett_min` / `fett_max` | Fett grün von/bis, sonst gelb (Farbe ab 1.24, ohne Einfluss auf die Wertung); `fett_max` ist auch die Grenze der Abend-Vorschläge (ab 1.8) | 55 / 75 |
+| `salz_max` / `salz_gelb_max` | ab 1.24: Salz grün bis / gelb bis, darüber rot (ohne Einfluss auf die Wertung) | 6 / 7 |
 | `wertung_kcal_pct` / `wertung_eiweiss_pct` / `wertung_training_pct` / `wertung_schritte_pct` | Gewichte der Tageswertung in % (ab 1.9) | 30 / 20 / 25 / 25 |
 | `wertung_kcal_null_abstand` | Kalorien: 0 % bei diesem Abstand zum Korridor (kcal) | 500 |
 | `wertung_guter_tag` | Guter Tag ab … % | 80 |

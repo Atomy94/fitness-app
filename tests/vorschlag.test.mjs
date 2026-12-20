@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abendVorschlag, standardSnacks, quarkHinweis } from '../js/core/vorschlag.js';
+import { abendVorschlag, standardSnacks } from '../js/core/vorschlag.js';
 import { tagesZiele, setzeZiel } from '../js/core/ziele.js';
 import { ergaenze } from '../js/core/state.js';
 import { stand, MO, SO } from './hilfe.mjs';
@@ -107,16 +107,18 @@ test('Ohne Tageswerte oder ohne Snack-Liste', () => {
   assert.deepEqual(namen(v), ['Ei']);
 });
 
-test('Quark-Grenze wird als Hinweis geführt und bei älteren Ständen nachgetragen', () => {
-  const liste = standardSnacks();
-  quarkHinweis(liste, 250);
-  assert.match(liste.find((s) => /quark/i.test(s.name)).hinweis, /höchstens 250 g pro Tag/);
-  assert.equal(liste.filter((s) => s.hinweis).length, 1);
-  quarkHinweis(liste, undefined); // ohne Grenze passiert nichts
+test('Quark-Grenze gibt es nicht mehr: alter Hinweis wird entfernt, andere Hinweise (z. B. Harzer) bleiben', () => {
   const alt = ergaenze({ tage: {}, einstellungen: { start: '2026-11-09', plan: {}, minimal: {}, archiv: { nutrition_targets: { quark_max_g_per_day: 250 } } } }, '2026-11-16');
   assert.equal(alt.einstellungen.snacks.length, 4);
   assert.equal(alt.einstellungen.vorschlagAbStunde, 20);
-  assert.ok(alt.einstellungen.snacks.some((s) => s.hinweis));
+  assert.ok(!alt.einstellungen.snacks.some((s) => s.hinweis));
+  const snacks = [
+    { id: 'a', name: 'Magerquark 250 g', kcal: 170, eiweiss_g: 30, fett_g: 0.5, hinweis: 'Quark höchstens 250 g pro Tag – nur, wenn heute noch keiner dabei war' },
+    { id: 'b', name: 'Harzer Käse 100 g', kcal: 125, eiweiss_g: 30, fett_g: 0.5, hinweis: 'Erfundener eigener Hinweis' },
+  ];
+  const st = ergaenze({ tage: {}, einstellungen: { start: '2026-11-09', plan: {}, snacks } }, '2026-11-16');
+  assert.equal(st.einstellungen.snacks[0].hinweis, undefined);
+  assert.equal(st.einstellungen.snacks[1].hinweis, 'Erfundener eigener Hinweis');
   // eine schon vorhandene (auch geleerte) Liste bleibt unangetastet
   const eigen = ergaenze({ tage: {}, einstellungen: { start: '2026-11-09', plan: {}, minimal: {}, snacks: [] } }, '2026-11-16');
   assert.deepEqual(eigen.einstellungen.snacks, []);

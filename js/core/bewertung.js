@@ -1,6 +1,7 @@
 // Bewertungsregeln. Drei Bereiche werden GETRENNT bewertet: Ernährung, Training, Schritte.
 // Reine Funktionen ohne Bildschirm-Code – vollständig durch tests/ abgedeckt.
 
+import { fmt } from './zahl.js';
 import { tagesZiele, planTag, minimalAktiv, urlaubAktiv, zielWert } from './ziele.js';
 import { plusTage, wochenTage, diffTage, wochentag } from './datum.js';
 import { trainingsAm } from './state.js';
@@ -49,6 +50,20 @@ export function ballaststoffStatus(g, z) {
   if (fehlt(g)) return LEER;
   if (g >= z.min) return GRUEN;
   if (g >= z.gelbMin) return GELB;
+  return ROT;
+}
+
+/** Fett: im Bereich grün, darunter oder darüber gelb (ohne Einfluss auf den Bereich Ernährung). */
+export function fettStatus(g, z) {
+  if (fehlt(g)) return LEER;
+  return g >= z.min && g <= z.max ? GRUEN : GELB;
+}
+
+/** Salz: grün bis max, gelb bis gelbMax, darüber rot. */
+export function salzStatus(g, z) {
+  if (fehlt(g)) return LEER;
+  if (g <= z.max) return GRUEN;
+  if (g <= z.gelbMax) return GELB;
   return ROT;
 }
 
@@ -181,8 +196,40 @@ export function tagBewertung(state, datum, heuteIso) {
     schritteErsetzt, // Schrittdurchschnitt rechnet weiter nur mit echten Schritten
     ballaststoffe: ballaststoffStatus(tag.ballaststoffe_g, ziele.ballaststoffe),
     gesFett: gesFettStatus(tag.ges_fett_g, ziele.gesFett),
+    fett: fettStatus(tag.fett_g, ziele.fett),
+    salz: salzStatus(tag.salz_g, ziele.salz),
     kreatin: kreatinStatus(tag.kreatin),
   };
+}
+
+/** Die 8 Nährwerte in fester Reihenfolge: [feld, Name, Einheit, Nachkommastellen]. */
+export const NAEHRWERTE = [
+  ['kcal', 'Kalorien', 'kcal', 0], ['fett_g', 'Fett', 'g', 0], ['ges_fett_g', 'Gesättigte Fette', 'g', 1], ['kh_g', 'Kohlenhydrate', 'g', 0],
+  ['zucker_g', 'Zucker', 'g', 1], ['ballaststoffe_g', 'Ballaststoffe', 'g', 1], ['eiweiss_g', 'Eiweiß', 'g', 0], ['salz_g', 'Salz', 'g', 1],
+];
+
+/**
+ * Alle 8 Nährwerte eines Tages (Ergebnis von tagBewertung) mit Farbe und Zieltext.
+ * Nur Kalorien und Eiweiß (Untergrenze) bestimmen den Bereich Ernährung; die übrigen Farben und die
+ * Eiweiß-Obergrenze sind nur zur Information. Kohlenhydrate und Zucker haben kein Ziel (status null).
+ * [{ feld, name, einheit, stellen, wert, status, ziel, hinweis, bereich }]
+ */
+export function naehrwerte(b) {
+  const z = b.ziele;
+  const k = z.kcal;
+  const t = b.tag;
+  const ueberEiweiss = !fehlt(t.eiweiss_g) && t.eiweiss_g > z.eiweissMax;
+  const info = {
+    kcal: { status: b.kcal, ziel: `grün ${fmt(k.min, 1)}–${fmt(k.max, 1)} kcal`, bereich: true },
+    fett_g: { status: fettStatus(t.fett_g, z.fett), ziel: `grün ${fmt(z.fett.min, 1)}–${fmt(z.fett.max, 1)} g` },
+    ges_fett_g: { status: b.gesFett, ziel: `grün bis ${fmt(z.gesFett.max, 1)} g` },
+    kh_g: { status: null, ziel: '' },
+    zucker_g: { status: null, ziel: '' },
+    ballaststoffe_g: { status: b.ballaststoffe, ziel: `grün ab ${fmt(z.ballaststoffe.min, 1)} g` },
+    eiweiss_g: { status: ueberEiweiss ? GELB : b.eiweiss, ziel: `grün ${fmt(z.eiweiss.min, 1)}–${fmt(z.eiweissMax, 1)} g`, hinweis: ueberEiweiss ? 'über Obergrenze' : '', bereich: true },
+    salz_g: { status: salzStatus(t.salz_g, z.salz), ziel: `grün bis ${fmt(z.salz.max, 1)} g` },
+  };
+  return NAEHRWERTE.map(([feld, name, einheit, stellen]) => ({ feld, name, einheit, stellen, wert: fehlt(t[feld]) ? null : t[feld], hinweis: '', bereich: false, ...info[feld] }));
 }
 
 export function schnitt(werte) {

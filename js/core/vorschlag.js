@@ -12,13 +12,9 @@ export function standardSnacks() {
   ];
 }
 
-/**
- * Hängt eine Tagesgrenze für Quark als Hinweis an die passenden Snacks.
- * Durchsetzen kann die App sie nicht: Was heute schon gegessen wurde, steht nur in Yazio.
- */
-export function quarkHinweis(snacks, gramm) {
-  if (typeof gramm !== 'number') return;
-  for (const s of snacks || []) if (/quark/i.test(s.name || '') && !s.hinweis) s.hinweis = `Quark höchstens ${gramm} g pro Tag – nur, wenn heute noch keiner dabei war`;
+/** Entfernt den früheren automatischen Quark-Hinweis (bis 1.23) von den Snacks; andere Hinweise bleiben. */
+export function quarkHinweisEntfernen(snacks) {
+  for (const s of snacks || []) if (/^Quark höchstens \d+ g pro Tag/.test(s.hinweis || '')) delete s.hinweis;
 }
 
 const zahl = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);

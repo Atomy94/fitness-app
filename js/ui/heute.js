@@ -1,10 +1,10 @@
 // Bildschirm "Heute": Ringe, Schritte, Plan, die drei Bereiche und die Schnelleingabe.
 
 import { S, heuteIso, neu, setzeState, wechsleModus, speichern, meldung } from '../store.js';
-import { h, karte, ring, STATUS_TEXT } from './dom.js';
+import { h, karte, ring, punkt, STATUS_TEXT } from './dom.js';
 import { tagFormular, einheitText } from './tag.js';
 import { symbol, kachel } from './symbole.js';
-import { tagBewertung } from '../core/bewertung.js';
+import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { ausHealthData } from '../core/erstimport.js';
 import { fmt } from '../core/zahl.js';
 import { planAuswahl } from '../core/ziele.js';
@@ -237,6 +237,15 @@ function kopfTeil(d) {
       t.ungenau ? 'Eiweiß ungenau. ' : null,
       h('a', { href: `#tag/${d}` }, 'Nachtragen'),
     ),
+  ));
+
+  // Alle 8 Nährwerte in fester Reihenfolge (fehlende als „–“). Farbe nur zur Info; den Bereich bestimmen Kalorien und Eiweiß.
+  teile.push(karte('Nährwerte heute',
+    h('ul', { class: 'liste naehr' }, naehrwerte(b).map((n) => h('li', null,
+      n.status ? punkt(n.status, '') : h('span', { class: 'punkt ohne' }),
+      h('span', { class: 'wachs' }, n.name, n.hinweis ? h('div', { class: 'klein' }, n.hinweis) : null),
+      h('b', null, n.wert === null ? '–' : `${fmt(n.wert, n.stellen)} ${n.einheit}`)))),
+    h('p', { class: 'klein abstand' }, 'Den Bereich Ernährung bestimmen nur Kalorien und Eiweiß; die anderen Farben sind zur Information.'),
   ));
 
   // Tageswertung: groß die Prozentzahl, darunter immer die drei Bereiche einzeln (Punkt = Farbstatus des Bereichs)

@@ -33,6 +33,7 @@ const LISTE = {
   eiweiss_ziel: ['Eiweiß', 'Tagesziel (Ring)', 'g', 160],
   eiweiss_min: ['Eiweiß', 'Grün ab', 'g', 150],
   eiweiss_gelb_min: ['Eiweiß', 'Gelb ab (darunter rot)', 'g', 135],
+  eiweiss_max: ['Eiweiß', 'Obergrenze (darüber gelb, ohne Einfluss auf die Wertung)', 'g', 180],
 
   schritte_ziel: ['Schritte', 'Tagesziel (Phase)', 'Schritte', 8000],
   schritte_minimal: ['Schritte', 'Tagesziel in der Minimalversion', 'Schritte', 6000],
@@ -48,7 +49,10 @@ const LISTE = {
   ballaststoffe_gelb_min: ['Weitere Werte', 'Ballaststoffe gelb ab', 'g', 25],
   ges_fett_max: ['Weitere Werte', 'Gesättigte Fette grün bis', 'g', 25],
   ges_fett_gelb_max: ['Weitere Werte', 'Gesättigte Fette gelb bis', 'g', 30],
-  fett_max: ['Weitere Werte', 'Fett höchstens (für die Abend-Vorschläge)', 'g', 75],
+  fett_min: ['Weitere Werte', 'Fett grün ab (darunter gelb)', 'g', 55],
+  fett_max: ['Weitere Werte', 'Fett grün bis (darüber gelb; Grenze der Abend-Vorschläge)', 'g', 75],
+  salz_max: ['Weitere Werte', 'Salz grün bis', 'g', 6],
+  salz_gelb_max: ['Weitere Werte', 'Salz gelb bis (darüber rot)', 'g', 7],
 
   // Tageswertung in Prozent: Gewichte der Teile (zusammen 100), siehe js/core/wertung.js
   wertung_kcal_pct: ['Tageswertung', 'Gewicht Kalorien', '%', 30],
@@ -196,6 +200,9 @@ export function tagesZiele(state, datum, fussball) {
     ballaststoffe: { min: z('ballaststoffe_min'), gelbMin: z('ballaststoffe_gelb_min') },
     gesFett: { max: z('ges_fett_max'), gelbMax: z('ges_fett_gelb_max') },
     fettMax: z('fett_max'),
+    fett: { min: z('fett_min'), max: z('fett_max') },
+    salz: { max: z('salz_max'), gelbMax: z('salz_gelb_max') },
+    eiweissMax: z('eiweiss_max'),
     laufband: { min: z('laufband_min'), gelbMin: z('laufband_gelb_min') },
     spaziergangMin: z('spaziergang_min'),
     kcalWoche: { min: z('kcal_woche_min'), max: z('kcal_woche_max'), gelbMin: z('kcal_woche_gelb_min'), gelbMax: z('kcal_woche_gelb_max') },

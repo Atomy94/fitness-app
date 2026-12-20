@@ -84,7 +84,7 @@ js/ui/                  Bildschirme, je ein Modul
   symbole.js (eigene SVG-Symbole; uebungsArt(name) ordnet Übungen/Sportarten Symbol und Farbgruppe zu; kachel())
   wertung.js (Anzeige der Wertung: große Zahl + drei Bereichsbalken)
   cloud.js (#cloud, Claude-Verbindung)  vorschau.js (Import-Vorschau, von Einfüge-Import und Dropbox-Eingang benutzt)
-tests/                  node:test – urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
+tests/                  node:test – naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
 tools/                  server.mjs (Vorschau), make-icons.mjs
 ```
 
@@ -114,7 +114,8 @@ Sicherungsdatei: `{ "format": "fitness-sicherung", "version": 1, "erstellt", "da
 Status: `gruen` geschafft · `gelb` knapp · `rot` verfehlt · `grau` trifft nicht zu · `leer` keine Daten · `offen` heute geplant, noch nicht erledigt.
 
 - **Kalorien** sind ein Korridor (zu wenig ist nicht grün). Varianten: Mo–Sa, Fußballtag mit Fußball, Minimalversion. Der Ring zeigt das Tagesziel, der grüne Bereich beginnt 100 kcal darunter.
-- **Ernährung:** grün = Kalorien UND Eiweiß grün · rot = eines rot · sonst gelb. Ballaststoffe, gesättigte Fette, Kreatin haben eigene Farben, beeinflussen den Bereich NICHT.
+- **Ernährung:** grün = Kalorien UND Eiweiß grün · rot = eines rot · sonst gelb. Ballaststoffe, gesättigte Fette, Fett, Salz, Kreatin und die Eiweiß-Obergrenze haben eigene Farben, beeinflussen den Bereich NICHT.
+- **Alle 8 Nährwerte (seit 1.24, `naehrwerte()` in `js/core/bewertung.js`):** Heute (Karte „Nährwerte heute“, zwei Spalten) und Tagesansicht zeigen immer kcal, Fett, gesättigte Fette, Kohlenhydrate, Zucker, Ballaststoffe, Eiweiß, Salz in dieser Reihenfolge, fehlende als „–“. Farben: Fett grün `fett_min`–`fett_max`, sonst gelb; Salz grün bis `salz_max`, gelb bis `salz_gelb_max`, sonst rot; Eiweiß über `eiweiss_max` gelb mit „über Obergrenze“ (der Bereich bleibt grün); Kohlenhydrate und Zucker ohne Ziel. Check-in: Ø aller 8 Werte (Text und JSON `…_schnitt_g`).
 - **Schritte:** grün ab Ziel, gelb ab 90 %, sonst rot. Ziel = Phasenwert (`schritte_ziel` mit Datum) oder `schritte_minimal`.
 - **Training** (nur an Plantagen, sonst grau; vor `einstellungen.start` und in der Zukunft leer):
   - `kraft` (Mo/Do): erledigt grün, verkürzt gelb, ausgefallen rot. Jede Krafteinheit an dem Tag zählt.
@@ -201,7 +202,7 @@ Zusätzlich zu den Farbstatus der drei Bereiche. Pro Tag 0–100 %, nie mehr.
 - **Fehlt:** Kalorien bis zum unteren Rand des grünen Korridors des Tages (`kcal.min`, also auch Fußballtag/Minimalversion) und Eiweiß bis `eiweiss_min`. **Frei:** Kalorien bis `kcal.max` und Fett bis `fett_max` (nur wenn für heute ein Fettwert vorliegt).
 - **Auswahl:** Kandidaten sind jeder Snack einzeln und jedes Paar aus zwei verschiedenen Snacks. Kein Kandidat darf über die Obergrenze des Korridors oder die Fettgrenze führen. Fehlt Eiweiß, gewinnt, was die Eiweißlücke am besten schließt (dann Kalorienlücke, dann weniger Snacks, dann weniger Kalorien). Fehlen nur Kalorien, gewinnen die kalorienreicheren. Gezeigt werden höchstens zwei Vorschläge mit dem Stand danach.
 - Zustände: keine Tageswerte, „Ziele erreicht – heute nichts mehr nötig.“, Vorschläge, oder „kein Snack passt mehr“.
-- **Snack-Liste** liegt in `einstellungen.snacks`, bearbeitbar unter Mehr → Einstellungen. Tagesgrenzen wie „Quark höchstens 250 g“ werden nur als `hinweis` am Snack angezeigt: Die App weiß nicht, was heute schon gegessen wurde.
+- **Snack-Liste** liegt in `einstellungen.snacks`, bearbeitbar unter Mehr → Einstellungen. Hinweise am Snack (`hinweis`, z. B. beim Harzer) werden nur angezeigt. Die frühere automatische Quark-Grenze ist seit 1.24 entfernt (`quarkHinweisEntfernen()` löscht den alten Hinweistext in `ergaenze()`).
 
 ## Claude-Import (exakt so)
 

@@ -52,6 +52,7 @@ export function wochenWerte(state, mo, heuteIso) {
     kraftIst, kraftSoll, kraftBonus, fussball,
     schritte: feld('schritte'), kcal: feld('kcal'), eiweiss: feld('eiweiss_g'),
     ballaststoffe: feld('ballaststoffe_g'), gesFett: feld('ges_fett_g'),
+    fett: feld('fett_g'), kh: feld('kh_g'), zucker: feld('zucker_g'), salz: feld('salz_g'),
     schlaf: feld('schlaf_h'), schlafQualitaet: feld('schlaf_qualitaet'), stress: feld('stress'),
     wertung,
     prozent: wochenProzent(state, mo, heuteIso),
@@ -61,6 +62,7 @@ export function wochenWerte(state, mo, heuteIso) {
   };
 }
 
+const g = (v, stellen) => (v === null ? '–' : `${fmt(v, stellen)} g`);
 const vz = (n, stellen = 1) => (n === null ? '–' : (n > 0 ? '+' : '') + fmt(n, stellen, true));
 
 /** Zeilen für Anzeige und Text: [Bezeichnung, Wert]. */
@@ -83,10 +85,15 @@ export function checkinZeilen(w) {
     ['Krafteinheiten', `${w.kraftIst} von ${w.kraftSoll}${w.kraftBonus ? ` + ${w.kraftBonus} Bonus` : ''}`],
     ['Fußball', w.fussball],
     ['Schritte Ø', fmt(w.schritte)],
+    // alle 8 Nährwerte in fester Reihenfolge
     ['Kalorien Ø', w.kcal === null ? '–' : `${fmt(w.kcal)} kcal`],
+    ['Fett Ø', g(w.fett, 0)],
+    ['Gesättigte Fette Ø', g(w.gesFett, 1)],
+    ['Kohlenhydrate Ø', g(w.kh, 0)],
+    ['Zucker Ø', g(w.zucker, 1)],
+    ['Ballaststoffe Ø', g(w.ballaststoffe, 1)],
     ['Eiweiß Ø', w.eiweiss === null ? '–' : `${fmt(w.eiweiss)} g${w.ungenau ? ' (teils ungenau, eher 5–15 g mehr)' : ''}`],
-    ['Ballaststoffe Ø', w.ballaststoffe === null ? '–' : `${fmt(w.ballaststoffe, 1)} g`],
-    ['Gesättigte Fette Ø', w.gesFett === null ? '–' : `${fmt(w.gesFett, 1)} g`],
+    ['Salz Ø', g(w.salz, 1)],
     ['Schlaf Ø', w.schlaf === null ? '–' : `${fmt(w.schlaf, 1)} Std.${w.schlafQualitaet === null ? '' : ', Qualität ' + fmt(w.schlafQualitaet, 1) + ' von 5'}`],
     ['Stress Ø', w.stress === null ? '–' : `${fmt(w.stress, 1)} von 10`],
     ['Wochenwertung', w.prozent.prozent === null ? '–' : `${fmt(w.prozent.prozent)} %${w.prozent.vorlaeufig ? ' (vorläufig)' : ''} aus ${w.prozent.anzahl} ${w.prozent.anzahl === 1 ? 'gewerteten Tag' : 'gewerteten Tagen'} · Ernährung ${fmt(w.prozent.bereiche.ernaehrung)} % · Training ${fmt(w.prozent.bereiche.training)} % · Schritte ${fmt(w.prozent.bereiche.schritte)} %`],
@@ -109,7 +116,8 @@ export function checkinJson(w, frei = {}) {
     bauch_cm: w.bauch ? w.bauch.cm : null, bauch_datum: w.bauch ? w.bauch.datum : null,
     kraft_ist: w.kraftIst, kraft_soll: w.kraftSoll, kraft_bonus: w.kraftBonus, fussball: w.fussball,
     schritte_schnitt: runde(w.schritte, 0), kcal_schnitt: runde(w.kcal, 0), eiweiss_schnitt_g: runde(w.eiweiss, 0),
-    ballaststoffe_schnitt_g: runde(w.ballaststoffe, 1), ges_fett_schnitt_g: runde(w.gesFett, 1),
+    fett_schnitt_g: runde(w.fett, 0), ges_fett_schnitt_g: runde(w.gesFett, 1), kh_schnitt_g: runde(w.kh, 0),
+    zucker_schnitt_g: runde(w.zucker, 1), ballaststoffe_schnitt_g: runde(w.ballaststoffe, 1), salz_schnitt_g: runde(w.salz, 1),
     schlaf_schnitt_h: runde(w.schlaf, 1), schlaf_qualitaet_schnitt: runde(w.schlafQualitaet, 1), stress_schnitt: runde(w.stress, 1),
     wertung: {
       ernaehrung: `${wt.ernaehrung.x}/7`, training: `${wt.training.x}/${wt.training.von}`, schritte: `${wt.schritte.x}/7`,

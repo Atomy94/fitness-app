@@ -33,7 +33,7 @@ function referenzGewicht(state, heuteIso) {
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
 export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 10;
+export const LIESMICH_VERSION = 11;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -238,6 +238,8 @@ ${ziele}
 ## Bewertung in der App (zum Verständnis)
 
 Drei Bereiche werden getrennt bewertet: Ernährung (Kalorien-Korridor und Eiweiß), Training (nur an Plantagen), Schritte. Es gibt bewusst keinen Gesamtwert. Hauptkennzahl ist der Bauchumfang, beim Gewicht zählt der 7-Tage-Schnitt. Essen wird nicht in der App geloggt, die Tageswerte stammen aus Yazio.
+
+**Nährwerte (ab 1.24):** Die App zeigt alle 8 Werte (kcal, Fett, gesättigte Fette, Kohlenhydrate, Zucker, Ballaststoffe, Eiweiß, Salz) und liefert im Check-in den Wochenschnitt aller 8. Den Bereich Ernährung bestimmen weiterhin nur Kalorien und Eiweiß (Untergrenze). Eigene Farben ohne Einfluss: Fett grün zwischen fett_min und fett_max, Salz grün bis salz_max, gelb bis salz_gelb_max, Eiweiß über eiweiss_max gelb („über Obergrenze“). Eine Quark-Tagesgrenze gibt es nicht mehr.
 
 **Modus (ab 1.22):** Jeder Tag hat einen Modus: normal, minimal (Minimalversion) oder urlaub. Den Modus heute und alle Zeiträume findest du in stand.md (Kopfzeile „Modus heute“, JSON modus_heute und modus_zeitraeume). Im **Urlaubsmodus** gelten die Zielschlüssel urlaub_… (Kalorien-Korridor an allen Tagen gleich, auch sonntags; Eiweiß grün ab urlaub_eiweiss_min, das Ring-Ziel bleibt eiweiss_ziel; Schritte urlaub_schritte_ziel). Der Wochenplan gilt im Urlaub nicht: Es gibt keine roten Trainingstage, jeder Tag mit erledigter Krafteinheit ist grün, alle anderen grau. Gezählt werden Studio-Einheiten im ganzen Urlaub gegen urlaub_trainings_ziel (Bonus urlaub_trainings_bonus); im Urlaub nutzt der Nutzer die Plan-Einheiten „Gym A“, „Gym B“ (wechseln sich ab) und „Band-Zirkel“ (Ersatz). Erfolg im Urlaub = Gewicht und Bauchumfang halten: Referenz ist der Gewichtsschnitt der 7 Tage vor Urlaubsbeginn (urlaub_referenz_gewicht_kg), grün innerhalb ±urlaub_halten_kg bzw. ±urlaub_halten_cm. Während des Urlaubs steht in stand.md urlaub_fortschritt (Tag x von y, Studio-Zähler). **Wichtig für den Wochen-Check-in:** Für Wochen mit Urlaubstagen und für die Woche direkt nach dem Urlaub gelten KEINE Entscheidungsregeln (z. B. keine Kalorien-Anpassung wie „−150 kcal“), denn mehr Gewicht nach der Reise ist meist Wasser; bewertet wird der Schnitt nach 7 Tagen. Der Check-in enthält dann "entscheidungsregeln_anwenden": false mit Grund, die Wochen in stand.md tragen urlaub_tage bzw. nach_urlaub.
 
