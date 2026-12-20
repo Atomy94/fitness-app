@@ -14,6 +14,7 @@ import { fmt } from '../core/zahl.js';
 import { uebungsVerlaeufe, vergleich, variante, zuletztSchwer, ergaenzePlanUebung, rekord, markiereRekorde, steigerungHinweis } from '../core/kraft.js';
 import { urlaubHeute, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
 import { modusTitel } from '../core/modus.js';
+import { bandReihe, bandStufe, bandSteigerung, bandVorbelegung, istBandUebung, bandVerlauf } from '../core/band.js';
 import { CARDIO_QUELLEN, kmText, pulsText, cardioStatistik, pulsVerlauf, istFussball } from '../core/cardio.js';
 import { pausenSignal } from '../core/signal.js';
 import { wachhalter } from '../core/wach.js';
@@ -32,6 +33,7 @@ const sortiert = () => [...S.state.trainings].sort((a, b) => (a.datum < b.datum 
 
 function satzText(saetze) {
   if (!saetze || !saetze.length) return '';
+  if (saetze.some((x) => x.band)) return saetze.map((x) => `${x.band ? `${x.band === 'ohne' ? 'ohne Band' : `Band ${x.band}`} × ` : ''}${x.wdh ?? '–'}`).join(' · ');
   if (saetze.every((x) => x.sek !== undefined && x.wdh === undefined)) return `${saetze.map((x) => x.sek).join(' / ')} Sek.`;
   const kgs = [...new Set(saetze.map((x) => x.kg || 0))];
   const wdh = saetze.map((x) => x.wdh ?? '–').join(' / ');
@@ -80,6 +82,16 @@ function notizAnzeige(notiz, einheit) {
   return h('p', { class: 'klein abstand' }, ziel ? h('b', null, `Ziel bis Einheit 3–4: ${ziel.replace(/^Ziel\s*/, '')}`) : null, ziel && rest ? h('br') : null, rest || null);
 }
 
+/** Auswahl der Bandstärke für einen Satz (Reihenfolge aus den Einstellungen, stärkste Hilfe zuerst). */
+function bandWahl(x, sichern) {
+  const reihe = bandReihe(S.state.einstellungen);
+  const optionen = [...reihe, ...(x.band && bandStufe(reihe, x.band) < 0 ? [x.band] : [])];
+  const sel = h('select', { class: 'bandwahl', 'aria-label': 'Band', onchange: () => { x.band = sel.value; sichern(); } }, optionen.map((b) => h('option', { value: b }, b)));
+  sel.value = x.band || reihe[0];
+  if (!x.band) x.band = sel.value;
+  return sel;
+}
+
 /** Kleines Symbol für geschätzte Strecken. */
 const schaetzMarke = () => h('span', { class: 'schaetz', title: 'Strecke geschätzt' }, symbol('ungefaehr'));
 
@@ -92,6 +104,7 @@ function zielChips(u) {
   return h('div', { class: 'chips' },
     chip('wdh', satzZielText(u)),
     u.kg ? chip('gewicht', `${fmt(u.kg, 1)} kg${u.kg_text ? ` (${u.kg_text})` : ''}`) : null,
+    u.band ? chip(null, `Band ${u.band}`) : null,
     chip('uhr', `Pause ${pauseVon(u)} s`),
   );
 }
@@ -242,8 +255,13 @@ function entwurfUebung(planUebung, datum, schwer) {
   const l = letzteUebung(u.name, datum);
   const b = bereich(u.wdh);
   const zeit = !!u.sek;
-  const hinweis = l ? steigerungHinweis(u, l.uebung.saetze) : '';
+  // Bänder: Stärke je Satz aus der letzten Einheit, sonst aus dem Plan; Steigerung = nächstes, schwächeres Band
+  const band = istBandUebung(u, l ? l.uebung.saetze : []);
+  const reihe = bandReihe(S.state.einstellungen);
+  const bs = band && l ? bandSteigerung(u, l.uebung.saetze, reihe) : null;
+  const hinweis = bs ? bs.text : l ? steigerungHinweis(u, l.uebung.saetze) : '';
   return {
+    band,
     name: u.name, zeit, planNotiz: u.notiz || '', ziel: zielText(u),
     satzZiel: satzZielText(u), kgZiel: u.kg ? `${fmt(u.kg, 1)} kg` : '',
     basis: planUebung.name, schwer: u.name !== planUebung.name, hatSchwer: !!(planUebung.schwer && planUebung.schwer.name),
@@ -253,7 +271,8 @@ function entwurfUebung(planUebung, datum, schwer) {
       const ls = l ? l.uebung.saetze[Math.min(i, l.uebung.saetze.length - 1)] : null;
       return zeit
         ? { sek: (ls && ls.sek) || u.sek, fertig: false }
-        : { kg: ls ? ls.kg ?? 0 : u.kg ?? 0, wdh: ls && ls.wdh !== undefined ? ls.wdh : b ? b.min : null, fertig: false };
+        // neues, schwächeres Band: wieder unten im Wiederholungsbereich anfangen
+        : { kg: ls ? ls.kg ?? 0 : u.kg ?? 0, wdh: bs && bs.band && ls && ls.wdh !== undefined && b ? b.min : ls && ls.wdh !== undefined ? ls.wdh : b ? b.min : null, fertig: false, ...(band ? { band: bs && bs.band ? bs.band : bandVorbelegung(u, l ? l.uebung.saetze : [], i) } : {}) };
     }),
   };
 }
@@ -620,17 +639,17 @@ function startScreen(einheit, datumArg) {
     const pips = h('div', { class: 'pips' });
     const zeichnePips = () => { pips.replaceChildren(...u.saetze.map((x) => h('i', { class: x.fertig ? 'an' : '' }))); zaehleSaetze(); };
     const zeichne = () => zeilen.replaceChildren(
-      h('div', { class: `satz ${u.zeit ? 'zeit' : ''}` }, h('span'), u.zeit ? h('span', { class: 'satzkopf' }, 'Sekunden') : [h('span', { class: 'satzkopf' }, 'kg'), h('span'), h('span', { class: 'satzkopf' }, 'Wdh.')], h('span')),
+      h('div', { class: `satz ${u.zeit ? 'zeit' : ''}` }, h('span'), u.zeit ? h('span', { class: 'satzkopf' }, 'Sekunden') : [h('span', { class: 'satzkopf' }, u.band ? 'Band' : 'kg'), h('span'), h('span', { class: 'satzkopf' }, 'Wdh.')], h('span')),
       ...u.saetze.map((x, i) => {
         const zeile = h('div', { class: `satz ${u.zeit ? 'zeit' : ''} ${x.fertig ? 'fertig' : ''} ${x.rekord && x.fertig ? 'rekord' : ''}` },
           h('span', { class: 'nr' }, i + 1),
           u.zeit
             ? zahlFeld({ wert: x.sek, min: 0, max: 36000, onChange: (v) => { x.sek = v; sichern(); } })
-            : [zahlFeld({ wert: x.kg, min: 0, max: 1000, onChange: (v) => { x.kg = v ?? 0; sichern(); } }), h('span', { class: 'nr' }, '×'), zahlFeld({ wert: x.wdh, ganz: true, min: 0, max: 10000, onChange: (v) => { x.wdh = v; sichern(); } })],
+            : [u.band ? bandWahl(x, sichern) : zahlFeld({ wert: x.kg, min: 0, max: 1000, onChange: (v) => { x.kg = v ?? 0; sichern(); } }), h('span', { class: 'nr' }, '×'), zahlFeld({ wert: x.wdh, ganz: true, min: 0, max: 10000, onChange: (v) => { x.wdh = v; sichern(); } })],
           h('button', { type: 'button', class: 'ok', 'aria-label': `Satz ${i + 1} bestätigen`, onclick: () => {
             if (!x.fertig && !u.zeit && (x.wdh === null || x.wdh === undefined)) {
               meldung('Bitte zuerst die Wiederholungen eintragen.');
-              const feld = zeile.querySelectorAll('input')[1];
+              const feld = [...zeile.querySelectorAll('input')].at(-1);
               if (feld) feld.focus();
               return;
             }
@@ -644,9 +663,10 @@ function startScreen(einheit, datumArg) {
             if (x.fertig) {
               const key = uebungsSchluessel(u.name);
               const frueher = S.state.trainings.filter((t) => t.typ === 'kraft' && !(t.datum === en.datum && t.einheit === en.einheit))
-                .flatMap((t) => (t.uebungen || []).filter((v) => uebungsSchluessel(v.name) === key).flatMap((v) => v.saetze || []));
+                .flatMap((t) => (t.uebungen || []).filter((v) => uebungsSchluessel(v.name) === key).flatMap((v) => v.saetze || []))
+                .filter((y) => !u.band || y.band === x.band); // mit Band: nur gleiches Band vergleichen
               if (frueher.length) {
-                const r = rekord(u.zeit ? { sek: x.sek } : { kg: x.kg || 0, wdh: x.wdh }, [...frueher, ...u.saetze.filter((y) => y !== x && y.fertig).map((y) => (u.zeit ? { sek: y.sek } : { kg: y.kg || 0, wdh: y.wdh }))]);
+                const r = rekord(u.zeit ? { sek: x.sek } : { kg: x.kg || 0, wdh: x.wdh }, [...frueher, ...u.saetze.filter((y) => y !== x && y.fertig && (!u.band || y.band === x.band)).map((y) => (u.zeit ? { sek: y.sek } : { kg: y.kg || 0, wdh: y.wdh }))]);
                 if (r) { x.rekord = true; meldung(`Neuer Rekord: ${uebungsName(u.name)} ${r.text}`); }
               }
             }
@@ -896,15 +916,24 @@ function uebungScreen(key) {
   const eintraege = markiereRekorde(verlauf.eintraege);
   const alle = eintraege.flatMap((e) => e.saetze);
   const art = alle.some((x) => x.kg > 0) ? 'kg' : alle.some((x) => x.wdh !== undefined) ? 'wdh' : 'sek';
+  const mitBand = alle.some((x) => x.band);
   const wert = (x) => (art === 'kg' ? (x.kg || 0) * (x.wdh || 0) : art === 'wdh' ? x.wdh || 0 : x.sek || 0);
   const besterSatz = (saetze) => saetze.reduce((a, b) => (wert(b) > wert(a) ? b : a), saetze[0]);
-  const text = (x) => (art === 'kg' ? `${fmt(x.kg || 0, 1)} kg × ${x.wdh ?? 0}` : art === 'wdh' ? `${x.wdh} Wdh.` : `${x.sek} Sek.`);
+  const text = (x) => (mitBand && x.band ? `Band ${x.band} × ${x.wdh ?? 0}` : art === 'kg' ? `${fmt(x.kg || 0, 1)} kg × ${x.wdh ?? 0}` : art === 'wdh' ? `${x.wdh} Wdh.` : `${x.sek} Sek.`);
   const best = eintraege.map((e) => ({ e, satz: besterSatz(e.saetze) })).reduce((a, b) => (wert(b.satz) > wert(a.satz) ? b : a));
   const einheit = art === 'kg' ? 'kg × Wdh. (bester Satz je Einheit)' : art === 'wdh' ? 'Wiederholungen (bester Satz)' : 'Sekunden (bester Satz)';
 
   const knoten = h('div', null,
     h('section', { class: `karte ukarte k-${uebungsArt(name).farbe}` }, h('div', { class: 'ukopf' }, kachel(name, 'gross'), h('div', { class: 'wachs' }, h('div', { class: 'unr' }, 'Bestwert'), h('div', { style: 'font-size:26px;font-weight:700;line-height:1.1' }, text(best.satz)), h('div', { class: 'klein' }, `am ${de(best.e.datum)}`)))),
     eintraege.length > 1 ? karte('Seit dem ersten Eintrag', h('p', { class: 'zeile' }, h('span', { class: 'wachs' }, `${satzText(eintraege[0].saetze)} → ${satzText(eintraege.at(-1).saetze)}`), trendMarke(vergleich(eintraege[0], eintraege.at(-1))))) : null,
+    (() => {
+      const reihe = bandReihe(S.state.einstellungen);
+      const bv = bandVerlauf(eintraege, reihe);
+      if (!bv.length) return null;
+      return karte('Band', diagramm({ yMin: -0.3, yMax: reihe.length - 0.7, yTexte: reihe.map((b, i) => ({ y: i, text: b })),
+        serien: [{ klasse: 'c2', radius: 4, stufen: true, punkte: bv.map((v) => ({ x: v.datum, y: v.stufe, text: v.wdh.join('/') })) }] }),
+        h('p', { class: 'klein abstand' }, `Höher = weniger Hilfe. Zahlen = Wiederholungen der Sätze mit diesem Band. Ziel: ${reihe.at(-1)}.`));
+    })(),
     art === 'kg' ? karte('Gewicht', diagramm({ einheit: 'kg (schwerster Satz je Einheit)', stellen: 1, serien: [{ klasse: 'c2', radius: 4, punkte: eintraege.map((e) => ({ x: e.datum, y: e.maxKg })) }] })) : null,
     art !== 'sek' ? karte('Wiederholungen', diagramm({ einheit: 'Wiederholungen (alle Sätze zusammen)', yMin: 0, serien: [{ klasse: 'c3', radius: 4, punkte: eintraege.map((e) => ({ x: e.datum, y: e.wdhSumme })) }] })) : null,
     karte(art === 'kg' ? 'Gewicht × Wiederholungen' : 'Verlauf', diagramm({ einheit, yMin: 0, serien: [{ klasse: 'c1', radius: 4, punkte: eintraege.map((e) => ({ x: e.datum, y: wert(besterSatz(e.saetze)) })) }] })),

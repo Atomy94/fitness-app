@@ -156,11 +156,13 @@ export async function kopiere(text) {
  * xMarken: [{ x, text }] eigene Beschriftung der X-Achse (z. B. Kalenderwochen) statt Datumsangaben
  * Punkt mit vorlaeufig: true → hohl gezeichnet, die Linie dorthin gestrichelt (laufende Woche).
  * Serie mit form: 'quadrat' | 'raute' → andere Punktform, damit Linien auch ohne Farbe unterscheidbar sind.
+ * Serie mit stufen: true → Treppenlinie (z. B. Bandstärke). Punkt mit text → Beschriftung über dem Punkt.
+ * yTexte: [{ y, text }] eigene Beschriftung der Y-Achse (z. B. Bandnamen) statt Zahlen.
  */
-export function diagramm({ serien, hLinien = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '' }) {
+export function diagramm({ serien, hLinien = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null }) {
   const alle = serien.flatMap((se) => se.punkte).filter((p) => p.y !== null && p.y !== undefined);
   if (!alle.length) return h('p', { class: 'leer' }, 'Noch keine Daten');
-  const B = 340, L = 36, R = 10, O = 10, U = 22;
+  const B = 340, L = yTexte ? 54 : 36, R = 10, O = yTexte ? 16 : 10, U = 22;
   let x0 = alle.reduce((m, p) => (p.x < m ? p.x : m), alle[0].x);
   let x1 = alle.reduce((m, p) => (p.x > m ? p.x : m), alle[0].x);
   if (x0 === x1) { x0 = plusTage(x0, -1); x1 = plusTage(x1, 1); }
@@ -175,7 +177,9 @@ export function diagramm({ serien, hLinien = [], hoehe = 190, yMin = null, yMax 
   const py = (y) => O + (1 - (y - lo) / (hi - lo)) * (hoehe - O - U);
 
   const svg = s('svg', { viewBox: `0 0 ${B} ${hoehe}`, role: 'img' });
-  for (let i = 0; i <= 4; i++) {
+  if (yTexte) {
+    for (const m of yTexte) svg.append(s('line', { class: 'gitter', x1: L, x2: B - R, y1: py(m.y), y2: py(m.y) }), s('text', { x: L - 5, y: py(m.y) + 3, 'text-anchor': 'end' }, m.text));
+  } else for (let i = 0; i <= 4; i++) {
     const y = lo + ((hi - lo) * i) / 4;
     svg.append(s('line', { class: 'gitter', x1: L, x2: B - R, y1: py(y), y2: py(y) }), s('text', { x: L - 5, y: py(y) + 3, 'text-anchor': 'end' }, fmt(y, stellen)));
   }
@@ -193,7 +197,7 @@ export function diagramm({ serien, hLinien = [], hoehe = 190, yMin = null, yMax 
   for (const se of serien) {
     const p = se.punkte.filter((q) => q.y !== null && q.y !== undefined).sort((a, b) => (a.x < b.x ? -1 : 1));
     if (!p.length) continue;
-    const weg = (liste) => liste.map((q, i) => `${i ? 'L' : 'M'}${px(q.x).toFixed(1)} ${py(q.y).toFixed(1)}`).join(' ');
+    const weg = (liste) => liste.map((q, i) => (i && se.stufen ? `H${px(q.x).toFixed(1)} V${py(q.y).toFixed(1)}` : `${i ? 'L' : 'M'}${px(q.x).toFixed(1)} ${py(q.y).toFixed(1)}`)).join(' ');
     const fest = p.filter((q) => !q.vorlaeufig);
     const offen = p.filter((q) => q.vorlaeufig);
     if (se.linie !== false) {
@@ -211,6 +215,7 @@ export function diagramm({ serien, hLinien = [], hoehe = 190, yMin = null, yMax 
         if (se.form === 'quadrat') svg.append(s('rect', { ...stil, x: x - r, y: y - r, width: 2 * r, height: 2 * r }));
         else if (se.form === 'raute') svg.append(s('rect', { ...stil, x: x - r, y: y - r, width: 2 * r, height: 2 * r, transform: `rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})` }));
         else svg.append(s('circle', { ...stil, cx: x, cy: y, r }));
+        if (q.text) svg.append(s('text', { class: 'ptext', x, y: y - r - 4, 'text-anchor': x < L + 20 ? 'start' : x > B - R - 20 ? 'end' : 'middle' }, q.text));
       }
     }
   }

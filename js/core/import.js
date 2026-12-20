@@ -141,6 +141,8 @@ function pruefeWert(spec, wert, wo, fehler) {
       if (typeof u.wdh === 'number' || typeof u.wdh === 'string') ueb.wdh = String(u.wdh).trim();
       else if (u.wdh !== undefined && u.wdh !== null) fehler.push(`${w}.wdh: muss eine Zahl oder ein Text wie "8-12" sein.`);
       if (typeof u.notiz === 'string' && u.notiz.trim()) ueb.notiz = u.notiz.trim();
+      if (typeof u.band === 'string' && u.band.trim()) ueb.band = u.band.trim(); // ab 1.26: Bandstärke (siehe js/core/band.js)
+      else if (u.band !== undefined && u.band !== null) fehler.push(`${w}.band: muss ein Text sein (z. B. "schwarz").`);
       if (!istVariante && u.schwer !== undefined && u.schwer !== null) {
         const s = pruefeUebung(u.schwer, `${w}.schwer`, true);
         if (s) ueb.schwer = s;
@@ -217,7 +219,7 @@ function pruefeUebungen(wert, wo, fehler) {
         const ws = `${w}.saetze[${j + 1}]`;
         if (!s || typeof s !== 'object') { fehler.push(`${ws}: ungültiger Satz.`); return; }
         const satz = {};
-        for (const [feld, spec] of [['wdh', G(0, 10000)], ['kg', Z(0, 1000)], ['sek', Z(0, 36000)], ['start', ['zeitpunkt']], ['dauer_sek', G(0, 36000)], ['pause_sek', G(0, 36000)]]) {
+        for (const [feld, spec] of [['wdh', G(0, 10000)], ['kg', Z(0, 1000)], ['sek', Z(0, 36000)], ['start', ['zeitpunkt']], ['dauer_sek', G(0, 36000)], ['pause_sek', G(0, 36000)], ['band', ['text']]]) {
           if (s[feld] === undefined || s[feld] === null) continue;
           const v = pruefeWert(spec, s[feld], `${ws}.${feld}`, fehler);
           if (v !== undefined) satz[feld] = v;

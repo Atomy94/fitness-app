@@ -153,7 +153,7 @@ export function urlaubVorlage() {
         u('Unterarmstütz', 2, '', null, 'Ziel 60 s', { sek: 40, pause_sek: 45 }),
       ],
       'Gym B': [
-        u('Klimmzüge mit Band', 3, '6-10', 0, 'Band schwarz · Ziel schwarz 3 × 10, dann nächstes Band', { pause_sek: 90 }),
+        u('Klimmzüge mit Band', 3, '6-10', 0, 'Ziel schwarz 3 × 10, dann nächstes Band', { pause_sek: 90, band: 'schwarz' }),
         u('Schrägbankdrücken Kurzhanteln', 3, '8-12', 14, 'je Hand · Ziel 2 × 18 kg', { pause_sek: 90 }),
         u('Bulgarian Split Squat', 3, '8-12', 12, 'je Hand, je Bein · Ziel 2 × 14–16 kg', { pause_sek: 90 }),
         u('Kabelrudern sitzend', 3, '10-12', 50, 'Ziel 60–65 kg · Maschine: erster Satz = Testsatz', { pause_sek: 90 }),

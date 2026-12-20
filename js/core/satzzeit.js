@@ -136,6 +136,7 @@ export function uebungenZumSpeichern(en, nurBestaetigte, mitZeiten = true) {
     u.saetze.forEach((x, si) => {
       if (nurBestaetigte && !x.fertig) return;
       const werte = u.zeit ? { sek: x.sek } : { wdh: x.wdh ?? 0, kg: x.kg ?? 0 };
+      if (x.band) werte.band = x.band; // ab 1.26
       saetze.push(satzMitZeit(werte, zeiten[ui] && zeiten[ui][si]));
     });
     const aus = { name: u.name, saetze };

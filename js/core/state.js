@@ -7,6 +7,7 @@ import { plusTage, montag } from './datum.js';
 import { rezepteAusArchiv } from './rezepte.js';
 import { standardSnacks, quarkHinweisEntfernen } from './vorschlag.js';
 import { modiAusMinimal } from './modus.js';
+import { BAENDER_START } from './band.js';
 import { urlaubVorlage, URLAUB_EINHEITEN_START, referenzenFestschreiben } from './urlaub.js';
 
 export const SAMMLUNGEN = ['tage', 'trainings', 'messungen', 'blutwerte', 'ziele', 'einstellungen', 'checkins', 'rezepte'];
@@ -47,7 +48,8 @@ export function standardEinstellungen(start) {
     profil: {},
     phasen: [],
     modi: [], // Modus je Zeitraum: [{ art: 'minimal' | 'urlaub', von, bis|null, name, referenz_kg }] (js/core/modus.js)
-    urlaubEinheiten: [...URLAUB_EINHEITEN_START], // Einheiten im Urlaub; die ersten beiden wechseln sich ab
+    urlaubEinheiten: [...URLAUB_EINHEITEN_START],
+    baender: [...BAENDER_START], // Bandstärken von der stärksten Hilfe zur schwächsten; der letzte Eintrag ist das Ziel // Einheiten im Urlaub; die ersten beiden wechseln sich ab
     minimalKraft: { minuten: 20, uebungen: 3 },
     plan: { maxMinuten: 30, wochenplan: standardWochenplan(), einheiten: standardEinheiten(), progression: '' },
     zielpfad: { von: start, bis: plusTage(start, 203) }, // Bauchumfang: linear von Start- auf Zielwert
@@ -96,6 +98,11 @@ export function ergaenze(state, heuteIso) {
     for (const [name, liste] of Object.entries(v.einheiten)) if (!e.plan.einheiten[name]) e.plan.einheiten[name] = liste;
     e.plan.einheitHinweise = { ...v.hinweise, ...(e.plan.einheitHinweise || {}) };
     e.urlaubVorlage = true;
+  }
+  // Seit 1.26 hat die Plan-Übung ein eigenes Feld band: "Band schwarz · …" aus der Notiz übernehmen
+  for (const liste of Object.values(e.plan.einheiten)) for (const u of liste || []) {
+    const m = !u.band && typeof u.notiz === 'string' && u.notiz.match(/^Band (\S+) · (.*)$/);
+    if (m) { u.band = m[1]; u.notiz = m[2]; }
   }
   referenzenFestschreiben(state, heuteIso);
   // Körpergewicht immer mit höchstens einer Nachkommastelle (ältere Stände hatten teils mehr)

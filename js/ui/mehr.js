@@ -12,6 +12,7 @@ import { istVerbunden } from '../cloud.js';
 import { ZIEL_INFO, zielWert, zielVerlauf, setzeZiel } from '../core/ziele.js';
 import { MODUS_NAMEN, modusAm, modusListe, modusTitel, zeitraumText, modusEintragen, modusBeenden, modusFehler, beendenOptionen } from '../core/modus.js';
 import { urlaubReferenz, URLAUB_EINHEITEN_START } from '../core/urlaub.js';
+import { bandReihe } from '../core/band.js';
 import { SAMMLUNGEN, neueId } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
 import { de, deKurz, montag, plusTage, WT_LANG, istDatum } from '../core/datum.js';
@@ -329,8 +330,13 @@ function einstellungenScreen() {
     h('button', { type: 'button', class: 'knopf schmal breit abstand', onclick: () => { snackListe.push({ id: neueId(), name: '', kcal: 0, eiweiss_g: 0, fett_g: 0 }); sichere(); } }, '+ Snack'),
   );
 
+  const baender = karte('Bänder (z. B. Klimmzüge mit Band)',
+    h('p', { class: 'klein' }, 'Reihenfolge von der stärksten Hilfe zur schwächsten, durch Komma getrennt. Der letzte Eintrag ist das Ziel. Sind beim letzten Mal alle Sätze oben, schlägt das Training das nächste Band vor.'),
+    textFeld({ wert: bandReihe(e).join(', '), onChange: (v) => { const l = String(v || '').split(',').map((x) => x.trim()).filter(Boolean); if (l.length >= 2) { e.baender = l; speichern('einstellungen'); } else meldung('Bitte mindestens zwei Bänder angeben.'); } }),
+  );
+
   return { titel: 'Einstellungen', zurueck, knoten: h('div', null,
-    minimal, phasen, pfad, snacks,
+    minimal, phasen, pfad, snacks, baender,
     h('p', { class: 'klein', style: 'margin:4px 4px 8px' }, 'ZIELE UND GRENZWERTE – Änderungen gelten ab dem gewählten Datum. Vergangene Tage werden weiter mit dem alten Wert bewertet.'),
     [...gruppen].map(([name, keys]) => karte(name, h('ul', { class: 'liste' }, keys.map((k) => zielZeile(k, d))),
       name === 'Schritte' ? h('p', { class: 'klein abstand' }, 'Die Phasen (5.000 → 7.000 → 8.000) sind mehrere Einträge beim „Tagesziel (Phase)“ mit unterschiedlichem Datum.') : null)),
@@ -411,6 +417,7 @@ function planScreen() {
       zahlFeld({ label: 'Pause', wert: u.pause_sek ?? null, platzhalter: String(e.pauseSek), ganz: true, min: 0, max: 600, onChange: (v) => { if (v === null) delete u.pause_sek; else u.pause_sek = v; sichere(false); } }),
     ),
     textFeld({ platzhalter: 'Hinweis (Tempo, Technik …)', wert: u.notiz, onChange: (v) => { if (v) u.notiz = v; else delete u.notiz; sichere(false); } }),
+    textFeld({ platzhalter: 'Band (optional, z. B. schwarz)', wert: u.band, onChange: (v) => { if (v) u.band = v; else delete u.band; sichere(false); } }),
     // Anspruchsvollere Version: beim Training per Knopf wählbar. Leere Felder übernimmt sie von der einfachen.
     u.schwer
       ? h('div', { class: 'variante' },

@@ -74,7 +74,7 @@ Sonderfall: Ist ein Tag als „Werte ungenau“ markiert und der Import liefert 
 | `dauer_min` | Zahl | |
 | `verkuerzt` | true/false | verkürzt = Bereich Training gelb |
 | `uebungen` | Liste | je Übung: `name` (Pflicht), `saetze` (Liste), `notiz`, `pause_geplant_sek` (ab 1.19: Pause laut Plan) |
-| `uebungen[].saetze[]` | Objekt | `wdh` (ganze Zahl), `kg` (Zahl, 0 = Körpergewicht), `sek` (für Halteübungen); ab 1.19 optional `start` (Zeitpunkt), `dauer_sek` (Satzdauer), `pause_sek` (gemessene Pause bis zum nächsten Satz; beim allerletzten Satz `null`) |
+| `uebungen[].saetze[]` | Objekt | `wdh` (ganze Zahl), `kg` (Zahl, 0 = Körpergewicht), `sek` (für Halteübungen); ab 1.19 optional `start` (Zeitpunkt), `dauer_sek` (Satzdauer), `pause_sek` (gemessene Pause bis zum nächsten Satz; beim allerletzten Satz `null`); ab 1.26 optional `band` (Text, Bandstärke, z. B. `"schwarz"`, `"ohne"`) |
 | `start`, `ende` | Zeitpunkt `"2026-11-21T17:05:12"` | ab 1.19: Beginn und Ende der Einheit (Ortszeit Berlin) |
 | `notiz` | Text | |
 | `check_muskelkater` | ganze Zahl 1–5 | ab 1.16, Check vor dem Training: 5 = kein Muskelkater, 1 = stark |
@@ -200,6 +200,7 @@ Gleicher Name: Das vorhandene Rezept wird ergänzt bzw. überschrieben (nur die 
 | `uebungen[].sek` | ganze Zahl | Haltezeit statt Wiederholungen |
 | `uebungen[].pause_sek` | ganze Zahl 0–600 | vorgeschriebene Pause nach jedem Satz; fehlt sie, gilt die Standard-Pause der App |
 | `uebungen[].notiz` | Text | Hinweis zu Tempo, Technik, Supersatz |
+| `uebungen[].band` | Text | ab 1.26: Bandstärke zum Start (z. B. `"schwarz"`). Die Übung bekommt dann im Training je Satz eine Bandauswahl (vorbelegt aus der letzten Einheit). Reihenfolge der Bänder (stärkste Hilfe → `ohne`) steht in den Einstellungen der App (`einstellungen.baender`, Start grün, blau, schwarz, rot, ohne) |
 | `uebungen[].schwer` | Objekt | ab 1.4: die **anspruchsvollere Version** derselben Übung, z. B. `{ "name": "Liegestütze Füße erhöht", "wdh": "6-10", "notiz": "Füße auf einem Stuhl" }`. Pflicht ist nur `name`; erlaubt sind außerdem `wdh`, `kg`, `sek`, `saetze`, `pause_sek`, `notiz`. Was fehlt, übernimmt die App von der einfachen Version (die Notiz nicht). Der Nutzer wählt vor und während des Trainings per Knopf. |
 
 Bereits gespeicherte Trainings bleiben unverändert. Die Vorschau zeigt die alte und die neue Übungsliste.

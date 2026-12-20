@@ -417,3 +417,8 @@ pre.block { white-space: pre-wrap; word-break: break-word; font: 12px/1.4 ui-mon
 /* Geschätzte Strecke */
 .schaetz { display: inline-block; vertical-align: middle; margin-left: 4px; line-height: 0; color: var(--text2); }
 .schaetz .sym { width: 14px; height: 14px; }
+
+.diagramm text.ptext { fill: var(--text); font-size: 9px; font-weight: 600; }
+
+/* Bandwahl im Satz */
+.satz select.bandwahl { padding: 10px 4px; text-align: center; min-width: 0; width: 100%; }
