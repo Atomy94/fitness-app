@@ -280,3 +280,20 @@ test('stand.md und Export: Modus heute, alle Zeiträume, Referenz und Fortschrit
   assert.equal(normal.urlaub_fortschritt, undefined);
   assert.match(standDatei(st, START, 'x', '1.22.0'), /Modus heute: Normal/);
 });
+
+test('Modus heute beenden: gestern oder heute als letzter Tag, Zukünftiges entfernen', async () => {
+  const { beendenOptionen } = await import('../js/core/modus.js');
+  const m = { art: 'minimal', von: '2026-12-07', bis: null };
+  const o = beendenOptionen(m, '2026-12-20');
+  assert.deepEqual(o.map((x) => [x.wahl, x.bis]), [['gestern', '2026-12-19'], ['heute', '2026-12-20']]);
+  const e = { modi: modusBeenden([m], m, o[0].bis) };
+  assert.equal(modusAm(e, '2026-12-19').art, 'minimal');
+  assert.equal(modusAm(e, '2026-12-20'), null);
+  assert.equal(modusAm({ modi: modusBeenden([m], m, o[1].bis) }, '2026-12-20').art, 'minimal');
+  // beginnt heute: entfernen oder nur heute
+  assert.deepEqual(beendenOptionen({ art: 'urlaub', von: '2026-12-20', bis: '2026-12-29' }, '2026-12-20').map((x) => x.wahl), ['entfernen', 'heute']);
+  // heute ist schon der letzte Tag: nur gestern
+  assert.deepEqual(beendenOptionen({ art: 'urlaub', von: '2026-12-15', bis: '2026-12-20' }, '2026-12-20').map((x) => x.wahl), ['gestern']);
+  // Zukunft
+  assert.deepEqual(beendenOptionen({ art: 'urlaub', von: '2026-12-31', bis: '2027-01-09' }, '2026-12-20').map((x) => [x.wahl, x.bis]), [['entfernen', null]]);
+});

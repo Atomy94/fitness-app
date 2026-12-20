@@ -69,6 +69,20 @@ export function modusBeenden(modi, m, letzterTag) {
   });
 }
 
+/**
+ * Möglichkeiten zum Beenden eines Zeitraums am Tag `heute`:
+ *   [{ wahl: 'gestern' | 'heute' | 'entfernen', text, bis }]  (bis = neuer letzter Tag; null = Zeitraum entfernen)
+ * Begonnen vor heute: gestern oder heute als letzter Tag. Beginnt heute: entfernen oder nur heute. Liegt in der Zukunft: entfernen.
+ */
+export function beendenOptionen(m, heute) {
+  if (m.von > heute) return [{ wahl: 'entfernen', text: 'Zeitraum entfernen (hat noch nicht begonnen)', bis: null }];
+  const aus = [];
+  if (m.von < heute) aus.push({ wahl: 'gestern', text: 'Gestern war der letzte Tag', bis: plusTage(heute, -1) });
+  else aus.push({ wahl: 'entfernen', text: 'Ganz entfernen (gilt auch heute nicht)', bis: null });
+  if (m.bis !== heute) aus.push({ wahl: 'heute', text: 'Heute ist der letzte Tag', bis: heute });
+  return aus;
+}
+
 /** Prüft einen Zeitraum; liefert eine Fehlermeldung oder null. */
 export function modusFehler({ art, von, bis }) {
   if (!MODUS_ARTEN.includes(art)) return `Art muss einer von ${MODUS_ARTEN.join(', ')} sein.`;

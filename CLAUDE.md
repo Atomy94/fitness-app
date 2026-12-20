@@ -47,7 +47,7 @@ manifest.webmanifest    PWA-Angaben
 sw.js                   Service Worker (Offline-Cache, Version)
 css/app.css             gesamtes Aussehen, hell/dunkel über prefers-color-scheme
 icons/                  App-Symbole (erzeugt von tools/make-icons.mjs)
-js/app.js               Einstieg, Navigation (#heute, #kalender, #tag/DATUM, #training/…, #schlaf, #fortschritt, #fotos, #mehr/…)
+js/app.js               Einstieg, Navigation (#heute, #kalender, #tag/DATUM, #training/…, #schlaf, #fortschritt, #fotos, #mehr/… inkl. #mehr/modus)
 js/store.js             Datenstand im Speicher, Speichern, Wechsel echte Daten/Testdaten
 js/db.js                IndexedDB-Hülle
 js/cloud.js             Dropbox-Abgleich: hochladen, Eingang abholen, Fotos abgleichen, automatisch beim Öffnen/nach Änderungen
@@ -133,7 +133,8 @@ Status: `gruen` geschafft · `gelb` knapp · `rot` verfehlt · `grau` trifft nic
 
 ## Modus und Urlaubsmodus (seit 1.22, `js/core/modus.js`, `js/core/urlaub.js`)
 
-- **Modus je Zeitraum:** normal (kein Eintrag), `minimal` (Minimalversion) oder `urlaub`. Gespeichert in `einstellungen.modi` (von/bis inklusive, Urlaub mit Pflicht-Enddatum, optional `name`). Zeiträume überschneiden sich nie: `modusEintragen()` schneidet vorhandene an der Stelle aus (eine offene Minimalversion läuft nach dem Urlaub weiter). Nach dem Enddatum gilt automatisch normal. Einstellbar unter Mehr → Einstellungen → Modus (dorthin führt auch das Banner auf „Heute“) und per Import `modus`.
+- **Modus je Zeitraum:** normal (kein Eintrag), `minimal` (Minimalversion) oder `urlaub`. Gespeichert in `einstellungen.modi` (von/bis inklusive, Urlaub mit Pflicht-Enddatum, optional `name`). Zeiträume überschneiden sich nie: `modusEintragen()` schneidet vorhandene an der Stelle aus (eine offene Minimalversion läuft nach dem Urlaub weiter). Nach dem Enddatum gilt automatisch normal. Einstellbar unter Mehr → Modus (`#mehr/modus`, dieselbe Karte auch unter Mehr → Einstellungen) und per Import `modus`.
+- **Banner auf „Heute“ (seit 1.23):** Bei aktivem Modus (Urlaub oder Minimalversion) ein antippbares Banner mit Zeitraum, „Tippen zum Ändern oder Beenden“ → `#mehr/modus/heute` (Zurück führt zu Heute). „Heute beenden“ klappt die Auswahl aus `beendenOptionen()` auf: „Gestern war der letzte Tag“ oder „Heute ist der letzte Tag“ (beginnt der Zeitraum heute: „Ganz entfernen“; Zukunft: entfernen), jeweils mit Rückfrage.
 - **Migration:** `ergaenze()` übernimmt `minimal.zeitraeume` aus älteren Ständen/Sicherungen als `modi` und entfernt `minimal`. Der Export behält `minimalversion_heute`/`minimalversion_zeitraeume` (abgeleitet).
 - **Urlaub, Ziele:** Schlüssel `urlaub_…` (Gruppe „Urlaubsmodus“), Kalorien an allen Urlaubstagen gleich (auch Fußball-Sonntag), Eiweiß grün/gelb aus den Urlaubsschlüsseln, Ring-Ziel bleibt `eiweiss_ziel`, Schritte `urlaub_schritte_ziel`. `tagesZiele()` liefert `urlaub: true`, `kcal.art: 'urlaub'`.
 - **Urlaub, Training:** `planTag()` liefert im Urlaub `null`. `trainingStatus`: erledigte Krafteinheit (nicht `ersetzt`) grün, sonst grau (nie rot). Zähler „Studio x von y (Bonus z)“ (`studioTage()`, Tage mit Krafteinheit im ganzen Urlaub) auf Heute, im Kalender („Diese Woche“) und im Check-in. Training bietet zuerst `einstellungen.urlaubEinheiten` an (Start: Gym A, Gym B, Band-Zirkel); `urlaubVorschlag()`: die ersten beiden wechseln sich ab, vorgeschlagen wird die zuletzt nicht gemachte. Hinweis „Gestern Studio – heute lieber Spaziergang.“ (nicht blockierend).

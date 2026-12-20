@@ -10,7 +10,7 @@ import { vorschauKarte } from './vorschau.js';
 import { exportText } from '../core/claude-dateien.js';
 import { istVerbunden } from '../cloud.js';
 import { ZIEL_INFO, zielWert, zielVerlauf, setzeZiel } from '../core/ziele.js';
-import { MODUS_NAMEN, modusAm, modusListe, modusTitel, zeitraumText, modusEintragen, modusBeenden, modusFehler } from '../core/modus.js';
+import { MODUS_NAMEN, modusAm, modusListe, modusTitel, zeitraumText, modusEintragen, modusBeenden, modusFehler, beendenOptionen } from '../core/modus.js';
 import { urlaubReferenz, URLAUB_EINHEITEN_START } from '../core/urlaub.js';
 import { SAMMLUNGEN, neueId } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
@@ -23,6 +23,7 @@ const blur = () => { if (document.activeElement && document.activeElement.blur) 
 
 /** Neuer Modus: Formular-Zustand bleibt beim Neuzeichnen erhalten. */
 const modusForm = { art: 'urlaub', von: '', bis: '', name: '' };
+let beendenOffen = null; // Zeitraum, für den die Beenden-Auswahl offen ist
 
 /** Karte "Modus": Zeiträume ansehen, eintragen, beenden, löschen. Von "Heute" aus über das Banner erreichbar. */
 function modusKarte(e, d, sichere) {
@@ -38,12 +39,15 @@ function modusKarte(e, d, sichere) {
     Object.assign(modusForm, { von: '', bis: '', name: '' });
     sichere();
   };
-  const beenden = (m) => {
-    const vorHeute = m.von < d;
-    if (!confirm(vorHeute ? `${modusTitel(m)} beenden? Gestern war der letzte Tag, ab heute gilt wieder „Normal“.` : `${modusTitel(m)} hat noch nicht begonnen und wird entfernt. Fortfahren?`)) return;
-    e.modi = modusBeenden(e.modi, m, plusTage(d, -1));
+  const beenden = (m, o) => {
+    const frage = o.bis === null ? `${modusTitel(m)} (${zeitraumText(m)}) entfernen? Die Tage werden dann wie normale Tage bewertet.`
+      : `${modusTitel(m)} beenden? Letzter Tag: ${de(o.bis)}. Ab ${de(plusTage(o.bis, 1))} gilt wieder „Normal“.`;
+    if (!confirm(frage)) return;
+    e.modi = o.bis === null ? e.modi.filter((x) => x !== m) : modusBeenden(e.modi, m, o.bis);
+    beendenOffen = null;
     sichere();
   };
+  const offen = (m) => beendenOffen && beendenOffen.von === m.von && beendenOffen.art === m.art;
   const artWahl = h('div', { class: 'knopfreihe' }, ['urlaub', 'minimal'].map((a) => h('button', { type: 'button', class: `knopf schmal${modusForm.art === a ? ' haupt' : ''}`, onclick: () => { modusForm.art = a; neu(); } }, MODUS_NAMEN[a])));
   return karte('Modus',
     h('p', null, h('b', null, `Heute: ${modusTitel(heute)}`), heute ? ` (${zeitraumText(heute)})` : ''),
@@ -51,11 +55,14 @@ function modusKarte(e, d, sichere) {
     liste.length ? h('ul', { class: 'liste abstand' }, liste.map((m) => {
       const ref = m.art === 'urlaub' ? urlaubReferenz(st, m) : null;
       const laeuft = m === heute;
-      return h('li', null,
+      return h('li', { style: 'flex-wrap:wrap' },
         h('span', { class: 'wachs' }, h('b', null, modusTitel(m)), laeuft ? h('span', { class: 'marke akzent', style: 'margin-left:6px' }, 'aktiv') : null,
           h('div', { class: 'klein' }, zeitraumText(m)),
           m.art === 'urlaub' ? h('div', { class: 'klein' }, ref === null ? 'Referenzgewicht: noch keins (Ø der 7 Tage vor Beginn)' : `Referenzgewicht ${fmt(ref, 1, true)} kg (Ø der 7 Tage vor Beginn)`) : null),
-        (laeuft || m.von > d) ? h('button', { type: 'button', class: 'knopf schmal', onclick: () => beenden(m) }, laeuft ? 'Heute beenden' : 'Entfernen') : null,
+        (laeuft || m.von > d) && !offen(m) ? h('button', { type: 'button', class: `knopf schmal${laeuft ? ' haupt' : ''}`, onclick: () => { beendenOffen = { von: m.von, art: m.art }; neu(); } }, laeuft ? 'Heute beenden' : 'Entfernen') : null,
+        offen(m) ? h('div', { style: 'flex-basis:100%;margin-top:8px' },
+          beendenOptionen(m, d).map((o) => h('button', { type: 'button', class: `knopf breit${o.wahl === 'gestern' ? ' haupt' : ''}`, style: 'margin-bottom:6px', onclick: () => beenden(m, o) }, o.text)),
+          h('button', { type: 'button', class: 'knopf schmal breit', onclick: () => { beendenOffen = null; neu(); } }, 'Abbrechen')) : null,
         !laeuft && m.von <= d ? h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Zeitraum löschen', onclick: () => { if (confirm(`${modusTitel(m)} (${zeitraumText(m)}) löschen? Die Tage werden danach wie normale Tage bewertet.`)) { e.modi = e.modi.filter((x) => x !== m); sichere(); } } }, '✕') : null,
       );
     })) : h('p', { class: 'klein abstand' }, 'Noch kein Zeitraum eingetragen.'),
@@ -93,7 +100,8 @@ function menue() {
       punkt('#cloud', 'Claude-Verbindung (Dropbox)', istVerbunden() ? 'Verbunden – Claude kann lesen und Einträge ablegen' : 'Einrichten, damit Claude selbst lesen und ablegen kann'),
       punkt('import', 'Von Claude importieren', 'Datenblock „FITNESS-IMPORT v1“ einfügen'),
       punkt('gesundheit', 'Gesundheit', 'Blutwerte und Supplements'),
-      punkt('einstellungen', 'Einstellungen', 'Modus (Urlaub, Minimalversion), Ziele, Grenzwerte'),
+      punkt('modus', 'Modus', (() => { const m = modusAm(S.state.einstellungen, heuteIso()); return m ? `Heute: ${modusTitel(m)} (${zeitraumText(m)}) – ändern oder beenden` : 'Heute: Normal – Urlaub oder Minimalversion eintragen'; })()),
+      punkt('einstellungen', 'Einstellungen', 'Modus, Ziele, Grenzwerte, Snacks'),
       punkt('plan', 'Trainingsplan', 'Wochenplan und Übungen bearbeiten'),
       punkt('daten', 'Daten', 'Sicherung, Wiederherstellung, Export, Testdaten'),
     )),
@@ -524,11 +532,12 @@ function datenScreen() {
   ) };
 }
 
-export function mehrScreen([sub]) {
+export function mehrScreen([sub, von]) {
   if (sub === 'checkin') return checkinScreen();
   if (sub === 'import') return importScreen();
   if (sub === 'gesundheit') return gesundheitScreen();
   if (sub === 'einstellungen') return einstellungenScreen();
+  if (sub === 'modus') return { titel: 'Modus', zurueck: von === 'heute' ? 'heute' : 'mehr', knoten: modusKarte(S.state.einstellungen, heuteIso(), () => { speichern('einstellungen'); neu(); }) };
   if (sub === 'plan') return planScreen();
   if (sub === 'daten') return datenScreen();
   return menue();

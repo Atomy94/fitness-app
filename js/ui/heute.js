@@ -15,7 +15,7 @@ import { schlafKarte } from './schlaf.js';
 import { kcalStatus, eiweissStatus, sonntagsMessungOffen } from '../core/bewertung.js';
 import { deMitTag, de, stundeBerlin, diffTage } from '../core/datum.js';
 import { urlaubHeute, rueckkehr, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
-import { modusTitel } from '../core/modus.js';
+import { modusTitel, modusAm, zeitraumText } from '../core/modus.js';
 
 const vz = (n, st = 1) => (n === null || n === undefined ? '–' : `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmt(Math.abs(n), st, true)}`);
 
@@ -199,7 +199,7 @@ function kopfTeil(d) {
   const bereit = S.modus === 'demo' || st.einstellungen.eingerichtet;
   const u = urlaubHeute(st, d);
   if (u) {
-    teile.push(h('a', { class: 'hinweis info', href: '#mehr/einstellungen' }, `${modusTitel(u.modus)} · Tag ${u.tag} von ${u.tage} · Ziel: halten`, h('small', null, `${studioText(u)} · Ziele im Urlaub: ${fmt(b.ziele.kcal.min)}–${fmt(b.ziele.kcal.max)} kcal, Eiweiß ab ${fmt(b.ziele.eiweiss.min)} g, ${fmt(b.ziele.schritte.ziel)} Schritte`)));
+    teile.push(h('a', { class: 'hinweis info modusbanner', href: '#mehr/modus/heute' }, h('span', { class: 'zeile' }, symbol('koffer'), h('b', { class: 'wachs' }, `${modusTitel(u.modus)} · Tag ${u.tag} von ${u.tage} · Ziel: halten`), h('span', { class: 'pfeil' }, '›')), h('small', null, `${studioText(u)} · Ziele im Urlaub: ${fmt(b.ziele.kcal.min)}–${fmt(b.ziele.kcal.max)} kcal, Eiweiß ab ${fmt(b.ziele.eiweiss.min)} g, ${fmt(b.ziele.schritte.ziel)} Schritte`), h('small', null, 'Tippen zum Ändern oder Beenden')));
   }
   const zurueck = rueckkehr(st, d);
   if (zurueck) teile.push(rueckkehrKarte(zurueck));
@@ -215,7 +215,8 @@ function kopfTeil(d) {
     teile.push(h('a', { class: 'hinweis info', href: '#cloud' }, `Claude hat ${S.eingang.length} ${S.eingang.length === 1 ? 'Datei' : 'Dateien'} abgelegt`, h('small', null, 'Tippe hier, um die Vorschau zu sehen und zu übernehmen.')));
   }
   if (b.minimal) {
-    teile.push(h('div', { class: 'hinweis ruhig' }, h('b', null, 'Minimalversion aktiv'), h('small', null, 'Erfolg heißt jetzt: Gewicht und Bauchumfang halten.')));
+    const m = modusAm(st.einstellungen, d);
+    teile.push(h('a', { class: 'hinweis ruhig modusbanner', href: '#mehr/modus/heute' }, h('span', { class: 'zeile' }, h('b', { class: 'wachs' }, `Minimalversion aktiv (${m ? zeitraumText(m) : ''})`), h('span', { class: 'pfeil' }, '›')), h('small', null, 'Erfolg heißt jetzt: Gewicht und Bauchumfang halten.'), h('small', null, 'Tippen zum Ändern oder Beenden')));
   }
   const ls = st.einstellungen.letzteSicherung;
   const hatDaten = Object.keys(st.tage).length > 0;

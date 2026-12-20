@@ -400,3 +400,9 @@ pre.block { white-space: pre-wrap; word-break: break-word; font: 12px/1.4 ui-mon
 .foto-gross img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 .foto-gross .knopf { color: var(--text); }
 .foto-gross .knopf.gefahr { color: var(--rot); }
+
+/* Modus-Banner auf "Heute" (antippbar, führt zu Mehr → Modus) */
+.modusbanner { text-decoration: none; color: inherit; }
+.modusbanner .zeile { gap: 8px; align-items: center; }
+.modusbanner .sym { width: 20px; height: 20px; flex: none; }
+.modusbanner .pfeil { font-size: 20px; color: var(--text2); }
