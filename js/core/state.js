@@ -2,6 +2,7 @@
 // Persönliche Werte stehen NICHT hier, sondern kommen über den Import (health-data.json, Claude-Import).
 
 import { standardZiele } from './ziele.js';
+import { standardKraftIndex } from './kraftfamilien.js';
 import { plusTage, montag } from './datum.js';
 
 import { rezepteAusArchiv } from './rezepte.js';
@@ -57,6 +58,7 @@ export function standardEinstellungen(start) {
     snacks: standardSnacks(), // Snack-Liste für die Abend-Vorschläge auf "Heute"
     vorschlagAbStunde: 20, // ab dieser Uhrzeit erscheint die Karte "Für heute noch"
     autoImportOhneVorschau: false, // Auto-Importe des Kurzbefehls ohne Vorschau übernehmen (siehe core/eingang.js)
+    kraftIndex: standardKraftIndex(), // Übungsfamilien und Faktoren (js/core/kraftindex.js)
     supplements: [],
     letzteSicherung: null,
     eingerichtet: false,

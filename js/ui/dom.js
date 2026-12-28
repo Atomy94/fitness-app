@@ -184,6 +184,7 @@ export function phasenLegende({ vorhanden, flaechen }) {
  * Punkt mit vorlaeufig: true → hohl gezeichnet, die Linie dorthin gestrichelt (laufende Woche).
  * Serie mit form: 'quadrat' | 'raute' → andere Punktform, damit Linien auch ohne Farbe unterscheidbar sind.
  * Serie mit stufen: true → Treppenlinie (z. B. Bandstärke). Punkt mit text → Beschriftung über dem Punkt.
+ * antippen: (x) => … Tippen wählt den nächstgelegenen Punkt; gewaehlt: x des schon gewählten Punkts (senkrechte Linie).
  * yTexte: [{ y, text }] eigene Beschriftung der Y-Achse (z. B. Bandnamen) statt Zahlen.
  */
 export function diagramm(angaben) {
@@ -194,7 +195,7 @@ export function diagramm(angaben) {
   return el;
 }
 
-function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null, wochen = false }) {
+function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null, wochen = false, antippen = null, gewaehlt = null }) {
   const alle = serien.flatMap((se) => se.punkte).filter((p) => p.y !== null && p.y !== undefined);
   if (!alle.length) return null;
   const B = 340, L = yTexte ? 54 : 36, R = 10, U = 22;
@@ -264,6 +265,20 @@ function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin =
         if (q.text) svg.append(s('text', { class: 'ptext', x, y: y - r - 4, 'text-anchor': x < L + 20 ? 'start' : x > B - R - 20 ? 'end' : 'middle' }, q.text));
       }
     }
+  }
+  if (antippen) {
+    const strich = s('line', { class: 'trwahl', y1: O, y2: hoehe - U, visibility: 'hidden' });
+    const setze = (x) => { for (const k of ['x1', 'x2']) strich.setAttribute(k, px(x).toFixed(1)); strich.setAttribute('visibility', 'visible'); };
+    if (gewaehlt) setze(gewaehlt);
+    svg.append(strich);
+    svg.setAttribute('class', 'antippbar');
+    svg.addEventListener('click', (ev) => {
+      const r = svg.getBoundingClientRect();
+      const x = ((ev.clientX - r.left) / r.width) * B;
+      const nah = alle.reduce((a, p) => (Math.abs(px(p.x) - x) < Math.abs(px(a.x) - x) ? p : a));
+      setze(nah.x);
+      antippen(nah.x);
+    });
   }
   const legende = h('div', { class: 'dlegende' },
     serien.filter((se) => se.name).map((se) => h('span', null, h('i', { class: `${se.klasse} ${se.strich ? 'strich' : ''} ${se.linie === false ? 'punkte' : ''} ${se.dick >= 3 ? 'dick' : ''}` }), se.form === 'quadrat' ? '■ ' : se.form === 'raute' ? '◆ ' : se.form === 'kreis' ? '● ' : '', se.name)),

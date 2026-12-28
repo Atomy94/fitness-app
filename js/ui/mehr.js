@@ -10,6 +10,7 @@ import { wochenWerte, checkinZeilen, checkinText } from '../core/checkin.js';
 import { leseImport } from '../core/import.js';
 import { vorschauKarte } from './vorschau.js';
 import { ereignisKarte } from './ereignisse.js';
+import { kraftIndexScreen } from './kraftindex.js';
 import { exportText } from '../core/claude-dateien.js';
 import { istVerbunden } from '../cloud.js';
 import { ZIEL_INFO, zielWert, zielVerlauf, setzeZiel } from '../core/ziele.js';
@@ -357,6 +358,9 @@ function einstellungenScreen() {
     h('button', { type: 'button', class: 'knopf schmal breit abstand', onclick: () => { snackListe.push({ id: neueId(), name: '', kcal: 0, eiweiss_g: 0, fett_g: 0 }); sichere(); } }, '+ Snack'),
   );
 
+  const kraftindex = karte('Kraft-Index',
+    h('p', { class: 'klein' }, 'Welche Übung zu welcher Familie gehört und wie schwer die Varianten zählen. Der Index selbst steht unter Fortschritt → Trends.'),
+    h('a', { class: 'knopf breit abstand', href: '#mehr/kraftindex' }, 'Zuordnung und Faktoren'));
   const baender = karte('Bänder (z. B. Klimmzüge mit Band)',
     h('p', { class: 'klein' }, 'Reihenfolge von der stärksten Hilfe zur schwächsten, durch Komma getrennt. Der letzte Eintrag ist das Ziel. Sind beim letzten Mal alle Sätze oben, schlägt das Training das nächste Band vor.'),
     textFeld({ wert: bandReihe(e).join(', '), onChange: (v) => { const l = String(v || '').split(',').map((x) => x.trim()).filter(Boolean); if (l.length >= 2) { e.baender = l; speichern('einstellungen'); } else meldung('Bitte mindestens zwei Bänder angeben.'); } }),
@@ -368,7 +372,7 @@ function einstellungenScreen() {
   );
 
   return { titel: 'Einstellungen', zurueck, knoten: h('div', null,
-    minimal, ereignisKarte(), quelleKarte(), phasen, pfad, snacks, baender, fotoKarte,
+    minimal, ereignisKarte(), quelleKarte(), phasen, pfad, snacks, baender, kraftindex, fotoKarte,
     h('p', { class: 'abschnitt' }, 'Ziele und Grenzwerte – Änderungen gelten ab dem gewählten Datum. Vergangene Tage werden weiter mit dem alten Wert bewertet.'),
     [...gruppen].map(([name, keys]) => karte(name, h('ul', { class: 'liste' }, keys.map((k) => zielZeile(k, d))),
       name === 'Schritte' ? h('p', { class: 'klein abstand' }, 'Die Phasen (5.000 → 7.000 → 8.000) sind mehrere Einträge beim „Tagesziel (Phase)“ mit unterschiedlichem Datum.') : null)),
@@ -574,6 +578,7 @@ function datenScreen() {
 export function mehrScreen([sub, von]) {
   if (sub === 'checkin') return checkinScreen();
   if (sub === 'vergleich') return vergleichScreen();
+  if (sub === 'kraftindex') return kraftIndexScreen();
   if (sub === 'info') return infoScreen();
   if (sub === 'import') return importScreen();
   if (sub === 'gesundheit') return gesundheitScreen();

@@ -22,6 +22,7 @@ const MEHRERE_EINGAENGE = {
   rezepte: ['mehr', 'essen'],
   lebensmittel: ['essen', 'mehr'],
   'mehr/checkin': ['mehr', 'fortschritt'],
+  'mehr/kraftindex': ['mehr/einstellungen', 'trends'],
 };
 
 /**
