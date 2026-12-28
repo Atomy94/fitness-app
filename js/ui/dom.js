@@ -3,6 +3,8 @@
 
 import { parseZahl, fmt, fmtEingabe, runde } from '../core/zahl.js';
 import { deKurz, diffTage, plusTage } from '../core/datum.js';
+import { phasen, phasenFlaechen, phasenZeit, beschriftungen } from '../core/ereignisse.js';
+import { S, heuteIso, speichern } from '../store.js';
 
 function setze(el, attrs) {
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -131,8 +133,23 @@ export async function kopiere(text) {
   }
 }
 
+/** Phasen (Ereignisse, Urlaub, Minimalversion) im Zeitraum eines Graphen. */
+const phasenVon = (x0, x1, wochen) => (S.state ? phasenFlaechen(phasen(S.state, heuteIso()), x0, x1, wochen) : []);
+const phasenAn = () => !S.state || S.state.einstellungen.phasenAnzeigen !== false;
+
+/** Flächen der Phasen für kleine Verlaufslinien ohne Beschriftung. x(tage) rechnet Tage ab x0 in px um. */
+export const phasenRechtecke = (x0, x1, x, y, hoehe) => (phasenAn() ? phasenVon(x0, x1).map((p) => s('rect', { class: `phase ph-${p.farbe}`, x: x(p.a).toFixed(1), y, width: Math.max(2, x(p.b) - x(p.a)).toFixed(1), height: hoehe })) : []);
+
+function phasenSchalten() {
+  S.state.einstellungen.phasenAnzeigen = !phasenAn();
+  speichern('einstellungen');
+  for (const el of document.querySelectorAll('.diagramm')) if (el.zeichne) el.zeichne();
+}
+
 /**
- * Liniendiagramm über die Zeit.
+ * Liniendiagramm über die Zeit. Phasen (js/core/ereignisse.js) liegen automatisch als blasse Flächen dahinter,
+ * ein- und ausblendbar für alle Graphen zugleich. Ohne Phasen im Zeitraum sieht der Graph aus wie bisher.
+ * wochen: true, wenn jeder Punkt (am Montag) für eine ganze Woche steht.
  * serien: [{ name, klasse: 'c1'|'c2'|'c3'|'cg'|'ct', punkte: [{ x: 'JJJJ-MM-TT', y }], linie, punkteZeigen, strich, dick, hohl }]
  * hLinien: [{ y, text }] (Ziellinien)
  * baender: [{ von, bis }] Zielbereiche als blasse Flächen (null = bis zum Rand)
@@ -142,10 +159,19 @@ export async function kopiere(text) {
  * Serie mit stufen: true → Treppenlinie (z. B. Bandstärke). Punkt mit text → Beschriftung über dem Punkt.
  * yTexte: [{ y, text }] eigene Beschriftung der Y-Achse (z. B. Bandnamen) statt Zahlen.
  */
-export function diagramm({ serien, hLinien = [], baender = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null }) {
+export function diagramm(angaben) {
+  const teile = diagrammTeile(angaben);
+  if (!teile) return h('p', { class: 'leer' }, 'Noch keine Daten');
+  const el = h('div', { class: 'diagramm' }, teile);
+  el.zeichne = () => el.replaceChildren(...diagrammTeile(angaben));
+  return el;
+}
+
+function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null, wochen = false }) {
   const alle = serien.flatMap((se) => se.punkte).filter((p) => p.y !== null && p.y !== undefined);
-  if (!alle.length) return h('p', { class: 'leer' }, 'Noch keine Daten');
-  const B = 340, L = yTexte ? 54 : 36, R = 10, O = yTexte ? 16 : 10, U = 22;
+  if (!alle.length) return null;
+  const B = 340, L = yTexte ? 54 : 36, R = 10, U = 22;
+  let O = yTexte ? 16 : 10;
   let x0 = alle.reduce((m, p) => (p.x < m ? p.x : m), alle[0].x);
   let x1 = alle.reduce((m, p) => (p.x > m ? p.x : m), alle[0].x);
   if (x0 === x1) { x0 = plusTage(x0, -1); x1 = plusTage(x1, 1); }
@@ -159,7 +185,18 @@ export function diagramm({ serien, hLinien = [], baender = [], hoehe = 190, yMin
   const px = (x) => L + (diffTage(x0, x) / tage) * (B - L - R);
   const py = (y) => O + (1 - (y - lo) / (hi - lo)) * (hoehe - O - U);
 
+  // Phasen: Beschriftung in eigenen Zeilen über der Zeichenfläche, damit sie keine Linie verdeckt
+  const vorhanden = phasenVon(x0, x1, wochen);
+  const flaechen = phasenAn() ? vorhanden : [];
+  const vonLinks = (n) => L + (n / tage) * (B - L - R);
+  const namen = beschriftungen(flaechen.map((p) => ({ name: p.name, x: vonLinks(p.a) })), { breite: (t) => t.length * 5.8, rechts: B - R, reihen: 3 });
+  const kopf = namen.length ? (Math.max(...namen.map((n) => n.reihe)) + 1) * 14 : 0;
+  O += kopf;
+  hoehe += kopf;
+
   const svg = s('svg', { viewBox: `0 0 ${B} ${hoehe}`, role: 'img' });
+  for (const p of flaechen) svg.append(s('rect', { class: `phase ph-${p.farbe}`, x: vonLinks(p.a).toFixed(1), y: kopf, width: Math.max(2, vonLinks(p.b) - vonLinks(p.a)).toFixed(1), height: hoehe - U - kopf }));
+  for (const n of namen) svg.append(s('text', { class: `phasentext ph-${flaechen[n.index].farbe}`, x: n.x.toFixed(1), y: 10 + (kopf / 14 - 1 - n.reihe) * 14 }, n.text));
   for (const b of baender) {
     const oben = py(Math.min(hi, b.bis ?? hi)), unten = py(Math.max(lo, b.von ?? lo));
     if (unten > oben) svg.append(s('rect', { class: 'zielband', x: L, y: oben, width: B - L - R, height: unten - oben, rx: 4 }));
@@ -212,5 +249,10 @@ export function diagramm({ serien, hLinien = [], baender = [], hoehe = 190, yMin
     einheit ? h('span', null, `Angaben in ${einheit}`) : null,
     hinweis ? h('span', null, hinweis) : null,
   );
-  return h('div', { class: 'diagramm' }, svg, legende);
+  if (!vorhanden.length) return [svg, legende];
+  const gezeigt = flaechen.slice(-6); // bei sehr vielen die neuesten
+  return [svg, legende, h('div', { class: 'dlegende phasenlegende' },
+    gezeigt.map((p) => h('span', null, h('i', { class: `phasenpunkt ph-${p.farbe}` }), `${p.name} ${phasenZeit(p)}`)),
+    flaechen.length > gezeigt.length ? h('span', null, `+ ${flaechen.length - gezeigt.length} ältere`) : null),
+  h('div', null, h('button', { type: 'button', class: 'phasenschalter', 'aria-pressed': String(phasenAn()), onclick: phasenSchalten }, phasenAn() ? 'Phasen ausblenden' : 'Phasen einblenden'))];
 }

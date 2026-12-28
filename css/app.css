@@ -381,6 +381,14 @@ details > summary { cursor: pointer; min-height: var(--tipp); display: flex; ali
 .diagramm .hohlpunkt { fill: var(--fest); }
 .diagramm .ziel { stroke: var(--akzent-hell); stroke-dasharray: 6 4; stroke-width: 1.5; }
 .diagramm .ziel-t { fill: var(--akzent-hell); font-weight: 600; }
+.phase { fill: var(--ph); opacity: .12; }
+.phasentext { font-weight: 600; }
+.ph-tuerkis { --ph: var(--k-ziehen); } .ph-violett { --ph: var(--k-schulter); } .ph-orange { --ph: var(--k-beine); }
+.ph-rosa { --ph: var(--k-rumpf); } .ph-blau { --ph: var(--blau); } .ph-grau { --ph: var(--grau); }
+.diagramm text.phasentext { fill: var(--ph); }
+.phasenpunkt { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: var(--a1); background: var(--ph); vertical-align: middle; }
+.dlegende .phasenpunkt { width: 14px; height: 10px; border-top: 0; opacity: .7; }
+.phasenschalter { min-height: var(--tipp); padding: 0 var(--a2) 0 0; border: 0; background: none; color: var(--akzent-hell); font-size: var(--t-klein); font-weight: 600; }
 .dlegende { display: flex; flex-wrap: wrap; gap: var(--a1) var(--a4); font-size: var(--t-klein); color: var(--text2); margin-top: var(--a2); }
 .dlegende i { display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: var(--a1); }
 .dlegende i.c1 { border-color: var(--c1); } .dlegende i.c2 { border-color: var(--c2); } .dlegende i.c3 { border-color: var(--c3); }

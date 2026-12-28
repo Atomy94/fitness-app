@@ -9,6 +9,7 @@ import { ZIEL_INFO, zielWert, minimalAktiv } from './ziele.js';
 import { wochenWertung, tagBewertung } from './bewertung.js';
 import { tagWertung, wochenProzent } from './wertung.js';
 import { SAMMLUNGEN } from './state.js';
+import { ereignisListe, EREIGNIS_FARBEN } from './ereignisse.js';
 import { KATEGORIEN, NAEHRWERTE } from './rezepte.js';
 import { alleTage, quelleWahl, quelleAm, eintraegeAm, summe, mengeText, MAHLZEITEN } from './essen.js';
 import { WERTE_100G, fehlendeWerte } from './lebensmittel.js';
@@ -36,7 +37,7 @@ function referenzGewicht(state, heuteIso) {
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
 export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', lebensmittel: '/lebensmittel.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 18;
+export const LIESMICH_VERSION = 19;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -85,6 +86,7 @@ export function exportDaten(state, heuteIso, tageZahl) {
     erstellt: heuteIso, zeitraum: { von: tageZahl ? ab : 'alles', bis: heuteIso },
     modus_heute: modusJson(modusAm(e, heuteIso)),
     modus_zeitraeume: modusListe(e).map(modusJson),
+    ereignisse: ereignisListe(state).map(ohneId), // ab 1.39, ohne die Modus-Zeiträume
     urlaub_referenz_gewicht_kg: referenzGewicht(state, heuteIso),
     baender: bandReihe(e), // ab 1.26: stärkste Hilfe zuerst, der letzte Eintrag ist das Ziel
     ...(() => {
@@ -261,7 +263,8 @@ FITNESS-IMPORT v1
     { "typ": "mahlzeit", "datum": "2026-12-21", "mahlzeit": "Abendessen", "eintraege": [ { "name": "Linsensuppe", "gramm": 400 }, { "name": "Banane", "menge": 1, "einheit": "Stück" } ] },
     { "typ": "einheit", "name": "Kraft A", "uebungen": [ { "name": "Liegestütze", "saetze": 3, "wdh": "8-12", "kg": 0, "pause_sek": 60, "notiz": "2 Wdh. Reserve", "schwer": { "name": "Liegestütze Füße erhöht", "wdh": "6-10", "notiz": "Füße auf einem Stuhl" } }, { "name": "Seitstütz", "saetze": 2, "sek": 40, "pause_sek": 30 } ] },
     { "typ": "plantag", "wochentag": "Sa", "art": "bonus", "einheit": "Kraft C", "text": "Kraft C oder Studio (Bonus)", "wahl": [ { "text": "Alleine", "einheit": "Kraft C" }, { "text": "Im Studio", "einheit": "Studio" } ], "gueltig_ab": "2026-11-21" },
-    { "typ": "modus", "art": "urlaub", "von": "2026-12-31", "bis": "2027-01-09", "name": "Reise" }
+    { "typ": "modus", "art": "urlaub", "von": "2026-12-31", "bis": "2027-01-09", "name": "Reise" },
+    { "typ": "ereignis", "von": "2026-12-24", "bis": "2026-12-27", "art": "feiertage", "name": "Weihnachten" }
   ]
 }
 \`\`\`
@@ -270,7 +273,7 @@ Der Nutzer sieht beim nächsten Öffnen der App eine Vorschau (alter Wert → ne
 
 ### Regeln
 
-- Pflicht sind nur \`typ\` und \`datum\` (JJJJ-MM-TT). Ausnahmen: \`ziel\` braucht \`gueltig_ab\`, \`schluessel\`, \`wert\`; \`rezept\`, \`lebensmittel\` und \`einheit\` brauchen \`name\` und haben kein Datum; \`plantag\` braucht \`wochentag\` und hat kein Datum; \`modus\` braucht \`art\` und \`von\` statt \`datum\`; \`training\` braucht \`einheit\`, \`cardio\` braucht \`art\`, \`blutwert\` braucht \`name\`.
+- Pflicht sind nur \`typ\` und \`datum\` (JJJJ-MM-TT). Ausnahmen: \`ziel\` braucht \`gueltig_ab\`, \`schluessel\`, \`wert\`; \`rezept\`, \`lebensmittel\` und \`einheit\` brauchen \`name\` und haben kein Datum; \`plantag\` braucht \`wochentag\` und hat kein Datum; \`modus\` braucht \`art\` und \`von\` statt \`datum\`; \`ereignis\` braucht \`von\`, \`bis\`, \`art\` und \`name\` statt \`datum\`; \`training\` braucht \`einheit\`, \`cardio\` braucht \`art\`, \`blutwert\` braucht \`name\`.
 - Nur Felder angeben, die du wirklich kennst. Fehlende Felder und \`null\` lassen vorhandene Werte unverändert. Nichts schätzen oder erfinden.
 - Der Nutzer korrigiert Tageswerte auch von Hand. Dateien, deren Name mit \`import-auto-\` beginnt (nur für den Kurzbefehl, nicht für dich), überschreiben solche Werte ab 1.38.2 nicht. Deine Dateien überschreiben sie nach der Vorschau: Schicke deshalb nur Felder, die wirklich geändert werden sollen.
 - Zahlen mit Punkt (93.4). Ein einziger ungültiger Eintrag führt dazu, dass die App die ganze Datei ablehnt.
@@ -289,6 +292,7 @@ Der Nutzer sieht beim nächsten Öffnen der App eine Vorschau (alter Wert → ne
 - **einheit** (Trainingsplan, kein Datum): name (z. B. „Kraft A“) und uebungen [ { name, saetze, wdh (Zahl oder Text wie „8-12“), kg (Startgewicht), sek (bei Halteübungen statt wdh), pause_sek (vorgeschriebene Pause nach jedem Satz), notiz, band (ab 1.26: Bandstärke zum Start, z. B. "schwarz"), schwer } ]. \`schwer\` ist optional die anspruchsvollere Version derselben Übung: { name (Pflicht), wdh, kg, sek, saetze, pause_sek, notiz }; was dort fehlt, übernimmt die App von der einfachen Version. Der Nutzer wählt vor dem Training per Knopf zwischen einfacher und anspruchsvoller Version. **Ersetzt die komplette Übungsliste** dieser Einheit; die Reihenfolge zählt (in der Minimalversion werden nur die ersten Übungen gemacht). Den aktuellen Plan findest du in \`stand.md\` unter \`einheiten_plan\`. Nur auf ausdrücklichen Wunsch des Nutzers ändern.
 - **plantag** (Wochenplan, kein Datum): wochentag (Pflicht: 1–7 oder Mo…So), art (kraft = Pflicht, bonus, laufband, fussball, frei), einheit (bei kraft/bonus), minuten (bei laufband), text (Anzeigetext), wahl [ { text, einheit } ] (2–4 Möglichkeiten: die App fragt beim Start, welche Einheit es wird; leere Liste entfernt die Auswahl), gueltig_ab (ab diesem Datum; frühere Tage werden weiter nach dem alten Plan bewertet). Nur gelieferte Felder ändern sich. Einheiten, auf die verwiesen wird, müssen im Plan vorhanden sein oder im selben Block als \`einheit\` davor stehen. Nur auf ausdrücklichen Wunsch des Nutzers ändern.
 - **modus** (ab 1.22, kein Datum): art (Pflicht: urlaub, minimal oder normal), von (Pflicht, JJJJ-MM-TT, inklusive), bis (inklusive; bei urlaub Pflicht, bei minimal leer = bis auf Weiteres), name (optional, z. B. Reiseziel). Setzt den Modus für diesen Zeitraum. Liegt dort schon ein anderer Modus, wird er an dieser Stelle unterbrochen bzw. gekürzt (die Vorschau zeigt das). art "normal" beendet oder entfernt einen Modus im angegebenen Zeitraum (z. B. Urlaub früher beendet: { "typ": "modus", "art": "normal", "von": "2027-01-06", "bis": "2027-01-09" }). Zwei Modi im selben Block dürfen sich nicht überschneiden. Nur auf Wunsch des Nutzers.
+- **ereignis** (ab 1.39, kein Datum): von, bis (beide JJJJ-MM-TT, inklusive), art (urlaub, minimal, feiertage, krank, verletzung, sonstiges) und name sind Pflicht; farbe ist optional (${Object.keys(EREIGNIS_FARBEN).join(', ')}). Markiert den Zeitraum als blasse Fläche in allen Verlaufs-Graphen und ändert **keine** Ziele und keine Bewertung. Für Urlaub und Minimalversion mit eigenen Zielen den Typ modus nehmen; er erscheint von selbst in den Graphen, trage ihn nicht zusätzlich als Ereignis ein. Gleiche Art, gleicher Beginn und gleicher Name: Ende und Farbe werden geändert. Die Liste steht in stand.md unter ereignisse. Nur auf Wunsch des Nutzers.
 - **ziel**: gilt ab \`gueltig_ab\`; frühere Tage behalten den alten Wert. Erlaubte Schlüssel:
 
 ${ziele}

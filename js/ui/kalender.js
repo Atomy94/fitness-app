@@ -63,7 +63,7 @@ function verlauf(heuteD) {
   const punkte = (feld) => wochen.map((w) => ({ x: w.montag, y: w[feld], vorlaeufig: w.vorlaeufig }));
   const laufend = wochen.find((w) => w.vorlaeufig);
   return diagramm({
-    yMin: 0, yMax: 100, hoehe: 210, baender: [{ von: zielWert(S.state.ziele, 'wertung_guter_tag', heuteD), bis: null }],
+    wochen: true, yMin: 0, yMax: 100, hoehe: 210, baender: [{ von: zielWert(S.state.ziele, 'wertung_guter_tag', heuteD), bis: null }],
     xMarken: wochen.map((w) => ({ x: w.montag, text: `KW ${kw(w.montag)}` })),
     einheit: '%: Wochenwertung gesamt; je Bereich der Anteil grüner Tage',
     hinweis: laufend ? `Gestrichelt und hohl: laufende Woche, vorläufig (bisher ${laufend.tage} ${laufend.tage === 1 ? 'Tag' : 'Tage'}).` : '',

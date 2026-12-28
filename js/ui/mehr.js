@@ -9,6 +9,7 @@ import { VERSION } from '../version.js';
 import { wochenWerte, checkinZeilen, checkinText } from '../core/checkin.js';
 import { leseImport } from '../core/import.js';
 import { vorschauKarte } from './vorschau.js';
+import { ereignisKarte } from './ereignisse.js';
 import { exportText } from '../core/claude-dateien.js';
 import { istVerbunden } from '../cloud.js';
 import { ZIEL_INFO, zielWert, zielVerlauf, setzeZiel } from '../core/ziele.js';
@@ -126,7 +127,7 @@ function menue() {
       punkt('vergleich', 'Yazio und App', 'Ernährungsquelle wählen, Werte vergleichen'),
       punkt('gesundheit', 'Gesundheit', 'Blutwerte und Supplements'),
       punkt('modus', 'Modus', (() => { const m = modusAm(S.state.einstellungen, heuteIso()); return m ? `Heute: ${modusTitel(m)} (${zeitraumText(m)}) – ändern oder beenden` : 'Heute: Normal – Urlaub oder Minimalversion eintragen'; })()),
-      punkt('einstellungen', 'Einstellungen', 'Modus, Ziele, Grenzwerte, Snacks'),
+      punkt('einstellungen', 'Einstellungen', 'Modus, Ereignisse, Ziele, Grenzwerte, Snacks'),
       punkt('plan', 'Trainingsplan', 'Wochenplan und Übungen bearbeiten'),
       punkt('daten', 'Daten', 'Sicherung, Wiederherstellung, Export, Testdaten'),
       punkt('info', 'Info', 'Version, Produktdaten, Lizenzen'),
@@ -367,7 +368,7 @@ function einstellungenScreen() {
   );
 
   return { titel: 'Einstellungen', zurueck, knoten: h('div', null,
-    minimal, quelleKarte(), phasen, pfad, snacks, baender, fotoKarte,
+    minimal, ereignisKarte(), quelleKarte(), phasen, pfad, snacks, baender, fotoKarte,
     h('p', { class: 'abschnitt' }, 'Ziele und Grenzwerte – Änderungen gelten ab dem gewählten Datum. Vergangene Tage werden weiter mit dem alten Wert bewertet.'),
     [...gruppen].map(([name, keys]) => karte(name, h('ul', { class: 'liste' }, keys.map((k) => zielZeile(k, d))),
       name === 'Schritte' ? h('p', { class: 'klein abstand' }, 'Die Phasen (5.000 → 7.000 → 8.000) sind mehrere Einträge beim „Tagesziel (Phase)“ mit unterschiedlichem Datum.') : null)),

@@ -1,7 +1,7 @@
 // Bausteine des Design-Systems (Aussehen in css/app.css, Abschnitt "Bausteine").
 // Glaskarte = karte() und Eingabefelder stehen in dom.js. Pillen-Knopf = Klasse "knopf" (haupt, weiss, gefahr, schmal, gross).
 
-import { h, s } from './dom.js';
+import { h, s, phasenRechtecke } from './dom.js';
 import { fmt } from '../core/zahl.js';
 import { diffTage } from '../core/datum.js';
 
@@ -112,5 +112,5 @@ export function funke(punkte, label) {
   const ys = punkte.map((p) => p.y), lo = Math.min(...ys), hi = Math.max(...ys);
   const tage = diffTage(punkte[0].x, punkte.at(-1).x) || 1;
   const weg = punkte.map((p, i) => `${i ? 'L' : 'M'}${(3 + (diffTage(punkte[0].x, p.x) / tage) * 114).toFixed(1)} ${(hi === lo ? 24 : 5 + ((hi - p.y) / (hi - lo)) * 38).toFixed(1)}`).join(' ');
-  return s('svg', { class: 'funke', viewBox: '0 0 120 48', role: 'img', 'aria-label': label }, s('path', { d: weg }));
+  return s('svg', { class: 'funke', viewBox: '0 0 120 48', role: 'img', 'aria-label': label }, phasenRechtecke(punkte[0].x, punkte.at(-1).x, (n) => 3 + (n / tage) * 114, 0, 48), s('path', { d: weg }));
 }

@@ -29,7 +29,7 @@ Der Block darf in Code-Zäunen (```) stehen und Leerzeilen davor haben.
 
 - `gewicht_kg` (bei `tag` und `messung`) wird beim Import auf eine Nachkommastelle gerundet (ab 1.16.1).
 
-1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `mahlzeit`: `mahlzeit` und `eintraege`; bei `rezept`, `lebensmittel` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum; bei `modus`: `art` und `von` statt `datum`). Alles andere ist optional.
+1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `mahlzeit`: `mahlzeit` und `eintraege`; bei `rezept`, `lebensmittel` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum; bei `modus`: `art` und `von` statt `datum`; bei `ereignis`: `von`, `bis`, `art` und `name` statt `datum`). Alles andere ist optional.
 2. **Nur vorhandene Felder werden übernommen.** Fehlende Felder lassen vorhandene Werte unverändert.
 3. **`null` bedeutet „nicht ändern“.** Ein Wert lässt sich per Import nicht löschen (das geht in der App).
    **Leere Werte (ab 1.38.1):** Steht nach dem Doppelpunkt nichts (`"schritte": ,` oder `"schritte": }`), liest die App das bei allen Typen wie `null`. Die Vorschau zeigt den Hinweis „schritte: kein Wert, wird übersprungen“, alle anderen Werte werden normal übernommen. Auch beim Ersetzen eines Trainings behält ein leeres Feld den bisherigen Wert. Leere Pflichtfelder (z. B. `datum`) bleiben ein Fehler. Das ist nur ein Auffangnetz für den Kurzbefehl; Claude lässt unbekannte Felder weg oder schreibt `null`.
@@ -288,6 +288,23 @@ Nur gelieferte Felder ändern sich. Verweist der Eintrag auf eine Einheit, die e
 
 **Was der Urlaubsmodus bewirkt:** Ziele aus den Schlüsseln `urlaub_…`; der Wochenplan gilt nicht (keine roten Trainingstage, Tag mit Krafteinheit grün, sonst grau); Zähler „Studio x von y (Bonus z)“ über den ganzen Urlaub; Referenzgewicht = Ø der 7 Tage vor Beginn (wird beim Beginn festgeschrieben); Check-in vereinfacht; für Wochen mit Urlaubstagen und die Woche direkt danach `entscheidungsregeln_anwenden: false`.
 
+### `ereignis` – Zeitraum in den Graphen markieren (ab App-Version 1.39, **ohne `datum`**)
+
+```json
+{ "typ": "ereignis", "von": "2026-12-24", "bis": "2026-12-27", "art": "feiertage", "name": "Weihnachten" }
+```
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `von`, `bis` | Pflicht, Datum | erster und letzter Tag (inklusive); bei einem Tag beide gleich |
+| `art` | Pflicht | `urlaub`, `minimal`, `feiertage`, `krank`, `verletzung` oder `sonstiges` |
+| `name` | Pflicht, Text | Beschriftung im Graphen |
+| `farbe` | optional | `tuerkis`, `violett`, `orange`, `rosa`, `blau` oder `grau`; ohne Angabe nach Art |
+
+- Ein Ereignis **markiert nur**: Ziele, Wochenplan und Bewertung ändern sich nicht. Dafür gibt es `modus`; Modus-Zeiträume erscheinen automatisch in den Graphen und müssen nicht zusätzlich als Ereignis eingetragen werden.
+- Schlüssel ist Art + Beginn + Name (Groß-/Kleinschreibung egal): Ende und Farbe werden dann geändert. Gleicher Import zweimal: „unverändert“.
+- Fehler (ganzer Block abgelehnt): fehlendes Pflichtfeld, unbekannte `art` oder `farbe`, `bis` vor `von`.
+
 ## Nicht per Import änderbar
 
 Die Liste der Urlaubs-Einheiten (`einstellungen.urlaubEinheiten`) und die Kraftvorgaben der Minimalversion werden in der App eingestellt (Mehr → Einstellungen → Modus).
@@ -338,5 +355,5 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 ## Gegenrichtung
 
 - **Wochen-Check-in → „Für Claude kopieren“:** Text mit allen Wochenwerten plus eine Zeile `JSON:` mit kompaktem JSON der Woche.
-- **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), je Tag `ernaehrung_quelle` (`"app"` seit 1.35, `"import"` seit 1.37), `ernaehrungsquelle_heute` (`auto`/`import`/`app`) und `mindestens` (Felder mit unvollständigen Angaben, die Summe ist eine Untergrenze), ab 1.38 an Tagen mit Einträgen `mahlzeiten` (je Mahlzeit `name`, `marke`, `gramm`, bei Portionen `menge`, `kcal`, `eiweiss_g`), `app_tagessumme` (die 8 Werte aus den Einträgen) und, wenn die App zählt, `yazio_tageswerte`; dazu der Abschnitt „Essen heute“, `rezepte.md`, `lebensmittel.md` (ab 1.34), `sicherung/fitness-sicherung.json`.
+- **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.39 im JSON `ereignisse` (Liste mit `von`, `bis`, `art`, `name`, `farbe`, ohne Modus-Zeiträume); ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), je Tag `ernaehrung_quelle` (`"app"` seit 1.35, `"import"` seit 1.37), `ernaehrungsquelle_heute` (`auto`/`import`/`app`) und `mindestens` (Felder mit unvollständigen Angaben, die Summe ist eine Untergrenze), ab 1.38 an Tagen mit Einträgen `mahlzeiten` (je Mahlzeit `name`, `marke`, `gramm`, bei Portionen `menge`, `kcal`, `eiweiss_g`), `app_tagessumme` (die 8 Werte aus den Einträgen) und, wenn die App zählt, `yazio_tageswerte`; dazu der Abschnitt „Essen heute“, `rezepte.md`, `lebensmittel.md` (ab 1.34), `sicherung/fitness-sicherung.json`.
 - **Mehr → Daten → Export:** Block `FITNESS-EXPORT v1` mit Zielen, Plan, Wochenwertungen, Tagen, Trainings, Messungen und Blutwerten. Die Feldnamen der Tage entsprechen dem Import.

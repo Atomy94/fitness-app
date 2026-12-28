@@ -3,7 +3,7 @@
 // UPDATE: VERSION erhöhen (gleich wie in js/version.js). Dann holt sich das iPhone beim
 // nächsten Öffnen alle Dateien neu. Neue Dateien müssen in DATEIEN stehen (ein Test prüft das).
 
-const VERSION = '1.38.2';
+const VERSION = '1.39.0';
 const CACHE = `fitness-${VERSION}`;
 const DATEIEN = [
   './',
@@ -32,6 +32,7 @@ const DATEIEN = [
   './js/core/demo.js',
   './js/core/dropbox.js',
   './js/core/eingang.js',
+  './js/core/ereignisse.js',
   './js/core/erstimport.js',
   './js/core/essen.js',
   './js/core/gewicht.js',
@@ -52,6 +53,7 @@ const DATEIEN = [
   './js/core/zahl.js',
   './js/core/ziele.js',
   './js/ui/bausteine.js',
+  './js/ui/ereignisse.js',
   './js/ui/essen.js',
   './js/ui/cloud.js',
   './js/ui/dom.js',

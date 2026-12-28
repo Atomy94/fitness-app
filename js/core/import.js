@@ -12,6 +12,7 @@ import { KATEGORIEN, neuesRezept } from './rezepte.js';
 import { alsAuswahl, parseMenge, neuesLebensmittel, pruefeVollstaendig, findeLebensmittel, mischePortionen, barcodeLesen, WERTE_100G } from './lebensmittel.js';
 import { REGIONEN } from './check.js';
 import { CARDIO_QUELLEN } from './cardio.js';
+import { EREIGNIS_ARTEN, EREIGNIS_FARBEN, ereignisFehler, findeEreignis, modusDazu } from './ereignisse.js';
 import { MODUS_ARTEN, modusEintragen, modusFehler, modusTitel, zeitraumText } from './modus.js';
 
 const CHECK_STUFEN = ['normal', 'leicht', 'reduziert', 'ersatz'];
@@ -65,6 +66,8 @@ export const FELDER = {
   plantag: { wochentag: ['wochentag*'], art: ['planart'], einheit: ['text'], minuten: G(1, 600), text: ['text'], wahl: ['planwahl'], gueltig_ab: ['datum'] },
   // Modus für einen Zeitraum (normal beendet/entfernt einen Modus in diesem Zeitraum), siehe js/core/modus.js
   modus: { art: ['modusart*'], von: ['datum*'], bis: ['datum'], name: ['text'] },
+  // ab 1.39: Markierung für die Graphen (ohne Einfluss auf Ziele und Bewertung), siehe js/core/ereignisse.js
+  ereignis: { von: ['datum*'], bis: ['datum*'], art: ['ereignisart*'], name: ['text*'], farbe: ['ereignisfarbe'] },
   blutwert: { name: ['text*'], wert: Z(-1e9, 1e9), wert_text: ['text'], einheit: ['text'], norm_min: Z(-1e9, 1e9), norm_max: Z(-1e9, 1e9) },
 };
 
@@ -86,13 +89,13 @@ export const FELD_NAMEN = {
   kategorie: 'Kategorie', bezug: 'Nährwerte gelten', portion: 'Portion', zutaten: 'Zutaten',
   marke: 'Marke', barcode: 'Barcode', portionen: 'Portionen', topf_g: 'Ganzer Topf (g)', portion_g: 'Portion (g)',
   essen: 'Eintrag', neuesLebensmittel: 'Neues Lebensmittel', mahlzeit: 'Mahlzeit', eintraege: 'Einträge',
-  plantag: 'Plan', modus: 'Modus', von: 'Von', bis: 'Bis', hinweis: 'Achtung', wochentag: 'Wochentag', minuten: 'Minuten', wahl: 'Auswahl', gueltig_ab: 'Gültig ab', text: 'Anzeigetext',
+  plantag: 'Plan', modus: 'Modus', von: 'Von', bis: 'Bis', hinweis: 'Achtung', wochentag: 'Wochentag', minuten: 'Minuten', wahl: 'Auswahl', gueltig_ab: 'Gültig ab', text: 'Anzeigetext', zeitraum: 'Zeitraum', farbe: 'Farbe',
 };
 
-const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', lebensmittel: 'Lebensmittel', mahlzeit: 'Mahlzeit', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus' };
+const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', lebensmittel: 'Lebensmittel', mahlzeit: 'Mahlzeit', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus', ereignis: 'Ereignis' };
 const MESSWERTE = new Set(['schlaf_h', 'schlaf_tief_min', 'schlaf_rem_min', 'schlaf_leicht_min', 'schlaf_wach_min', 'einschlafen', 'aufwachen', 'ruhepuls', 'hrv_ms']);
 const CHECK_FELDER = ['check_muskelkater', 'check_schlaf', 'check_energie', 'check_regionen', 'check_vorschlag', 'check_angenommen', 'ersetzt'];
-const OHNE_DATUM = ['ziel', 'rezept', 'lebensmittel', 'einheit', 'plantag', 'modus'];
+const OHNE_DATUM = ['ziel', 'rezept', 'lebensmittel', 'einheit', 'plantag', 'modus', 'ereignis'];
 const PLAN_ARTEN = ['kraft', 'laufband', 'bonus', 'fussball', 'frei'];
 const PLAN_ART_NAMEN = { kraft: 'Kraft (Pflicht)', laufband: 'Laufband', bonus: 'Kraft (Bonus)', fussball: 'Fußball', frei: 'kein Trainingsziel' };
 
@@ -182,6 +185,11 @@ function pruefeWert(spec, wert, wo, fehler) {
   }
   if (typ === 'modusart') {
     if (!MODUS_ARTEN.includes(wert)) { fehler.push(`${wo}: muss einer von ${MODUS_ARTEN.join(', ')} sein.`); return undefined; }
+    return wert;
+  }
+  if (typ === 'ereignisart' || typ === 'ereignisfarbe') {
+    const erlaubt = typ === 'ereignisart' ? EREIGNIS_ARTEN : EREIGNIS_FARBEN;
+    if (typeof wert !== 'string' || !Object.hasOwn(erlaubt, wert)) { fehler.push(`${wo}: muss einer von ${Object.keys(erlaubt).join(', ')} sein (ist: ${JSON.stringify(wert)}).`); return undefined; }
     return wert;
   }
   if (typ === 'planart') {
@@ -420,6 +428,10 @@ export function leseImport(text) {
       const anderer = e.art !== 'normal' && eintraege.find((x) => x.typ === 'modus' && x.art !== 'normal' && x.von <= (e.bis || '9999-12-31') && e.von <= (x.bis || '9999-12-31'));
       if (anderer) fehler.push(`${wo}: überschneidet sich mit Eintrag ${anderer.index + 1} (${zeitraumText(anderer)}). Zeiträume dürfen sich nicht überschneiden.`);
     }
+    if (roh.typ === 'ereignis' && e.art && e.von && e.bis && e.name) {
+      const f = ereignisFehler(e);
+      if (f) fehler.push(`${wo}: ${f}`);
+    }
     if (unbekannt.length) hinweise.push(`${wo}${e.datum ? ' ' + de(e.datum) : ''}: unbekannte Felder ignoriert: ${unbekannt.join(', ')}`);
     e.index = i;
     eintraege.push(e);
@@ -622,6 +634,16 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
         for (const x of betroffen) p.felder.push({ feld: 'modus', alt: `${modusTitel(x.alt)}, ${zeitraumText(x.alt)}`, neu: x.rest.length ? x.rest.map((r) => `${modusTitel(r)}, ${zeitraumText(r)}`).join(' und ') : 'entfernt' });
         state.einstellungen.modi = modi;
       }
+    } else if (e.typ === 'ereignis') {
+      p.datum = e.von;
+      p.titel = `Ereignis „${e.name}“ (${EREIGNIS_ARTEN[e.art].name})`;
+      const alt = findeEreignis(state, e);
+      const x = alt || { id: neueId(), von: e.von, bis: e.bis, art: e.art, name: e.name };
+      if (!alt) { (state.ereignisse ||= []).push(x); p.felder.push({ feld: 'zeitraum', alt: null, neu: zeitraumText(e) }); }
+      else if (alt.bis !== e.bis) { p.felder.push({ feld: 'zeitraum', alt: zeitraumText(alt), neu: zeitraumText(e) }); alt.bis = e.bis; }
+      if (e.farbe && x.farbe !== e.farbe) { p.felder.push({ feld: 'farbe', alt: x.farbe ? EREIGNIS_FARBEN[x.farbe] : null, neu: EREIGNIS_FARBEN[e.farbe] }); x.farbe = e.farbe; }
+      p.art = !alt ? 'neu' : p.felder.length ? 'aenderung' : 'gleich';
+      if (p.art !== 'gleich' && modusDazu(state, x)) p.felder.push({ feld: 'hinweis', alt: null, neu: 'Dieser Zeitraum ist schon als Modus eingetragen und erscheint in den Graphen nur einmal.' });
     } else if (e.typ === 'blutwert') {
       p.titel = `Blutwert ${e.name}, ${de(e.datum)}`;
       let b = state.blutwerte.find((x) => x.datum === e.datum && x.name === e.name);
