@@ -42,6 +42,8 @@ Der Block darf in Code-Zäunen (```) stehen und Leerzeilen davor haben.
 
 ### `tag` – Tageswerte (ein Datensatz pro Datum, Felder werden ergänzt)
 
+Ab 1.35: Hat der Tag eigene Einträge in der App, zählen für die 8 Nährwerte diese Einträge. Importierte Nährwerte werden trotzdem gespeichert, aber getrennt; die Vorschau weist darauf hin.
+
 | Feld | Typ | Bereich | Bedeutung |
 |---|---|---|---|
 | `kcal` | Zahl | 0–15.000 | Kalorien laut Yazio |
@@ -312,5 +314,5 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 ## Gegenrichtung
 
 - **Wochen-Check-in → „Für Claude kopieren“:** Text mit allen Wochenwerten plus eine Zeile `JSON:` mit kompaktem JSON der Woche.
-- **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), `rezepte.md`, `lebensmittel.md` (ab 1.34), `sicherung/fitness-sicherung.json`.
+- **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), ab 1.35 an Tagen mit App-Einträgen `ernaehrung_quelle: "app"` und `mindestens` (Felder mit unvollständigen Angaben, die Summe ist eine Untergrenze), `rezepte.md`, `lebensmittel.md` (ab 1.34), `sicherung/fitness-sicherung.json`.
 - **Mehr → Daten → Export:** Block `FITNESS-EXPORT v1` mit Zielen, Plan, Wochenwertungen, Tagen, Trainings, Messungen und Blutwerten. Die Feldnamen der Tage entsprechen dem Import.

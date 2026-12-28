@@ -15,7 +15,7 @@ const FUNKTIONEN = {
   rezepte: ['Rezept bearbeiten', 'Rezept löschen'],
   lebensmittel: ['Neues Lebensmittel', 'Lebensmittel löschen', 'Menge berechnen', '+ Portion', 'Suchen (Name, Marke, Barcode)'],
   cloud: ['Verbinden', 'Verbindung trennen', 'Eingang von Claude', 'Satz kopieren', 'autoImportOhneVorschau'],
-  essen: ['Heute gesamt', 'Tageswerte eintragen', 'Eigenes Tracking folgt'],
+  essen: ['Heute gesamt', 'Tageswerte eintragen', 'Gestern wiederholen', 'Als Vorlage', 'Auf anderen Tag kopieren', 'Zuletzt verwendet', 'Favoriten', 'Eintrag löschen'],
 };
 
 test('Alle Funktionen aus der Zeit vor dem Umbau sind noch vorhanden', () => {

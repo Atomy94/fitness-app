@@ -5,6 +5,7 @@ import { fmt } from './zahl.js';
 import { tagesZiele, planTag, minimalAktiv, urlaubAktiv, zielWert } from './ziele.js';
 import { plusTage, wochenTage, diffTage, wochentag } from './datum.js';
 import { trainingsAm } from './state.js';
+import { tagWerte } from './essen.js';
 
 export const GRUEN = 'gruen';
 export const GELB = 'gelb';
@@ -171,7 +172,7 @@ export function trainingStatus(state, datum, heuteIso) {
 
 /** Vollständige Bewertung eines Tages (alle drei Bereiche plus Einzelwerte). */
 export function tagBewertung(state, datum, heuteIso) {
-  const tag = state.tage[datum] || {};
+  const tag = tagWerte(state, datum); // Nährwerte aus den Einträgen der App, sonst aus dem Import
   const fussball = fussballGespielt(state, datum, heuteIso);
   const ziele = tagesZiele(state, datum, fussball);
   const kcal = kcalStatus(tag.kcal, ziele.kcal);
@@ -212,7 +213,8 @@ export const NAEHRWERTE = [
  * Alle 8 Nährwerte eines Tages (Ergebnis von tagBewertung) mit Farbe und Zieltext.
  * Nur Kalorien und Eiweiß (Untergrenze) bestimmen den Bereich Ernährung; die übrigen Farben und die
  * Eiweiß-Obergrenze sind nur zur Information. Kohlenhydrate und Zucker haben kein Ziel (status null).
- * [{ feld, name, einheit, stellen, wert, status, ziel, hinweis, bereich }]
+ * mindestens: ein Eintrag kennt diesen Wert nicht, die Anzeige schreibt „mind.“ davor.
+ * [{ feld, name, einheit, stellen, wert, status, ziel, hinweis, bereich, mindestens }]
  */
 export function naehrwerte(b) {
   const z = b.ziele;
@@ -229,7 +231,7 @@ export function naehrwerte(b) {
     eiweiss_g: { status: ueberEiweiss ? GELB : b.eiweiss, ziel: `grün ${fmt(z.eiweiss.min, 1)}–${fmt(z.eiweissMax, 1)} g`, hinweis: ueberEiweiss ? 'über Obergrenze' : '', bereich: true },
     salz_g: { status: salzStatus(t.salz_g, z.salz), ziel: `grün bis ${fmt(z.salz.max, 1)} g` },
   };
-  return NAEHRWERTE.map(([feld, name, einheit, stellen]) => ({ feld, name, einheit, stellen, wert: fehlt(t[feld]) ? null : t[feld], hinweis: '', bereich: false, ...info[feld] }));
+  return NAEHRWERTE.map(([feld, name, einheit, stellen]) => ({ feld, name, einheit, stellen, wert: fehlt(t[feld]) ? null : t[feld], hinweis: '', bereich: false, mindestens: (t.mindestens || []).includes(feld), ...info[feld] }));
 }
 
 export function schnitt(werte) {

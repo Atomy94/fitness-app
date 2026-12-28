@@ -133,7 +133,7 @@ function vorschlagKarte(b) {
   const e = S.state.einstellungen;
   if (stundeBerlin() < (e.vorschlagAbStunde ?? 20)) return null;
   const v = abendVorschlag(b.tag, b.ziele, e.snacks);
-  if (v.status === 'keine_daten') return karte('Für heute noch', h('p', { class: 'klein' }, 'Noch keine Tageswerte aus Yazio. Sobald Kalorien und Eiweiß eingetragen sind, rechnet die App hier aus, was fehlt.'));
+  if (v.status === 'keine_daten') return karte('Für heute noch', h('p', { class: 'klein' }, 'Heute ist noch nichts eingetragen. Sobald Kalorien und Eiweiß eingetragen sind, rechnet die App hier aus, was fehlt.'));
   if (v.status === 'erreicht') return karte('Für heute noch', h('p', { class: 'erfolg' }, 'Ziele erreicht – heute nichts mehr nötig.'));
   const zeile = (name, wert) => h('li', null, h('span', { class: 'wachs' }, name), h('b', null, wert));
   return karte('Für heute noch',
@@ -153,7 +153,7 @@ function vorschlagKarte(b) {
           h('span', { class: `chip marke s-${eiweissStatus(x.danach.eiweiss, b.ziele.eiweiss)}` }, `${fmt(x.danach.eiweiss)} g Eiweiß`)),
         x.snacks.filter((s) => s.hinweis).map((s) => h('div', { class: 'klein abstand-s' }, s.hinweis)),
       )),
-    h('p', { class: 'klein abstand' }, 'Rein gerechnet aus deiner Snack-Liste (Mehr → Einstellungen). Gegessenes trägst du in Yazio ein.'),
+    h('p', { class: 'klein abstand' }, 'Rein gerechnet aus deiner Snack-Liste (Mehr → Einstellungen). Gegessenes trägst du über „+ Essen“ ein.'),
   );
 }
 
@@ -208,7 +208,7 @@ function naehrFenster(b, d) {
       const farbe = laufendeFarbe(n.feld === 'kcal' ? { ...n, zuWenig: n.wert < b.ziele.kcal.min } : n);
       return h('li', null, h('span', { class: farbe === 'grau' ? 'punkt ohne' : `punkt s-${farbe}` }),
         h('span', { class: 'wachs' }, n.name, h('div', { class: 'klein' }, [n.ziel || 'kein Ziel', n.hinweis].filter(Boolean).join(' · '))),
-        h('b', null, n.wert === null ? '–' : `${fmt(n.wert, n.stellen)} ${n.einheit}`));
+        h('b', null, n.wert === null ? '–' : `${n.mindestens ? 'mind. ' : ''}${fmt(n.wert, n.stellen)} ${n.einheit}`));
     })),
     b.tag.ungenau ? h('p', { class: 'klein abstand' }, 'Eiweiß ungenau (eher 5–15 g mehr).') : null,
     h('p', { class: 'klein abstand' }, 'Den Bereich Ernährung bestimmen nur Kalorien und Eiweiß; die anderen Farben sind zur Information.'),
@@ -224,9 +224,9 @@ function hauptKarte(b, d) {
   const werte = Object.fromEntries(naehrwerte(b).map((n) => [n.feld, n]));
   const art = { fussball: ' (Fußballtag)', minimal: ' (Minimalversion)', urlaub: ' (Urlaub)' }[k.art] || '';
   return h('button', { type: 'button', class: 'karte haupt antippbar', 'aria-label': `${rest.zahl} ${rest.text}. Alle Nährwerte anzeigen`, onclick: () => naehrFenster(b, d) },
-    halbring({ wert: b.tag.kcal ?? null, ziel: k.ziel, status: rest.status || 'gruen', zahl: rest.zahl, zahlStatus: rest.status, unter: rest.text }),
+    halbring({ wert: b.tag.kcal ?? null, ziel: k.ziel, status: rest.status || 'gruen', zahl: rest.zahl, zahlStatus: rest.status, unter: werte.kcal.mindestens ? rest.text.replace('· ', '· mind. ') : rest.text }),
     h('div', { class: 'klein mitte abstand-s' }, `Grüner Bereich ${fmt(k.min)}–${fmt(k.max)} kcal${art}`),
-    h('div', { class: 'kennzahlen' }, ['eiweiss_g', 'fett_g', 'ballaststoffe_g'].map((f) => kennzahl({ name: werte[f].name, wert: werte[f].wert, ziel: naehrZiel(f, b.ziele).wert, einheit: 'g', farbe: laufendeFarbe(werte[f]) }))));
+    h('div', { class: 'kennzahlen' }, ['eiweiss_g', 'fett_g', 'ballaststoffe_g'].map((f) => kennzahl({ name: werte[f].name, wert: werte[f].wert, ziel: naehrZiel(f, b.ziele).wert, einheit: 'g', farbe: laufendeFarbe(werte[f]), mindestens: werte[f].mindestens }))));
 }
 
 function gewichtKarte(d) {

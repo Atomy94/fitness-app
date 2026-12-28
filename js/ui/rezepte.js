@@ -35,7 +35,7 @@ function liste() {
         location.hash = `#rezepte/${r.id}/bearbeiten`;
       } }, '+ Neues Rezept'),
     ),
-    h('p', { class: 'klein mitte' }, 'Rezepte dienen zum Nachschlagen. Gegessenes trägst du weiter in Yazio ein.'),
+    h('p', { class: 'klein mitte' }, 'Rezepte findest du auch beim Eintragen unter „Essen“ in der Suche.'),
   );
   return { titel: 'Rezepte', zurueck: 'mehr', knoten };
 }

@@ -10,6 +10,7 @@ import { wochenWertung, tagBewertung } from './bewertung.js';
 import { tagWertung, wochenProzent } from './wertung.js';
 import { SAMMLUNGEN } from './state.js';
 import { KATEGORIEN, NAEHRWERTE } from './rezepte.js';
+import { alleTage } from './essen.js';
 import { WERTE_100G, fehlendeWerte } from './lebensmittel.js';
 import { fmt } from './zahl.js';
 import { de, montag, plusTage, kw, WT_LANG } from './datum.js';
@@ -35,7 +36,7 @@ function referenzGewicht(state, heuteIso) {
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
 export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', lebensmittel: '/lebensmittel.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 14;
+export const LIESMICH_VERSION = 15;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -80,7 +81,7 @@ export function exportDaten(state, heuteIso, tageZahl) {
     wochenplan: Object.fromEntries(Object.entries(e.plan.wochenplan).map(([wt, p]) => [WT_LANG[wt - 1], p.text || p.typ])),
     einheiten_plan: e.plan.einheiten,
     wochenwertungen: wochenUebersicht(state, heuteIso, tageZahl ? 60 : 500),
-    tage: Object.values(state.tage).filter((t) => t.datum >= ab).sort(nachDatum).map((t) => {
+    tage: alleTage(state).filter((t) => t.datum >= ab).map((t) => {
       const b = tagBewertung(state, t.datum, heuteIso);
       const w = tagWertung(state, t.datum, heuteIso);
       return { ...t, ...(b.schritteErsetzt ? { schritte_ersetzt_durch_fussball: true } : {}), status: { ernaehrung: b.ernaehrung, training: b.training, schritte: b.schritte }, wertung_pct: w.prozent === null ? null : Math.round(w.prozent) };
@@ -261,7 +262,7 @@ ${ziele}
 
 ## Bewertung in der App (zum Verständnis)
 
-Drei Bereiche werden getrennt bewertet: Ernährung (Kalorien-Korridor und Eiweiß), Training (nur an Plantagen), Schritte. Es gibt bewusst keinen Gesamtwert. Hauptkennzahl ist der Bauchumfang, beim Gewicht zählt der 7-Tage-Schnitt. Essen wird nicht in der App geloggt, die Tageswerte stammen aus Yazio.
+Drei Bereiche werden getrennt bewertet: Ernährung (Kalorien-Korridor und Eiweiß), Training (nur an Plantagen), Schritte. Es gibt bewusst keinen Gesamtwert. Hauptkennzahl ist der Bauchumfang, beim Gewicht zählt der 7-Tage-Schnitt. Tageswerte der Ernährung kommen aus dem Import (Yazio) oder, ab 1.35, aus den Einträgen in der App: Hat ein Tag in stand.md "ernaehrung_quelle": "app", sind seine 8 Nährwerte aus App-Einträgen berechnet; "mindestens" nennt Felder, bei denen einem Eintrag der Wert fehlt (die Summe ist dann eine Untergrenze). Ein Import vom Typ tag wird für solche Tage weiter gespeichert, aber nicht mit den App-Werten vermischt.
 
 **Nährwerte (ab 1.24):** Die App zeigt alle 8 Werte (kcal, Fett, gesättigte Fette, Kohlenhydrate, Zucker, Ballaststoffe, Eiweiß, Salz) und liefert im Check-in den Wochenschnitt aller 8. Den Bereich Ernährung bestimmen weiterhin nur Kalorien und Eiweiß (Untergrenze). Eigene Farben ohne Einfluss: Fett grün zwischen fett_min und fett_max, Salz grün bis salz_max, gelb bis salz_gelb_max, Eiweiß über eiweiss_max gelb („über Obergrenze“). Eine Quark-Tagesgrenze gibt es nicht mehr.
 

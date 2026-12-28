@@ -3,6 +3,7 @@
 // einstellungen.modi (js/core/modus.js). Im Urlaub gilt der Wochenplan nicht: Jede erledigte
 // Krafteinheit macht den Tag grün, gezählt wird "Studio x von y (Bonus z)".
 
+import { alleTage } from './essen.js';
 import { modusAm, modusListe, zeitraumTage } from './modus.js';
 import { zielWert } from './ziele.js';
 import { plusTage, diffTage } from './datum.js';
@@ -52,7 +53,7 @@ export function urlaubStand(state, m, datum) {
   const bVor = bauch(state, plusTage(m.von, -1));
   const bJetzt = bauch(state, bis, m.von);
   const bauchDiff = bVor && bJetzt ? runde2(bJetzt.bauch_cm - bVor.bauch_cm) : null;
-  const tageListe = Object.values(state.tage).filter((t) => t.datum >= m.von && t.datum <= bis);
+  const tageListe = alleTage(state).filter((t) => t.datum >= m.von && t.datum <= bis);
   return {
     modus: m,
     tag: Math.min(diffTage(m.von, datum) + 1, zeitraumTage(m) || Infinity),

@@ -175,8 +175,10 @@ body::after {
 .kennzahl .kn { font-size: var(--t-klein); color: var(--text2); }
 .kennzahl.blau { --s: var(--blau); }
 
+.kennzahl .mind { display: block; }
+
 /* vier Spalten: kleinere Zahl, Ziel unter der Beschriftung */
-.kennzahlen.vier { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--a4) var(--a2); }
+.kennzahlen.vier { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--a4) var(--a2); align-items: end; }
 .kennzahl.kompakt .kz { font-size: var(--t-text-l); }
 .kennzahl.kompakt .kn { font-size: var(--t-mini); }
 .balken.ohneziel { visibility: hidden; }
@@ -185,6 +187,10 @@ body::after {
 .balken { height: 6px; border-radius: var(--r-pille); background: var(--bahn); overflow: hidden; margin: var(--a2) 0; }
 .balken > i { display: block; height: 100%; background: var(--s, var(--grau)); border-radius: inherit; }
 .balken.neutral > i { background: var(--blau); }
+
+/* Zeile beim Eintragen: Text öffnet die Menge, „+“ trägt sofort ein */
+.schnellzeile > button.wachs { border: 0; background: none; padding: 0; min-height: var(--tipp); text-align: left; color: var(--text); }
+.rundplus { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--tipp); height: var(--tipp); border: 1px solid var(--akzent); border-radius: 50%; background: none; color: var(--akzent-hell); font-size: var(--t-karte); font-weight: 600; padding: 0; }
 
 /* Pillen-Knopf */
 .knopf {

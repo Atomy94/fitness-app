@@ -3,6 +3,7 @@
 import { S, speichern, heuteIso } from '../store.js';
 import { kmText } from '../core/cardio.js';
 import { h, karte, zahlFeld, textFeld, wahl, punkt, marke, STATUS_TEXT } from './dom.js';
+import { eintraegeAm } from '../core/essen.js';
 import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
@@ -56,6 +57,7 @@ export function tagFormular(datum, { voll = false, onChange = () => {} } = {}) {
   const teile = [];
   if (voll) {
     teile.push(karte('Ernährung (aus Yazio)',
+      eintraegeAm(S.state, datum).length ? h('p', { class: 'klein abstand-u' }, 'Für diesen Tag zählen deine Einträge unter „Essen“. Die Werte hier werden getrennt gespeichert.') : null,
       naehrFelder(datum, () => onChange()),
       tag.ungenau ? h('button', { type: 'button', class: 'knopf schmal', onclick: () => { setzeFeld(datum, 'ungenau', null); onChange(true); } }, 'Markierung „Werte ungenau“ entfernen') : null,
     ));
@@ -102,16 +104,19 @@ export function bereicheDetail(datum) {
   const kopf = (buchstabe, name, status, stern) => h('h2', null, h('span', { class: 'zeile' }, punkt(status, buchstabe, stern), h('span', { class: 'wachs' }, name), marke(status)));
   const g = (v, einheit, stellen = 0) => (v === null || v === undefined ? '–' : `${fmt(v, stellen)} ${einheit}`);
 
+  const mind = (feld) => ((t.mindestens || []).includes(feld) ? 'mind. ' : '');
+
   const ernaehrung = h('section', { class: 'karte' }, kopf('E', 'Ernährung', b.ernaehrung),
     h('ul', { class: 'liste' },
-      wertZeile('Kalorien', g(t.kcal, 'kcal'), b.kcal, `grün ${fmt(k.min)}–${fmt(k.max)} · Ziel ${fmt(k.ziel)}${k.art === 'fussball' ? ' (Fußballtag)' : k.art === 'minimal' ? ' (Minimalversion)' : k.art === 'urlaub' ? ' (Urlaub)' : ''}`),
+      wertZeile('Kalorien', mind('kcal') + g(t.kcal, 'kcal'), b.kcal, `grün ${fmt(k.min)}–${fmt(k.max)} · Ziel ${fmt(k.ziel)}${k.art === 'fussball' ? ' (Fußballtag)' : k.art === 'minimal' ? ' (Minimalversion)' : k.art === 'urlaub' ? ' (Urlaub)' : ''}`),
       // Alle 8 Nährwerte in fester Reihenfolge; nur Kalorien und Eiweiß bestimmen den Bereich
-      naehrwerte(b).filter((n) => n.feld !== 'kcal').map((n) => wertZeile(n.name, g(n.wert, n.einheit, n.stellen), n.status || undefined,
+      naehrwerte(b).filter((n) => n.feld !== 'kcal').map((n) => wertZeile(n.name, mind(n.feld) + g(n.wert, n.einheit, n.stellen), n.status || undefined,
         n.feld === 'eiweiss_g'
           ? `grün ab ${fmt(b.ziele.eiweiss.min)} g · Ziel ${fmt(b.ziele.eiweiss.ziel)} g · Obergrenze ${fmt(b.ziele.eiweissMax)} g${n.hinweis ? ' · ' + n.hinweis : ''}${t.ungenau ? ' · Werte ungenau (eher 5–15 g mehr)' : ''}`
           : n.status ? `${n.ziel} · ohne Einfluss auf den Bereich` : 'kein Ziel')),
       wertZeile('Kreatin', t.kreatin === true ? 'ja' : t.kreatin === false ? 'nein' : '–', b.kreatin, 'ohne Einfluss auf den Bereich'),
     ),
+    h('a', { class: 'knopf schmal breit abstand', href: `#essen/${datum}` }, 'Mahlzeiten ansehen'),
   );
 
   const planText = b.plan ? b.plan.text || b.plan.einheit || '' : 'Kein Trainingsziel';

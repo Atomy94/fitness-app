@@ -2,17 +2,18 @@
 // Adressen: #lebensmittel · #lebensmittel/neu · #lebensmittel/ID · #lebensmittel/ID/bearbeiten
 // mengenRechner() und lebensmittelFormular() sind so gebaut, dass Erfassen und Scannen sie wiederverwenden.
 
-import { S, speichern, meldung } from '../store.js';
+import { S, speichern, meldung, neu } from '../store.js';
 import { h, karte, marke, zahlFeld, textFeld } from './dom.js';
 import { bestaetige, melde } from './bausteine.js';
 import { WERTE_100G, neuesLebensmittel, pruefeVollstaendig, fehlendeWerte, findeLebensmittel, barcodeLesen, parseMenge, alsAuswahl, berechne, suche } from '../core/lebensmittel.js';
-import { fmt } from '../core/zahl.js';
+import { bruchText } from '../core/essen.js';
+import { fmt, fmtEingabe } from '../core/zahl.js';
 
 const HOECHSTENS = 60; // so viele Treffer werden gezeichnet; mehr findet man über die Suche
 const sicht = { text: '' };
 const sichere = () => speichern('lebensmittel');
 
-const kurz = (x, bezug) => [
+export const kurz = (x, bezug) => [
   typeof x.kcal === 'number' ? `${fmt(x.kcal)} kcal` : null,
   typeof x.eiweiss_g === 'number' ? `${fmt(x.eiweiss_g, 1)} g Eiweiß` : null,
   bezug,
@@ -26,6 +27,13 @@ function zeile({ art, x }) {
       h('div', { class: 'klein' }, kurz(x, rezept && x.bezug !== '100g' ? 'pro Portion' : 'pro 100 g'))),
     rezept ? h('span', { class: 'marke neutral' }, 'Rezept') : x.unvollstaendig ? marke('gelb', 'unvollständig') : null,
     h('span', { class: 'pfeil' }, '›'));
+}
+
+/** Suchfeld, das bei jedem Buchstaben meldet. */
+export function suchFeld(wert, onText) {
+  const feld = h('input', { type: 'text', placeholder: 'Suchen (Name, Marke, Barcode)', 'aria-label': 'Suchen', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', value: wert,
+    oninput: () => onText(feld.value), onkeydown: (e) => { if (e.key === 'Enter') feld.blur(); } });
+  return h('div', { class: 'abstand-u' }, feld);
 }
 
 function liste() {
@@ -42,11 +50,9 @@ function liste() {
         : h('p', { class: 'leer' }, sicht.text.trim() ? `Nichts gefunden zu „${sicht.text.trim()}“` : 'Noch keine Lebensmittel. Lege das erste an oder lass dir von Claude eine Startliste geben.'),
       l.length > HOECHSTENS ? h('p', { class: 'klein mitte' }, `${fmt(l.length - HOECHSTENS)} weitere – tippe mehr Buchstaben ein.`) : '');
   };
-  const feld = h('input', { type: 'text', placeholder: 'Suchen (Name, Marke, Barcode)', 'aria-label': 'Suchen', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', value: sicht.text,
-    oninput: () => { sicht.text = feld.value; zeige(); }, onkeydown: (e) => { if (e.key === 'Enter') feld.blur(); } });
   zeige();
   return { titel: 'Lebensmittel', zurueck: 'essen', knoten: h('div', null,
-    h('div', { class: 'abstand-u' }, feld),
+    suchFeld(sicht.text, (t) => { sicht.text = t; zeige(); }),
     h('a', { class: 'knopf haupt breit abstand-u', href: '#lebensmittel/neu' }, '+ Neues Lebensmittel'),
     karte(null, treffer),
   ) };
@@ -63,9 +69,19 @@ export function werteTabelle(werte, titel) {
 
 const BRUECHE = ['1/8', '1/6', '1/5', '1/4', '1/3', '1/2', '1'];
 
-/** Menge (Zahl, Komma oder Bruch) und Einheit wählen; darunter die Werte dafür. */
-export function mengenRechner(auswahl) {
-  let einheit = auswahl.einheiten[0].name;
+/** Eine Zeile statt der ganzen Tabelle: beim Eintragen zählt Tempo. */
+const knappeWerte = (r) => h('div', null,
+  h('b', { class: 'kartenzahl' }, typeof r.werte.kcal === 'number' ? `${fmt(r.werte.kcal)} kcal` : 'kcal unbekannt'),
+  h('div', { class: 'klein' }, WERTE_100G.filter(([f]) => f !== 'kcal' && typeof r.werte[f] === 'number').map(([f, name, , st]) => `${name.replace('davon g', 'G').replace('davon ', '')} ${fmt(r.werte[f], st)} g`).join(' · ')),
+  r.fehlt.length ? h('div', { class: 'klein abstand-s' }, marke('gelb', 'unvollständig')) : null);
+
+/**
+ * Menge (Zahl, Komma oder Bruch) und Einheit wählen; darunter die Werte dafür.
+ * menge/einheit: Vorbelegung · knapp: Werte in einer Zeile · onChange({ menge, einheit } | null) auch beim Aufbau
+ */
+export function mengenRechner(auswahl, { menge: vorMenge = null, einheit: vorEinheit = null, knapp = false, onChange = () => {} } = {}) {
+  const vorbelegt = vorMenge && auswahl.einheiten.some((e) => e.name === vorEinheit);
+  let einheit = vorbelegt ? vorEinheit : auswahl.einheiten[0].name;
   const ergebnis = h('div');
   const brueche = h('div', { class: 'chips' });
   const feld = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', 'aria-label': 'Menge', placeholder: 'Menge',
@@ -76,16 +92,18 @@ export function mengenRechner(auswahl) {
     const menge = parseMenge(feld.value);
     const r = berechne(auswahl, menge, einheit);
     feld.classList.toggle('falsch', !!feld.value.trim() && !r);
-    ergebnis.replaceChildren(r ? werteTabelle(r.werte, r.gramm === null ? `für ${feld.value.trim()} ${einheit}` : `für ${fmt(r.gramm, 1)} g`)
+    onChange(r ? { menge, einheit } : null);
+    ergebnis.replaceChildren(r && knapp ? knappeWerte(r) : r ? werteTabelle(r.werte, r.gramm === null ? `für ${feld.value.trim()} ${einheit}` : `für ${fmt(r.gramm, 1)} g`)
       : h('p', { class: 'klein' }, feld.value.trim() ? 'Bitte eine Menge wie 120, 1,5 oder 1/6 eingeben.' : 'Menge eingeben.'));
   }
-  function startwert() {
-    feld.value = einheit === 'g' ? '100' : '1';
+  function startwert(wert = einheit === 'g' ? '100' : '1') {
+    feld.value = wert;
     // Die Zahlentastatur des iPhones hat keinen Schrägstrich: übliche Anteile zum Antippen
     brueche.replaceChildren(...(einheit === 'g' ? [] : BRUECHE.map((b) => h('button', { type: 'button', class: 'chip', onclick: () => { feld.value = b; rechne(); } }, b))));
     rechne();
   }
-  startwert();
+  wahl.value = einheit;
+  startwert(vorbelegt ? bruchText(vorMenge) || fmtEingabe(vorMenge) : undefined);
   return h('div', null, h('div', { class: 'zeile' }, h('div', { class: 'mengenfeld' }, feld), h('div', { class: 'wachs' }, wahl)), brueche, h('div', { class: 'abstand' }, ergebnis));
 }
 
@@ -99,7 +117,9 @@ function ansicht(l) {
     fehlt.length ? h('div', { class: 'hinweis info' }, 'Unvollständig', h('small', null, `Es fehlt: ${fehlt.map((f) => WERTE_100G.find(([x]) => x === f)[1].replace('davon gesättigt', 'gesättigte Fette').replace('davon ', '')).join(', ')}.`)) : null,
     h('section', { class: 'karte' }, werteTabelle(l, 'pro 100 g')),
     karte('Menge berechnen', mengenRechner(alsAuswahl(l))),
-    h('a', { class: 'knopf breit', href: `#lebensmittel/${l.id}/bearbeiten` }, 'Bearbeiten'),
+    h('div', { class: 'knopfreihe' },
+      h('button', { type: 'button', class: 'knopf', onclick: () => { l.favorit = !l.favorit; sichere(); neu(); } }, l.favorit ? '★ Favorit' : '☆ Favorit'),
+      h('a', { class: 'knopf', href: `#lebensmittel/${l.id}/bearbeiten` }, 'Bearbeiten')),
   ) };
 }
 

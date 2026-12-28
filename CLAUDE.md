@@ -11,9 +11,9 @@ Entscheidungen selbst und begründe sie kurz. Frag nur, wenn eine Entscheidung d
 - Daten liegen auf dem Gerät in IndexedDB. Hosting der Dateien: GitHub Pages.
 - **Ausnahme auf ausdrücklichen Wunsch des Nutzers (seit 1.2):** optionale Verbindung zur eigenen Dropbox als Schnittstelle zu Claude. Dann liegen Stand, Rezepte und Sicherung zusätzlich im App-Ordner seiner Dropbox. Ohne Verbindung bleibt alles lokal.
 - **Zweite Ausnahme (Auftrag vom 28.12.2026):** Für die Barcode-Suche darf die App Open Food Facts abfragen: nur `openfoodfacts.org`, nur beim Scannen oder Suchen, ohne persönliche Daten. Alles andere bleibt lokal. Erzwungen durch die Content-Security-Policy in `index.html` (die Adresse kommt dort erst mit dem Scannen, Punkt 3, dazu).
-- **Eigenes Essens-Tracking (ersetzt Yazio) wird in 5 Punkten gebaut:** 1 Lebensmittelliste (1.34, fertig) · 2 Erfassen · 3 Barcode · 4 Parallelbetrieb · 5 Claude-Schnittstelle. Oberste Regel: ein Eintrag muss so schnell gehen wie in Yazio (häufige Mahlzeiten 2–3 Tipps); „schnell“ schlägt „vollständig“.
-- Bis Punkt 2: Essen wird NICHT in der App geloggt. Tageswerte kommen aus Yazio über den Claude-Import.
-- Rezepte (seit 1.1) dienen nur zum Nachschlagen von Mengen und Nährwerten; sie fließen nicht in die Tageswerte ein.
+- **Eigenes Essens-Tracking (ersetzt Yazio) wird in 5 Punkten gebaut:** 1 Lebensmittelliste (1.34, fertig) · 2 Erfassen (1.35, fertig) · 3 Barcode · 4 Parallelbetrieb · 5 Claude-Schnittstelle. Oberste Regel: ein Eintrag muss so schnell gehen wie in Yazio (häufige Mahlzeiten 2–3 Tipps); „schnell“ schlägt „vollständig“.
+- Tageswerte der Ernährung kommen aus den eigenen Einträgen (seit 1.35) oder, an Tagen ohne Einträge, aus Yazio über den Claude-Import. Beides wird nie vermischt.
+- Rezepte (seit 1.1) dienen zum Nachschlagen und lassen sich wie Lebensmittel eintragen.
 - Fortschrittsfotos (seit 1.18) liegen auf dem Gerät und, wenn verbunden, im Dropbox-Ordner `fotos/`, nie im Repository.
 - Noch nicht enthalten: Rezeptrechner mit Topfgewicht, Übungsbilder. Schlafphasen und HRV aus dem Xiaomi Band: App bereit, Kurzbefehl wird ergänzt, sobald das Band da ist.
 
@@ -61,6 +61,7 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
   state.js              Aufbau der Daten, Startzustand, Standardplan
   ziele.js              Zielschlüssel, zielWert(datum), minimalAktiv/urlaubAktiv, Wochenplan je Datum (im Urlaub null)
   lebensmittel.js       Lebensmittel: 8 Werte pro 100 g, parseMenge (Komma, Brüche), alsAuswahl/berechne (auch Rezepte), tippfehlertolerante Suche
+  essen.js              Einträge je Tag und Mahlzeit, tagWerte() (gültige Tageswerte), Vorlagen, zuletzt verwendet, Favoriten, Wiederholen
   modus.js              Modus je Zeitraum (normal/minimal/urlaub): modusAm, modusEintragen (schneidet Überschneidungen aus), modusBeenden
   urlaub.js             Urlaubsmodus: Studio-Zähler, Referenzgewicht, Halten, Vorschlag A/B, Rückkehr, Check-in-Einordnung, Vorlage Gym A/B/Band-Zirkel
   bewertung.js          alle Farbregeln, Wochenwertung, 7-Tage-Schnitt, Zielpfad
@@ -90,11 +91,11 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
 js/ui/                  Bildschirme, je ein Modul
   dom.js                Grundlagen: h(), karte(), Felder, Punkte, Diagramm (eigenes SVG)
   bausteine.js          Bausteine des Design-Systems: halbring, kennzahl, statusPille, listenZeile, plusKnopf, sheet, bestaetige, melde, umschalter, funke (kleine Verlaufslinie), setzeSchein
-  heute.js  essen.js (#essen, essenEintragen())  kalender.js  tag.js  training.js  schlaf.js  fortschritt.js  mehr.js  lebensmittel.js (#lebensmittel; mengenRechner(), lebensmittelFormular())  rezepte.js (#rezepte, erreichbar über „Mehr“)  fotos.js (#fotos, über „Fortschritt“ und „Mehr“)
+  heute.js  essen.js (#essen, #essen/DATUM, essenEintragen())  kalender.js  tag.js  training.js  schlaf.js  fortschritt.js  mehr.js  lebensmittel.js (#lebensmittel; mengenRechner(), lebensmittelFormular())  rezepte.js (#rezepte, erreichbar über „Mehr“)  fotos.js (#fotos, über „Fortschritt“ und „Mehr“)
   symbole.js (eigene SVG-Symbole; uebungsArt(name) ordnet Übungen/Sportarten Symbol und Farbgruppe zu; kachel())
   wertung.js (Anzeige der Wertung: große Zahl + drei Bereichsbalken)
   cloud.js (#cloud, Claude-Verbindung)  vorschau.js (Import-Vorschau, von Einfüge-Import und Dropbox-Eingang benutzt)
-tests/                  node:test – lebensmittel (Mengen, Portionen, Topf-Anteile, Suche, Import, Sicherheitsregel), funktionen (alle Funktionen von vor dem Umbau vorhanden, Startbilder), halten (Halte-Timer, keine Systemmeldungen), heute (kcal übrig, Gewichtskarte, laufende Bereiche), navigation (Reiter, Zurück, alle Bereiche verlinkt, Farben auf „Essen“), design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
+tests/                  node:test – essen (Tageswerte aus Einträgen, „mind.“, getrennt von Yazio, Vorlagen, Wiederholen, zuletzt verwendet), lebensmittel (Mengen, Portionen, Topf-Anteile, Suche, Import, Sicherheitsregel), funktionen (alle Funktionen von vor dem Umbau vorhanden, Startbilder), halten (Halte-Timer, keine Systemmeldungen), heute (kcal übrig, Gewichtskarte, laufende Bereiche), navigation (Reiter, Zurück, alle Bereiche verlinkt, Farben auf „Essen“), design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
 tools/                  server.mjs (Vorschau), make-icons.mjs
 ```
 
@@ -114,7 +115,9 @@ IndexedDB-Datenbank `fitness-app` (echte Daten) bzw. `fitness-app-demo` (Testdat
 | `einstellungen` | `start, profil, phasen, modi[{ art: 'minimal'|'urlaub', von, bis|null, name, referenz_kg }] (bis 1.21: minimal.zeitraeume, wird von ergaenze() übernommen), minimalKraft, urlaubEinheiten, urlaubVorlage, plan{maxMinuten, wochenplan{1..7: { typ, einheit, minuten, text, wahl:[{ text, einheit }] }}, wochenplanAlt[{bis, wochenplan}], einheitHinweise{Name: Text}, baender[stärkste Hilfe … 'ohne'], einheiten{Name:[{ name, saetze, wdh, kg, kg_text, sek, pause_sek, notiz, band, schwer:{ name, wdh, kg, sek, saetze, pause_sek, notiz } }]}, progression}, zielpfad{von,bis}, pauseSek, snacks:[{ id, name, kcal, eiweiss_g, fett_g, hinweis }], vorschlagAbStunde, fotoIntervallTage, autoImportOhneVorschau, supplements, letzteSicherung, eingerichtet, archiv` |
 | `checkins` | Objekt je Montag: `{ verdauung, besonderheiten }` |
 | `rezepte` | Liste: `{ id, name, kategorie (Frühstück/Mittagessen/Abendessen/Snacks), bezug:'portion'|'100g', portion, zutaten:[{ name, menge }], kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz, portion_g, topf_g }` (Gewichte seit 1.34, optional). Fehlt die Sammlung (Stand aus 1.0), baut `ergaenze()` sie aus `einstellungen.archiv`. |
-| `lebensmittel` | Liste (seit 1.34): `{ id, name, marke, barcode, quelle ('eigen'/'Open Food Facts'/'Claude'), kcal, fett_g, ges_fett_g, kh_g, zucker_g, ballaststoffe_g, eiweiss_g, salz_g (pro 100 g), portionen:[{ name, gramm }], unvollstaendig }` |
+| `lebensmittel` | Liste (seit 1.34): `{ id, name, marke, barcode, quelle ('eigen'/'Open Food Facts'/'Claude'), kcal, fett_g, ges_fett_g, kh_g, zucker_g, ballaststoffe_g, eiweiss_g, salz_g (pro 100 g), portionen:[{ name, gramm }], unvollstaendig, favorit }` (`favorit` auch bei Rezepten, seit 1.35) |
+| `essen` | Objekt je Datum (seit 1.35): Liste `{ id, mahlzeit, art ('lebensmittel'/'rezept'), ref, name, marke, menge, einheit, gramm (oder null), werte (nur bekannte der 8), erstellt (Ortszeit Berlin) }` |
+| `vorlagen` | Liste (seit 1.35): `{ id, name, mahlzeit, eintraege (wie oben ohne id/mahlzeit/erstellt), zuletzt }` |
 | `fotos` | Metadaten der Fortschrittsfotos `[{ id, datum, ansicht (vorne/seite/hinten), hochgeladen, erstellt, uhrzeit }]` (`uhrzeit` seit 1.27); Bilder einzeln unter `foto:<id>` als `{ typ, daten, mini }` (Bytes), dazu `fotos-geloescht` (Dateinamen, die beim Abgleich in der Dropbox gelöscht werden). **Nicht** im Datenstand, nicht in Sicherung, Export oder stand.md. |
 | `entwurf` | laufendes Training (nicht Teil der Sicherung): Übungen mit Sätzen, `startMs`, `angehaltenSeit`, `angehaltenMs` (angehaltene Zeit zählt nicht zur Dauer), `pauseBis` (Satzpause) |
 
@@ -220,6 +223,14 @@ Zusätzlich zu den Farbstatus der drei Bereiche. Pro Tag 0–100 %, nie mehr.
 - **Formular** arbeitet auf einer Kopie, erst „Speichern“ ändert die Liste. Name + Marke und Barcode sind eindeutig.
 - **Content-Security-Policy (`index.html`):** keine eingebetteten Skripte/Stile, Verbindungen nur zu eigenen Dateien und Dropbox. `h()` setzt `style` deshalb über `cssText`. Neue Adresse: in `index.html` und im Test eintragen.
 
+## Essen erfassen (seit 1.35, `js/core/essen.js`, `js/ui/essen.js`)
+
+- **`tagWerte(state, datum)` ist die einzige Quelle für Nährwerte eines Tages.** Nie `state.tage[d].kcal` usw. direkt lesen (außer in den Feldern für die Yazio-Summen). Hat der Tag mindestens einen Eintrag, kommen alle 8 Werte aus der App (`ernaehrung_quelle: 'app'`), sonst aus `state.tage`. Der Import schreibt weiter nur nach `state.tage` und zeigt dann einen Hinweis in der Vorschau. Punkt 4 ergänzt hier nur die Einstellung „Ernährungsquelle“.
+- **Festgehaltene Werte:** Der Eintrag speichert seine Nährwerte. Spätere Änderungen am Lebensmittel ändern alte Tage nicht; Wiederholen, Kopieren und Vorlagen rechnen mit den heutigen Werten (gelöschte Lebensmittel: mit den festgehaltenen).
+- **„mind.“:** Kennt ein Eintrag einen Wert nicht, steht das Feld in `mindestens`. Kennt ihn kein Eintrag, fehlt der Wert („–“).
+- **Tempo:** „+ Essen“ wählt die Mahlzeit nach Uhrzeit (`mahlzeitJetzt()`), oben Gestern wiederholen, Vorlagen, zuletzt Verwendetes, Favoriten. Vorlage = 2 Tipps, „+“ trägt mit der letzten Menge ein. Neue Schritte dürfen diese Wege nicht verlängern.
+- **Eintrag antippen:** Menge und Mahlzeit ändern, auf anderen Tag kopieren, löschen.
+
 ## Abend-Vorschläge „Für heute noch“ (seit 1.8)
 
 - Ab `einstellungen.vorschlagAbStunde` (Startwert 20 Uhr, Berliner Zeit) zeigt „Heute“ die Karte. Umsetzung: `abendVorschlag()` in `js/core/vorschlag.js`, ohne KI.
@@ -273,15 +284,15 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - **Lichtschein:** `setzeSchein(status)`; „Heute“ nutzt `tagesLage()`. Wunsch des Nutzers: Solange der Tag läuft, ist Unfertiges nicht rot; „Knapp“/„Drüber“ nur über dem grünen Kalorienbereich. Bewertung, Kalender und Streak bleiben unverändert.
 - **Übergänge (seit 1.33):** Bildschirmwechsel (`#inhalt.wechsel`) und Fenster auf/zu, 150–250 ms, nur ohne „Bewegung reduzieren“. `sheet().zu()` schließt erst nach 160 ms; das `close`-Ereignis kommt also später als Code direkt nach `zu()` (deshalb in `beimSchliessen` nichts zurücksetzen, was dieser Code gerade gestartet hat). Keine Vibration.
 - **Statusleiste, Symbol, Startbild (seit 1.33):** `black-translucent`; `body::after` ist der Glasstreifen hinter der Uhrzeit. `npm run icons` erzeugt Symbole und Startbilder (`icons/start/`, je iPhone-Größe ein Link in `index.html`, nicht im Offline-Cache). Das neue Symbol erscheint erst nach erneutem Hinzufügen zum Homescreen; das Löschen der alten App löscht aber die Daten auf dem Gerät → vorher sichern.
-- **Entscheidungen für die nächsten Stufen:** Hauptkarte zeigt „kcal übrig“ bis zum **Tagesziel** (`kcal.ziel`, nicht Obergrenze); „+ Essen“ öffnet bis Stufe 5 das Nachtragen der 8 Tageswerte und wird so gebaut, dass das Tracking direkt andockt.
+- **Entscheidungen für die nächsten Stufen:** Hauptkarte zeigt „kcal übrig“ bis zum **Tagesziel** (`kcal.ziel`, nicht Obergrenze).
 
 ## Navigation (seit 1.30)
 
 - **Schwebende Leiste** mit 5 Reitern: Heute · Essen · Training · Fortschritt · Mehr (nur Symbole, `aria-label`). Maße: `--leiste-h`, `--leiste-unten`; der untere Innenabstand von `#inhalt` hält den letzten Eintrag frei.
 - **Fortschritt** hat oben den Umschalter Übersicht · Kalender · Schlaf (`FORTSCHRITT_TEILE`); die Adressen `#kalender` und `#schlaf` bleiben. Der Wochen-Check-in ist hier und unter „Mehr“ verlinkt.
 - **Zurück** führt bei Bildschirmen mit mehreren Eingängen (Tag, Fotos, Rezepte, Check-in) zur zuletzt besuchten Einstiegsseite (`navigation()`).
-- **„+ Essen“** (`#plus-essen`, nur auf „Heute“) und die Knöpfe auf „Essen“ rufen ausschließlich `essenEintragen()` in `js/ui/essen.js` auf. Bis Stufe 5 öffnet das die 8 Tageswerte; das Tracking ersetzt nur den Inhalt dieser Funktion und den Platzhalter „Mahlzeiten“.
-- **„Essen“** zeigt „Heute gesamt“ mit allen Werten; Farben über `laufendeFarbe()` (Unfertiges nicht rot).
+- **„+ Essen“** (`#plus-essen`, nur auf „Heute“) und die Knöpfe auf „Essen“ rufen ausschließlich `essenEintragen()` in `js/ui/essen.js` auf. Die Summen aus Yazio lassen sich weiter über „Tageswerte eintragen“ (unten auf „Essen“) nachtragen.
+- **„Essen“** zeigt „Heute gesamt“ mit „übrig bis Ziel“ und allen Werten, darunter die vier Mahlzeiten; Farben über `laufendeFarbe()` (Unfertiges nicht rot).
 
 ## Bildschirm „Heute“ (seit 1.31)
 

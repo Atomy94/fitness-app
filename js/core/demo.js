@@ -1,6 +1,7 @@
 // Testdaten für 3 Wochen (erfunden, keine echten Werte). Laufen in einer eigenen Datenbank.
 
-import { neuesLebensmittel } from './lebensmittel.js';
+import { neuesLebensmittel, alsAuswahl } from './lebensmittel.js';
+import { neuerEintrag, speichereVorlage } from './essen.js';
 import { montag, plusTage, wochentag } from './datum.js';
 import { standardZiele } from './ziele.js';
 import { standardEinstellungen, standardEinheiten } from './state.js';
@@ -127,5 +128,10 @@ export function demoState(heuteIso) {
     l(5, 'Knusperriegel', 'Beispielmarke', [410, 14, undefined, 55, 28, undefined, 10, 0.3], [{ name: '1 Riegel', gramm: 40 }]),
     l(6, 'Reis roh', '', [350, 0.7, 0.2, 78, 0.2, 1.4, 7, 0.01]),
   ];
-  return { tage, trainings, messungen, blutwerte, ziele, einstellungen: e, checkins: {}, rezepte, lebensmittel };
+  lebensmittel[0].favorit = true;
+  const state = { tage, trainings, messungen, blutwerte, ziele, einstellungen: e, checkins: {}, rezepte, lebensmittel, essen: {}, vorlagen: [] };
+  const eintrag = (nr, menge, einheit) => neuerEintrag(alsAuswahl(lebensmittel[nr]), menge, einheit, 'Frühstück', '');
+  speichereVorlage(state, 'Haferflocken mit Banane', 'Frühstück', [eintrag(1, 60, 'g'), eintrag(0, 1, 'Stück'), eintrag(2, 1, 'Becher')]);
+  state.vorlagen[0].id = 'demo-v1';
+  return state;
 }

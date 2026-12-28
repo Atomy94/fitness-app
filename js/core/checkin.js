@@ -6,12 +6,13 @@ import { wochenWertung, schnitt, fussballGespielt, GRUEN } from './bewertung.js'
 import { planTag } from './ziele.js';
 import { wochenProzent, streak } from './wertung.js';
 import { wocheImUrlaub, urlaubStand, studioText } from './urlaub.js';
+import { tagWerte } from './essen.js';
 import { modusTitel } from './modus.js';
 
 export function wochenWerte(state, mo, heuteIso) {
   const tage = wochenTage(mo);
   const so = tage[6];
-  const feld = (f, liste = tage) => schnitt(liste.map((d) => (state.tage[d] ? state.tage[d][f] : null)));
+  const feld = (f, liste = tage) => schnitt(liste.map((d) => tagWerte(state, d)[f]));
   const vorwoche = wochenTage(plusTage(mo, -7));
   const gewicht = feld('gewicht_kg');
   const gewichtVor = feld('gewicht_kg', vorwoche);
@@ -58,7 +59,7 @@ export function wochenWerte(state, mo, heuteIso) {
     prozent: wochenProzent(state, mo, heuteIso),
     streak: streak(state, heuteIso),
     minimal: wertung.tage.some((t) => t.minimal),
-    ungenau: tage.some((d) => state.tage[d] && state.tage[d].ungenau),
+    ungenau: tage.some((d) => tagWerte(state, d).ungenau),
   };
 }
 

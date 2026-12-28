@@ -27,10 +27,10 @@ export function halbring({ wert, ziel, status = 'gruen', zahl, zahlStatus = null
  * Kennzahl: Zahl + Ziel + Balken + Beschriftung. farbe: Status ('gruen' …) oder 'blau'.
  * kompakt: für vier Spalten; das Ziel steht als zielText unter der Beschriftung. anteilWert: Balken nach einem anderen Wert füllen.
  */
-export function kennzahl({ name, wert, ziel = null, zielText = '', einheit = '', stellen = 0, farbe = 'gruen', kompakt = false, anteilWert = wert }) {
+export function kennzahl({ name, wert, ziel = null, zielText = '', einheit = '', stellen = 0, farbe = 'gruen', kompakt = false, anteilWert = wert, mindestens = false }) {
   const zahl = wert === null || wert === undefined ? '–' : fmt(wert, stellen);
   return h('div', { class: `kennzahl${kompakt ? ' kompakt' : ''} ${farbe === 'blau' ? 'blau' : `s-${farbe}`}` },
-    h('div', { class: 'kz' }, zahl, h('small', null, kompakt ? (einheit && zahl !== '–' ? ` ${einheit}` : '') : ` / ${fmt(ziel, stellen)}${einheit ? ` ${einheit}` : ''}`)),
+    h('div', { class: 'kz' }, mindestens ? h('small', { class: 'mind' }, 'mind. ') : null, zahl, h('small', null, kompakt ? (einheit && zahl !== '–' ? ` ${einheit}` : '') : ` / ${fmt(ziel, stellen)}${einheit ? ` ${einheit}` : ''}`)),
     h('div', { class: `balken${ziel ? '' : ' ohneziel'}` }, h('i', { style: `width:${Math.round(anteil(anteilWert, ziel) * 100)}%` })),
     h('div', { class: 'kn' }, name),
     kompakt ? h('div', { class: 'kn' }, zielText) : null);
