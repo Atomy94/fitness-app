@@ -1,0 +1,38 @@
+// Abschluss des Umbaus: Jede Funktion aus der Liste vor Punkt 1 ist noch da (Text des Knopfs oder Felds im passenden Bildschirm).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+
+const FUNKTIONEN = {
+  heute: ['Laufband heute Abend: Pflicht', 'Handy um 22:00 weg', 'Bauchumfang messen und Fotos machen', 'Fortschrittsfotos fällig', 'Minimalversion aktiv', 'Willkommen zurück', 'Ziel: halten', 'Für heute noch', 'Tageswertung', 'Letzte Sicherung', 'Wie trainierst du heute?', 'schlafKarte', 'tagFormular', 'Claude hat'],
+  tag: ['naehrFelder', 'Kreatin', 'Stress', 'Notiz', 'Schlaf (Korrektur)', 'Fußball ersetzt Schritte'],
+  training: ['Training starten', 'Check vor dem Training', 'Anhalten', 'Beenden', 'Pause neu', '+15 s', 'Pause aus', '+ Satz', '− Satz', 'Eigene Übung hinzufügen', 'Verkürzt trainiert', 'Strecke nur geschätzt', 'Mehr Angaben', 'Steigerung je Übung', 'Satz- und Pausenzeiten', 'Neuer Rekord', 'Puls beim Fußball', 'Halte-Timer'],
+  fortschritt: ['Bauchumfang (Hauptkennzahl)', 'Körperanalyse', 'Krafttests', 'Messung eintragen', 'Alle Messungen', 'Fortschrittsfotos', '#mehr/checkin'],
+  kalender: ['Diese Woche', 'Verlauf der Wochenwertungen'],
+  schlaf: ['Diese Woche', 'Ruhepuls', 'HRV', 'Stress', 'Wie lange hast du ca. geschlafen?'],
+  fotos: ['Überblenden', 'Datum ändern', 'Foto löschen'],
+  mehr: ['Blutwert eintragen', 'Supplement hinzufügen', 'Zeitraum eintragen', 'Heute beenden', 'Sicherung erstellen', 'Wiederherstellen', 'health-data.json importieren', 'Export: 4 Wochen', 'Export: alles', 'Testdaten anzeigen', 'Alle Daten löschen', 'Snack', 'Bänder'],
+  rezepte: ['Rezept bearbeiten', 'Rezept löschen'],
+  cloud: ['Verbinden', 'Verbindung trennen', 'Eingang von Claude', 'Satz kopieren', 'autoImportOhneVorschau'],
+  essen: ['Heute gesamt', 'Tageswerte eintragen', 'Eigenes Tracking folgt'],
+};
+
+test('Alle Funktionen aus der Zeit vor dem Umbau sind noch vorhanden', () => {
+  const fehlt = Object.entries(FUNKTIONEN).flatMap(([datei, texte]) => {
+    const quelle = readFileSync(`js/ui/${datei}.js`, 'utf8');
+    return texte.filter((t) => !quelle.includes(t)).map((t) => `${datei}: ${t}`);
+  });
+  assert.deepEqual(fehlt, []);
+});
+
+test('Startbilder: jede verlinkte Datei gibt es in der angegebenen Größe', () => {
+  const html = readFileSync('index.html', 'utf8');
+  const links = [...html.matchAll(/startup-image" href="\.\/(icons\/start\/(\d+)x(\d+)\.png)" media="\(device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\)/g)];
+  assert.equal(links.length, 11);
+  for (const [, datei, b, h, pb, ph, d] of links) {
+    assert.ok(existsSync(datei), datei);
+    const bild = readFileSync(datei);
+    assert.deepEqual([bild.readUInt32BE(16), bild.readUInt32BE(20)], [Number(b), Number(h)]);
+    assert.deepEqual([pb * d, ph * d], [Number(b), Number(h)]);
+  }
+});

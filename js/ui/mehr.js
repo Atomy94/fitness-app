@@ -75,7 +75,7 @@ function modusKarte(e, d, sichere) {
       datumFeld({ label: 'Von (inklusive)', wert: modusForm.von || null, onChange: (v) => { modusForm.von = v || ''; } }),
       (() => { const i = h('input', { type: 'date', value: modusForm.bis, onchange: () => { modusForm.bis = i.value || ''; } }); return h('label', { class: 'feld' }, h('span', null, modusForm.art === 'urlaub' ? 'Bis (inklusive)' : 'Bis (leer = bis auf Weiteres)'), i); })(),
     ),
-    modusForm.art === 'urlaub' ? textFeld({ platzhalter: 'Name, optional (z. B. Serbien)', wert: modusForm.name, onChange: (v) => { modusForm.name = v || ''; } }) : null,
+    modusForm.art === 'urlaub' ? textFeld({ platzhalter: 'Name, optional (z. B. Italien)', wert: modusForm.name, onChange: (v) => { modusForm.name = v || ''; } }) : null,
     h('button', { type: 'button', class: 'knopf haupt breit abstand', onclick: () => {
       if (!modusForm.von) { meldung('Bitte das Datum „Von“ eintragen.'); return; }
       uebernehme({ art: modusForm.art, von: modusForm.von, bis: modusForm.bis || null, ...(modusForm.art === 'urlaub' && modusForm.name ? { name: modusForm.name.trim() } : {}) });

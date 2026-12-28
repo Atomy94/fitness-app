@@ -81,6 +81,12 @@ body[data-schein="gruen"] { --schein: var(--gruen); }
 body[data-schein="gelb"] { --schein: var(--gelb); }
 body[data-schein="rot"] { --schein: var(--rot); }
 
+/* Glasstreifen hinter Uhrzeit und Akku: Der Inhalt rollt sonst unlesbar darunter durch (black-translucent) */
+body::after {
+  content: ''; position: fixed; z-index: 6; inset: 0 0 auto; height: var(--oben); pointer-events: none;
+  background: var(--glas-dicht); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe);
+}
+
 /* ---------- Kopf, Inhalt, Navigation ---------- */
 #kopf { display: flex; align-items: center; gap: var(--a1); padding: calc(var(--oben) + var(--a2)) var(--a4) var(--a2); min-height: var(--kopf-h); }
 #kopf h1 { font-size: var(--t-titel); font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -226,6 +232,12 @@ body[data-schein="rot"] { --schein: var(--rot); }
 .sheet-kopf h2 { flex: 1; font-size: var(--t-karte); font-weight: 700; }
 .sheet-zu { width: var(--tipp); height: var(--tipp); border: 0; border-radius: 50%; background: var(--feld); font-size: var(--t-text); }
 .frage { white-space: pre-line; margin-bottom: var(--a4); }
+.sheet.geht { animation: sheet-ab 180ms ease-in forwards; }
+.sheet.geht::backdrop { animation: ausblenden 180ms ease-in forwards; }
+#inhalt.wechsel { animation: wechsel var(--tempo) ease-out; }
+@keyframes wechsel { from { opacity: 0; transform: translateY(8px); } }
+@keyframes sheet-ab { to { transform: translateY(100%); } }
+@keyframes ausblenden { to { opacity: 0; } }
 @keyframes sheet-auf { from { transform: translateY(100%); } }
 @keyframes einblenden { from { opacity: 0; } }
 

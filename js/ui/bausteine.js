@@ -53,12 +53,23 @@ export const plusKnopf = (text, onclick) => h('button', { type: 'button', class:
 /** Fenster von unten. Schließt über ✕, Tippen daneben (nicht mit fest: true), Esc oder Bildschirmwechsel. Rückgabe: { zu } */
 export function sheet({ titel, inhalt, beimSchliessen = null, fest = false }) {
   const d = h('dialog', { class: 'sheet', 'aria-label': titel });
-  const zu = () => { if (d.contains(document.activeElement)) document.activeElement.blur(); d.close(); }; // blur: laufende Eingabe noch übernehmen
+  // Schließen mit kurzer Bewegung nach unten; bei „Bewegung reduzieren“ sofort. inert: kein zweites Tippen während der Bewegung.
+  let schliesst = false;
+  const sofortZu = () => { if (d.open) d.close(); };
+  const zu = () => {
+    if (schliesst) return;
+    schliesst = true;
+    if (d.contains(document.activeElement)) document.activeElement.blur(); // laufende Eingabe noch übernehmen
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { sofortZu(); return; }
+    d.inert = true;
+    d.classList.add('geht');
+    setTimeout(sofortZu, 160);
+  };
   d.append(h('div', { class: 'sheet-kopf' }, h('h2', null, titel), h('button', { type: 'button', class: 'sheet-zu', 'aria-label': 'Schließen', onclick: zu }, '✕')), h('div', null, inhalt));
   d.addEventListener('click', (e) => { if (!fest && e.target === d && e.clientY < d.getBoundingClientRect().top) zu(); });
-  window.addEventListener('hashchange', zu);
+  window.addEventListener('hashchange', sofortZu);
   d.addEventListener('cancel', (e) => { e.preventDefault(); zu(); });
-  d.addEventListener('close', () => { window.removeEventListener('hashchange', zu); d.remove(); if (beimSchliessen) beimSchliessen(); });
+  d.addEventListener('close', () => { window.removeEventListener('hashchange', sofortZu); d.remove(); if (beimSchliessen) beimSchliessen(); });
   document.body.append(d);
   d.showModal();
   return { zu };

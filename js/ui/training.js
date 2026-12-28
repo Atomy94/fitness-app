@@ -477,7 +477,6 @@ function signalPlanen(...enden) {
   else audio.resume().then(plane).catch(() => {});
 }
 function ton(anzahl = 2) {
-  if (navigator.vibrate) navigator.vibrate(Array.from({ length: anzahl * 2 - 1 }, () => 200));
   if (!audio) return;
   try {
     for (let i = 0; i < anzahl; i++) {
@@ -501,11 +500,12 @@ function ton(anzahl = 2) {
 function haltenFenster({ u, nr, ziel, fertig }) {
   const beide = jeSeite(u);
   const seiten = [];
-  let tipp = 0, beginn = 0, takt = null;
+  let tipp = 0, beginn = 0, takt = null, gespeichert = false;
   const feld = h('div', { class: 'halten' });
   const gross = (text, onclick, klasse = 'haupt') => h('button', { type: 'button', class: `knopf ${klasse} gross breit`, onclick }, text);
-  const speichere = () => { const sek = haltenErgebnis(seiten); fenster.zu(); fertig(sek, beginn); };
+  const speichere = () => { const sek = haltenErgebnis(seiten); gespeichert = true; fenster.zu(); fertig(sek, beginn); };
   const stopp = () => {
+    if (gespeichert) return;
     const { sek } = haltenStand(tipp, ziel, Date.now());
     if (sek < 1) return;
     clearInterval(takt); signalAbbrechen();
@@ -532,7 +532,7 @@ function haltenFenster({ u, nr, ziel, fertig }) {
     zeige();
     feld.replaceChildren(beide ? h('p', { class: 'klein mitte' }, `Seite ${seiten.length + 1} von 2`) : '', anzeige, fertigKnopf);
   }
-  const fenster = sheet({ titel: `${u.name} · Satz ${nr}`, fest: true, inhalt: feld, beimSchliessen: () => { clearInterval(takt); signalAbbrechen(); } });
+  const fenster = sheet({ titel: `${u.name} · Satz ${nr}`, fest: true, inhalt: feld, beimSchliessen: () => { clearInterval(takt); if (!gespeichert) signalAbbrechen(); } }); // gespeichert: Die Töne gehören schon zur neuen Satzpause
   los();
 }
 
@@ -657,7 +657,7 @@ function startScreen(einheit, datumArg) {
       pauseEl.textContent = rest > 0 ? mmss(rest) : 'Weiter!';
       pauseTitel.textContent = `Satzpause · Soll ${en.pauseSoll || standardPause()} Sek.`;
       pauseEl.classList.toggle('fertig', rest <= 0);
-      if (rest <= 0 && !en.pauseGemeldet) { en.pauseGemeldet = true; sichern(); if (navigator.vibrate) navigator.vibrate(300); }
+      if (rest <= 0 && !en.pauseGemeldet) { en.pauseGemeldet = true; sichern(); }
     } else {
       pauseEl.textContent = '–';
       pauseTitel.textContent = 'Satzpause';

@@ -234,7 +234,7 @@ Nur gelieferte Felder ändern sich. Verweist der Eintrag auf eine Einheit, die e
 | `art` | Pflicht | `urlaub` (Urlaubsmodus), `minimal` (Minimalversion) oder `normal` |
 | `von` | Pflicht, Datum | erster Tag (inklusive) |
 | `bis` | Datum | letzter Tag (inklusive). Bei `urlaub` Pflicht; bei `minimal` leer = bis auf Weiteres |
-| `name` | Text | optional, z. B. Reiseziel („Urlaubsmodus Serbien“) |
+| `name` | Text | optional, z. B. Reiseziel („Urlaubsmodus Italien“) |
 
 - Liegt im Zeitraum schon ein anderer Modus, wird er dort unterbrochen bzw. gekürzt (z. B. eine offene Minimalversion läuft nach dem Urlaub weiter). Die Vorschau zeigt alt → neu.
 - `normal` beendet oder entfernt einen Modus im angegebenen Zeitraum, z. B. Urlaub früher beendet: `{ "typ": "modus", "art": "normal", "von": "2027-01-06", "bis": "2027-01-09" }`.

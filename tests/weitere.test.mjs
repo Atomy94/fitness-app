@@ -256,7 +256,7 @@ test('Offline: jede App-Datei steht in der Liste des Service Workers', { skip: !
   const sw = readFileSync('sw.js', 'utf8');
   const liste = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => m[1]).filter(Boolean);
   const sammle = (ordner) => readdirSync(ordner).flatMap((n) => (statSync(`${ordner}/${n}`).isDirectory() ? sammle(`${ordner}/${n}`) : [`${ordner}/${n}`]));
-  const dateien = ['index.html', 'manifest.webmanifest', ...sammle('js'), ...sammle('css'), ...sammle('icons')];
+  const dateien = ['index.html', 'manifest.webmanifest', ...sammle('js'), ...sammle('css'), ...sammle('icons').filter((d) => !d.startsWith('icons/start/'))]; // Startbilder lädt iOS selbst beim Hinzufügen zum Homescreen
   for (const d of dateien) assert.ok(liste.includes(d), `${d} fehlt in sw.js`);
   for (const l of liste) assert.ok(existsSync(l), `${l} steht in sw.js, existiert aber nicht`);
   // Versionsnummer muss an beiden Stellen gleich sein, sonst kommt ein Update nicht an.

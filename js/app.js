@@ -71,6 +71,8 @@ function zeichne() {
   plusEssen.hidden = bekannt !== 'heute';
   inhalt.classList.toggle('mit-plus', bekannt === 'heute');
   window.scrollTo(0, y);
+  // Bildschirmwechsel kurz einblenden (nicht beim Neuzeichnen desselben Bildschirms)
+  if (route !== letzteRoute) { inhalt.classList.remove('wechsel'); void inhalt.offsetWidth; inhalt.classList.add('wechsel'); }
   letzteRoute = route;
   document.querySelectorAll('#nav a').forEach((a) => {
     const an = a.dataset.nav === nav.reiter;

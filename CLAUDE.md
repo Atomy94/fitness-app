@@ -46,7 +46,7 @@ index.html              Grundgerüst, untere Navigation
 manifest.webmanifest    PWA-Angaben
 sw.js                   Service Worker (Offline-Cache, Version)
 css/app.css             gesamtes Aussehen; oben der Variablen-Block des Design-Systems (nur dunkel)
-icons/                  App-Symbole (erzeugt von tools/make-icons.mjs)
+icons/                  App-Symbole und Startbilder (erzeugt von tools/make-icons.mjs)
 js/app.js               Einstieg, Navigation (#heute, #essen, #training/…, #fortschritt, #kalender, #schlaf, #tag/DATUM, #fotos, #rezepte, #cloud, #mehr/… inkl. #mehr/modus)
 js/store.js             Datenstand im Speicher, Speichern, Wechsel echte Daten/Testdaten
 js/db.js                IndexedDB-Hülle
@@ -91,7 +91,7 @@ js/ui/                  Bildschirme, je ein Modul
   symbole.js (eigene SVG-Symbole; uebungsArt(name) ordnet Übungen/Sportarten Symbol und Farbgruppe zu; kachel())
   wertung.js (Anzeige der Wertung: große Zahl + drei Bereichsbalken)
   cloud.js (#cloud, Claude-Verbindung)  vorschau.js (Import-Vorschau, von Einfüge-Import und Dropbox-Eingang benutzt)
-tests/                  node:test – halten (Halte-Timer, keine Systemmeldungen), heute (kcal übrig, Gewichtskarte, laufende Bereiche), navigation (Reiter, Zurück, alle Bereiche verlinkt, Farben auf „Essen“), design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
+tests/                  node:test – funktionen (alle Funktionen von vor dem Umbau vorhanden, Startbilder), halten (Halte-Timer, keine Systemmeldungen), heute (kcal übrig, Gewichtskarte, laufende Bereiche), navigation (Reiter, Zurück, alle Bereiche verlinkt, Farben auf „Essen“), design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
 tools/                  server.mjs (Vorschau), make-icons.mjs
 ```
 
@@ -247,10 +247,10 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - **Versionen beachten:** Ein Import mit neuen Typen oder Feldern (z. B. `einheit` ab 1.3, `schwer` ab 1.4) setzt voraus, dass die App auf dem iPhone schon aktualisiert ist. Ältere Versionen lehnen unbekannte Typen ab und ignorieren unbekannte Felder still.
 - Eine begonnene Anmeldung (`verifier`, `anmeldeUrl`) bleibt gespeichert, bis sie abgeschlossen oder verworfen wird. Sonst passt ein schon geholter Code nach einem Neuladen nicht mehr.
 
-## Design-System (seit 1.29, Umbau in 5 Punkten, Zurück-Stand: Git-Tag `vor-design-v1.28`)
+## Design-System (seit 1.29, Umbau in 5 Punkten mit 1.33 abgeschlossen, Zurück-Stand: Git-Tag `vor-design-v1.28`)
 
 - **Alle Farben, Abstände, Rundungen, Schriftgrößen** stehen als Variablen im `:root`-Block von `css/app.css`. Darunter und in `js/ui` keine festen Werte; `style` nur für berechnete Breiten/Spalten. `tests/design.test.mjs` prüft das und die Kontraste (mind. 4,5:1, auch auf dem Lichtschein; deshalb `--schein-staerke` höchstens 0,16).
-- **Nur dunkel.** Heller Modus höchstens nach Rückfrage (Punkt 5).
+- **Nur dunkel** (Entscheidung des Nutzers vom 28.12.2026). Einen hellen Modus nur auf ausdrücklichen Wunsch.
 - **Variablen:** Flächen `--bg --glas --glas-dicht` (für Flächen, unter denen Inhalt scrollt) `--feld`, Text `--text --text2 --inaktiv --auf-hell`, Ampel `--gruen --gelb --rot`, Akzent `--akzent`, Eiweiß `--blau`, Abstände `--a1`…`--a6` (4, 8, 12, 16, 24, 32), Rundungen `--r-…`, Schrift `--t-…` (nie unter 11 px).
 - **Bausteine:** Glaskarte `karte()` bzw. Klasse `karte` (`haupt` = große Karte), Pillen-Knopf `knopf` (`haupt`, `weiss`, `gefahr`, `schmal`, `gross`, `breit`), Rest in `js/ui/bausteine.js`. Neue Bildschirme benutzen nur diese; Hilfsklassen (`abstand`, `mitte`, `hakenzeile`, `gruppe` …) statt `style`.
 - **Rückfragen und Meldungen (seit 1.32):** nie `confirm()`/`alert()`, sondern `await bestaetige('Frage? Erklärung', 'Knopftext')` bzw. `await melde(text)` (ein Test prüft das). Der Text bis zum ersten „?“ wird der Titel; Knöpfe mit Löschen, Verwerfen usw. sind automatisch rot. Neue Eingabeformulare: `plusKnopf` öffnet ein `sheet`. Der kurze Hinweis (`toast`) liegt als Popover auch über offenen Fenstern.
@@ -258,7 +258,9 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - **Fallback:** ohne `backdrop-filter` oder bei „Transparenz reduzieren“ feste Fläche `--fest`; bei „Bewegung reduzieren“ keine Animationen.
 - **Kopf:** Ein Bildschirm liefert `{ titel, ueber, zurueck, knoten }`; `ueber` = kleine Zeile über dem Titel. Mit `zurueck` ist der Kopf klein und bleibt stehen.
 - **Lichtschein:** `setzeSchein(status)`; „Heute“ nutzt `tagesLage()`. Wunsch des Nutzers: Solange der Tag läuft, ist Unfertiges nicht rot; „Knapp“/„Drüber“ nur über dem grünen Kalorienbereich. Bewertung, Kalender und Streak bleiben unverändert.
-- **Entscheidungen für die nächsten Punkte:** Hauptkarte zeigt „kcal übrig“ bis zum **Tagesziel** (`kcal.ziel`, nicht Obergrenze); „+ Essen“ öffnet bis Stufe 5 das Nachtragen der 8 Tageswerte und wird so gebaut, dass das Tracking direkt andockt.
+- **Übergänge (seit 1.33):** Bildschirmwechsel (`#inhalt.wechsel`) und Fenster auf/zu, 150–250 ms, nur ohne „Bewegung reduzieren“. `sheet().zu()` schließt erst nach 160 ms; das `close`-Ereignis kommt also später als Code direkt nach `zu()` (deshalb in `beimSchliessen` nichts zurücksetzen, was dieser Code gerade gestartet hat). Keine Vibration.
+- **Statusleiste, Symbol, Startbild (seit 1.33):** `black-translucent`; `body::after` ist der Glasstreifen hinter der Uhrzeit. `npm run icons` erzeugt Symbole und Startbilder (`icons/start/`, je iPhone-Größe ein Link in `index.html`, nicht im Offline-Cache). Das neue Symbol erscheint erst nach erneutem Hinzufügen zum Homescreen; das Löschen der alten App löscht aber die Daten auf dem Gerät → vorher sichern.
+- **Entscheidungen für die nächsten Stufen:** Hauptkarte zeigt „kcal übrig“ bis zum **Tagesziel** (`kcal.ziel`, nicht Obergrenze); „+ Essen“ öffnet bis Stufe 5 das Nachtragen der 8 Tageswerte und wird so gebaut, dass das Tracking direkt andockt.
 
 ## Navigation (seit 1.30)
 
@@ -314,7 +316,7 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - Rezepte aus der health-data.json: `standard_meals` (pro Portion) und `foods_per_100g` (pro 100 g). Die Kategorie wird geschätzt (Gerichte → Abendessen) und ist in der App änderbar.
 
 - Eiweißwerte bis 13.11.2026 sind 5–15 g zu niedrig (falsches Proteinpulver in Yazio). Diese Tage tragen `ungenau: true` und werden als „Werte ungenau“ gezeigt. Ein neuer Eiweißwert per Import entfernt die Markierung.
-- Die Minimalversion beginnt laut Erstimport am 07.12.2026 ohne Enddatum (Prüfungstermin unbekannt); der Nutzer schaltet sie aus oder trägt ein Ende ein. Ein Urlaub (ab 31.12.2026 geplant) unterbricht sie nur.
+- Die Minimalversion beginnt laut Erstimport am 07.12.2026 ohne Enddatum (Prüfungstermin unbekannt); der Nutzer schaltet sie aus oder trägt ein Ende ein. Ein Urlaub unterbricht sie nur.
 - Blutwerte ohne Normbereich in der Quelldatei werden ohne Markierung angezeigt.
 - Tanita-Messung mit `ungueltig` bleibt sichtbar (ausgegraut), fließt nicht in Verläufe ein.
 

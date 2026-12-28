@@ -21,7 +21,7 @@ export function modusAm(einstellungen, datum) {
 /** "normal" | "minimal" | "urlaub" */
 export const modusArt = (einstellungen, datum) => (modusAm(einstellungen, datum) || { art: 'normal' }).art;
 
-/** Anzeigename, z. B. "Urlaubsmodus Serbien" oder "Minimalversion". */
+/** Anzeigename, z. B. "Urlaubsmodus Italien" oder "Minimalversion". */
 export const modusTitel = (m) => (m ? `${MODUS_NAMEN[m.art] || m.art}${m.name ? ` ${m.name}` : ''}` : MODUS_NAMEN.normal);
 
 /** "31.12.2026 – 09.01.2027" bzw. "ab 07.12.2026" */
