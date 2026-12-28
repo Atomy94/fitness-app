@@ -33,6 +33,15 @@ function setzeBauch(datum, wert) {
   speichern('messungen');
 }
 
+/** Die 8 Nährwerte eines Tages zum Eintragen (gleiche Reihenfolge wie die Anzeige). Speichert sofort. */
+export function naehrFelder(datum, onChange = () => {}) {
+  const tag = S.state.tage[datum] || {};
+  const z = (label, name, einheit, max) => zahlFeld({ label, wert: tag[name], einheit, min: 0, max, onChange: (w) => { setzeFeld(datum, name, w); onChange(); } });
+  return h('div', { class: 'raster2' },
+    z('Kalorien', 'kcal', 'kcal', 15000), z('Fett', 'fett_g', 'g', 1000), z('Gesättigte Fette', 'ges_fett_g', 'g', 500), z('Kohlenhydrate', 'kh_g', 'g', 2000),
+    z('Zucker', 'zucker_g', 'g', 1000), z('Ballaststoffe', 'ballaststoffe_g', 'g', 500), z('Eiweiß', 'eiweiss_g', 'g', 1000), z('Salz', 'salz_g', 'g', 100));
+}
+
 /**
  * Eingabefelder für einen Tag. voll = auch Ernährungswerte (zum Nachtragen).
  * Jede Änderung wird sofort gespeichert; onChange aktualisiert die Anzeige darüber.
@@ -47,17 +56,7 @@ export function tagFormular(datum, { voll = false, onChange = () => {} } = {}) {
   const teile = [];
   if (voll) {
     teile.push(karte('Ernährung (aus Yazio)',
-      h('div', { class: 'raster2' },
-        // gleiche Reihenfolge wie die Anzeige der 8 Nährwerte
-        z('Kalorien', 'kcal', 'kcal', { min: 0, max: 15000 }),
-        z('Fett', 'fett_g', 'g', { min: 0, max: 1000 }),
-        z('Gesättigte Fette', 'ges_fett_g', 'g', { min: 0, max: 500 }),
-        z('Kohlenhydrate', 'kh_g', 'g', { min: 0, max: 2000 }),
-        z('Zucker', 'zucker_g', 'g', { min: 0, max: 1000 }),
-        z('Ballaststoffe', 'ballaststoffe_g', 'g', { min: 0, max: 500 }),
-        z('Eiweiß', 'eiweiss_g', 'g', { min: 0, max: 1000 }),
-        z('Salz', 'salz_g', 'g', { min: 0, max: 100 }),
-      ),
+      naehrFelder(datum, () => onChange()),
       tag.ungenau ? h('button', { type: 'button', class: 'knopf schmal', onclick: () => { setzeFeld(datum, 'ungenau', null); onChange(true); } }, 'Markierung „Werte ungenau“ entfernen') : null,
     ));
   }

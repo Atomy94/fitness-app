@@ -87,6 +87,9 @@ export function deMitTag(iso) {
   return `${WT_KURZ[wochentag(iso) - 1]}, ${de(iso)}`;
 }
 
+/** "Montag, 28. Dezember" */
+export const tagLang = (iso) => `${WT_LANG[wochentag(iso) - 1]}, ${Number(iso.slice(8))}. ${MONATE[Number(iso.slice(5, 7)) - 1]}`;
+
 /** Kalenderwoche nach ISO 8601 (Woche beginnt am Montag). */
 export function kw(iso) {
   const do_ = plusTage(montag(iso), 3); // Donnerstag bestimmt das Jahr

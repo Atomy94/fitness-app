@@ -2,6 +2,7 @@
 
 import { S, heuteIso, neu, speichern, meldung } from '../store.js';
 import { h, karte, diagramm, zahlFeld, datumFeld } from './dom.js';
+import { listenZeile } from './bausteine.js';
 import { steigerungKarte } from './training.js';
 import { gleitSchnitt, zielpfad } from '../core/bewertung.js';
 import { zielWert, minimalAktiv } from '../core/ziele.js';
@@ -169,7 +170,9 @@ function fotoKarte() {
     h('a', { class: 'knopf breit abstand', href: '#fotos' }, 'Fotos ansehen und aufnehmen ›'));
 }
 
+const checkinKarte = () => karte(null, h('div', { class: 'liste' }, listenZeile({ titel: 'Wochen-Check-in', unter: 'Wochenwerte ansehen und für Claude kopieren', href: '#mehr/checkin' })));
+
 export function fortschrittScreen() {
   const d = heuteIso();
-  return { titel: 'Fortschritt', knoten: h('div', null, minimalKarte(d), bauchKarte(d), fotoKarte(), gewichtKarte(d), eingabeKarte(d), steigerungKarte(), tanitaKarte(), kraftKarte(), messListe()) };
+  return { titel: 'Fortschritt', knoten: h('div', null, minimalKarte(d), checkinKarte(), bauchKarte(d), fotoKarte(), gewichtKarte(d), eingabeKarte(d), steigerungKarte(), tanitaKarte(), kraftKarte(), messListe()) };
 }

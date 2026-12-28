@@ -15,7 +15,7 @@ import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
 import { schlafKarte } from './schlaf.js';
 import { kcalStatus, eiweissStatus, sonntagsMessungOffen } from '../core/bewertung.js';
-import { de, WT_LANG, wochentag, MONATE, stundeBerlin, diffTage, minutenBerlin } from '../core/datum.js';
+import { de, tagLang, stundeBerlin, diffTage, minutenBerlin } from '../core/datum.js';
 import { schlafHinweis } from '../core/schlaf.js';
 import { urlaubHeute, rueckkehr, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
 import { modusTitel, modusAm, zeitraumText } from '../core/modus.js';
@@ -301,5 +301,5 @@ export function heuteScreen() {
   const zeichneKopf = () => kopf.replaceChildren(...kopfTeil(d));
   zeichneKopf();
   formular.replaceChildren(tagFormular(d, { onChange: zeichneKopf }));
-  return { titel: 'Heute', ueber: `${WT_LANG[wochentag(d) - 1]}, ${Number(d.slice(8))}. ${MONATE[Number(d.slice(5, 7)) - 1]}`, knoten: h('div', null, kopf, formular) };
+  return { titel: 'Heute', ueber: tagLang(d), knoten: h('div', null, kopf, formular) };
 }

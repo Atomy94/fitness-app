@@ -1,9 +1,11 @@
 // Einstieg: lädt die Daten, verbindet Navigation und Bildschirme, registriert den Service Worker.
-// Adressen: #heute, #kalender, #training/…, #schlaf, #fortschritt, #mehr/…, #tag/JJJJ-MM-TT
+// Adressen: #heute, #essen, #training/…, #fortschritt, #kalender, #schlaf, #mehr/…, #tag/JJJJ-MM-TT
 
 import { S, laden, verbinde, raeumeAuf } from './store.js';
 import { h, toast } from './ui/dom.js';
-import { setzeSchein } from './ui/bausteine.js';
+import { setzeSchein, umschalter } from './ui/bausteine.js';
+import { navigation, EINSTIEGE, FORTSCHRITT_TEILE } from './core/navigation.js';
+import { essenScreen, essenEintragen } from './ui/essen.js';
 import { heuteScreen } from './ui/heute.js';
 import { kalenderScreen } from './ui/kalender.js';
 import { tagScreen } from './ui/tag.js';
@@ -16,9 +18,10 @@ import { rezepteScreen } from './ui/rezepte.js';
 import { cloudScreen } from './ui/cloud.js';
 import { starteAutomatik } from './cloud.js';
 
-// Neuer Bildschirm (z. B. Rezeptrechner)? Modul in js/ui/ anlegen und hier eintragen.
+// Neuer Bildschirm (z. B. Rezeptrechner)? Modul in js/ui/ anlegen, hier und in js/core/navigation.js eintragen.
 const SCREENS = {
   heute: heuteScreen,
+  essen: essenScreen,
   kalender: kalenderScreen,
   tag: tagScreen,
   training: trainingScreen,
@@ -29,7 +32,6 @@ const SCREENS = {
   cloud: cloudScreen,
   fotos: fotosScreen,
 };
-const NAV = { tag: 'kalender', rezepte: 'mehr', cloud: 'mehr', fotos: 'fortschritt' };
 
 const inhalt = document.getElementById('inhalt');
 const titel = document.getElementById('titel');
@@ -37,6 +39,8 @@ const ueber = document.getElementById('ueber');
 const zurueck = document.getElementById('zurueck');
 let letzteRoute = null;
 let zurueckZiel = null;
+let herkunft = null; // zuletzt besuchte Einstiegsseite
+const plusEssen = document.getElementById('plus-essen');
 
 function zeichne() {
   const route = location.hash.slice(1) || 'heute';
@@ -54,18 +58,28 @@ function zeichne() {
   titel.textContent = ergebnis.titel;
   ueber.textContent = ergebnis.ueber || ''; // kleine Zeile über dem Titel (z. B. Datum)
   ueber.hidden = !ergebnis.ueber;
-  zurueckZiel = ergebnis.zurueck || null;
+  const bekannt = SCREENS[name] ? name : 'heute';
+  const nav = navigation([bekannt, ...arg], ergebnis.zurueck, herkunft);
+  zurueckZiel = nav.zurueck;
+  if (EINSTIEGE.includes(bekannt) && !arg.length) herkunft = bekannt;
   zurueck.hidden = !zurueckZiel;
   document.getElementById('kopf').classList.toggle('unterseite', !!zurueckZiel);
   const y = route === letzteRoute ? window.scrollY : 0;
-  inhalt.replaceChildren(ergebnis.knoten);
+  inhalt.replaceChildren(...(FORTSCHRITT_TEILE.some(([x]) => x === bekannt) ? [umschalter(FORTSCHRITT_TEILE, bekannt)] : []), ergebnis.knoten);
+  // „+ Essen“ nur auf Heute; dort braucht der Inhalt unten mehr Platz
+  plusEssen.hidden = bekannt !== 'heute';
+  inhalt.classList.toggle('mit-plus', bekannt === 'heute');
   window.scrollTo(0, y);
   letzteRoute = route;
-  const aktiv = NAV[name] || (SCREENS[name] ? name : 'heute');
-  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('aktiv', a.dataset.nav === aktiv));
+  document.querySelectorAll('#nav a').forEach((a) => {
+    const an = a.dataset.nav === nav.reiter;
+    a.classList.toggle('aktiv', an);
+    if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
 }
 
 zurueck.addEventListener('click', () => { if (zurueckZiel) location.hash = zurueckZiel; });
+plusEssen.addEventListener('click', () => { if (S.state) essenEintragen(); });
 window.addEventListener('hashchange', zeichne);
 // Kommt die App aus dem Hintergrund zurück, kann ein neuer Tag begonnen haben.
 document.addEventListener('visibilitychange', () => {

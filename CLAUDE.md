@@ -47,7 +47,7 @@ manifest.webmanifest    PWA-Angaben
 sw.js                   Service Worker (Offline-Cache, Version)
 css/app.css             gesamtes Aussehen; oben der Variablen-Block des Design-Systems (nur dunkel)
 icons/                  App-Symbole (erzeugt von tools/make-icons.mjs)
-js/app.js               Einstieg, Navigation (#heute, #kalender, #tag/DATUM, #training/…, #schlaf, #fortschritt, #fotos, #mehr/… inkl. #mehr/modus)
+js/app.js               Einstieg, Navigation (#heute, #essen, #training/…, #fortschritt, #kalender, #schlaf, #tag/DATUM, #fotos, #rezepte, #cloud, #mehr/… inkl. #mehr/modus)
 js/store.js             Datenstand im Speicher, Speichern, Wechsel echte Daten/Testdaten
 js/db.js                IndexedDB-Hülle
 js/cloud.js             Dropbox-Abgleich: hochladen, Eingang abholen, Fotos abgleichen, automatisch beim Öffnen/nach Änderungen
@@ -79,20 +79,21 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
   band.js               Widerstandsbänder: Reihenfolge (einstellungen.baender), nächstes Band, bandSteigerung, Vorbelegung, bandVerlauf (Stufen)
   cardio.js             Cardio: kmText ("ca." bei geschätzt), pulsText, cardioStatistik (km nur gemessen, geschätzt getrennt, längste Strecke), pulsVerlauf (Fußball)
   kraft.js              Verlauf je Übung (Gewicht × Wdh.), Kennzahlen, Vergleich zur Vorgänger-Einheit
-  lage.js               Lage des laufenden Tages (Auf Kurs/Knapp/Drüber) für Status-Pille und Lichtschein
+  navigation.js         5 Reiter, Heimat-Reiter je Bildschirm, „Zurück“ zur Herkunft
+  lage.js               laufendeFarbe()/naehrZiel() für den laufenden Tag, Lage des laufenden Tages (Auf Kurs/Knapp/Drüber) für Status-Pille und Lichtschein
   demo.js               Testdaten (3 Wochen, erfunden)
 js/ui/                  Bildschirme, je ein Modul
   dom.js                Grundlagen: h(), karte(), Felder, Punkte, Ring, Diagramm (eigenes SVG)
   bausteine.js          Bausteine des Design-Systems: halbring, kennzahl, statusPille, listenZeile, plusKnopf, sheet, setzeSchein
-  heute.js  kalender.js  tag.js  training.js  schlaf.js  fortschritt.js  mehr.js  rezepte.js (#rezepte, erreichbar über „Mehr“)  fotos.js (#fotos, über „Fortschritt“ und „Mehr“)
+  heute.js  essen.js (#essen, essenEintragen())  kalender.js  tag.js  training.js  schlaf.js  fortschritt.js  mehr.js  rezepte.js (#rezepte, erreichbar über „Mehr“)  fotos.js (#fotos, über „Fortschritt“ und „Mehr“)
   symbole.js (eigene SVG-Symbole; uebungsArt(name) ordnet Übungen/Sportarten Symbol und Farbgruppe zu; kachel())
   wertung.js (Anzeige der Wertung: große Zahl + drei Bereichsbalken)
   cloud.js (#cloud, Claude-Verbindung)  vorschau.js (Import-Vorschau, von Einfüge-Import und Dropbox-Eingang benutzt)
-tests/                  node:test – design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
+tests/                  node:test – navigation (Reiter, Zurück, alle Bereiche verlinkt, Farben auf „Essen“), design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
 tools/                  server.mjs (Vorschau), make-icons.mjs
 ```
 
-**Neuen Bildschirm ergänzen** (z. B. Rezeptrechner): Modul in `js/ui/` anlegen, das `{ titel, zurueck, knoten }` zurückgibt, in `SCREENS` (`js/app.js`) eintragen, Datei in `sw.js` aufnehmen. Rechenlogik gehört nach `js/core/` mit Tests. Rohdaten für später (Rezepte, Standardmahlzeiten, Regeln) liegen bereits in `einstellungen.archiv`.
+**Neuen Bildschirm ergänzen** (z. B. Rezeptrechner): Modul in `js/ui/` anlegen, das `{ titel, zurueck, knoten }` zurückgibt, in `SCREENS` (`js/app.js`) und `HEIMAT` (`js/core/navigation.js`) eintragen, Datei in `sw.js` aufnehmen. Rechenlogik gehört nach `js/core/` mit Tests. Rohdaten für später (Rezepte, Standardmahlzeiten, Regeln) liegen bereits in `einstellungen.archiv`.
 
 ## Datenmodell
 
@@ -181,7 +182,7 @@ Zusätzlich zu den Farbstatus der drei Bereiche. Pro Tag 0–100 %, nie mehr.
 - Die laufende Woche ist vorläufig: Punkt hohl, Strecke dorthin gestrichelt (`vorlaeufig` am Punkt, siehe `diagramm()` in `js/ui/dom.js`).
 - X-Achse mit Kalenderwochen (`xMarken`). Die Bereichslinien unterscheiden sich zusätzlich zur Farbe durch die Punktform (Kreis, Quadrat, Raute).
 
-## Schlaf (seit 1.17, eigener Bereich #schlaf in der unteren Leiste)
+## Schlaf (seit 1.17, `#schlaf`, seit 1.30 unter Fortschritt)
 
 - **Quelle:** Xiaomi Band → Mi Fitness → Apple Health → Kurzbefehl „Fitness-Import“ → Dropbox (Auto-Import). Anleitung für den Kurzbefehl: **KURZBEFEHL-SCHLAF.md**. Die Nacht, die am Morgen des Tages D endet, steht bei D.
 - **Logik:** `js/core/schlaf.js` (`nacht()`, `phasenAnteile()`, `schlafSchnitt()`, `schlafWoche()`, `schlafVerlauf()` mit 7-Tage-Schnitt, `schlafNote()`). Ohne `schlaf_h`, aber mit Phasen zählt die Summe der Schlafphasen ohne Wachzeit.
@@ -253,7 +254,15 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - **Fallback:** ohne `backdrop-filter` oder bei „Transparenz reduzieren“ feste Fläche `--fest`; bei „Bewegung reduzieren“ keine Animationen.
 - **Kopf:** Ein Bildschirm liefert `{ titel, ueber, zurueck, knoten }`; `ueber` = kleine Zeile über dem Titel. Mit `zurueck` ist der Kopf klein und bleibt stehen.
 - **Lichtschein:** `setzeSchein(status)`; „Heute“ nutzt `tagesLage()`. Wunsch des Nutzers: Solange der Tag läuft, ist Unfertiges nicht rot; „Knapp“/„Drüber“ nur über dem grünen Kalorienbereich. Bewertung, Kalender und Streak bleiben unverändert.
-- **Entscheidungen für die nächsten Punkte:** Hauptkarte zeigt „kcal übrig“ bis zum **Tagesziel** (`kcal.ziel`, nicht Obergrenze); „+ Essen“ öffnet bis Stufe 5 das Nachtragen der 8 Tageswerte und wird so gebaut, dass das Tracking direkt andockt; Halte-Timer für Halteübungen (z. B. Seitstütz) kommt mit Punkt 4; Kalender und Schlaf ziehen unter Fortschritt (Umschalter Übersicht · Kalender · Schlaf).
+- **Entscheidungen für die nächsten Punkte:** Hauptkarte zeigt „kcal übrig“ bis zum **Tagesziel** (`kcal.ziel`, nicht Obergrenze); „+ Essen“ öffnet bis Stufe 5 das Nachtragen der 8 Tageswerte und wird so gebaut, dass das Tracking direkt andockt; Halte-Timer für Halteübungen (z. B. Seitstütz) kommt mit Punkt 4.
+
+## Navigation (seit 1.30)
+
+- **Schwebende Leiste** mit 5 Reitern: Heute · Essen · Training · Fortschritt · Mehr (nur Symbole, `aria-label`). Maße: `--leiste-h`, `--leiste-unten`; der untere Innenabstand von `#inhalt` hält den letzten Eintrag frei.
+- **Fortschritt** hat oben den Umschalter Übersicht · Kalender · Schlaf (`FORTSCHRITT_TEILE`); die Adressen `#kalender` und `#schlaf` bleiben. Der Wochen-Check-in ist hier und unter „Mehr“ verlinkt.
+- **Zurück** führt bei Bildschirmen mit mehreren Eingängen (Tag, Fotos, Rezepte, Check-in) zur zuletzt besuchten Einstiegsseite (`navigation()`).
+- **„+ Essen“** (`#plus-essen`, nur auf „Heute“) und die Knöpfe auf „Essen“ rufen ausschließlich `essenEintragen()` in `js/ui/essen.js` auf. Bis Stufe 5 öffnet das die 8 Tageswerte; das Tracking ersetzt nur den Inhalt dieser Funktion und den Platzhalter „Mahlzeiten“.
+- **„Essen“** zeigt „Heute gesamt“ mit allen Werten; Farben über `laufendeFarbe()` (Unfertiges nicht rot).
 
 ## Gestaltung (seit 1.5)
 

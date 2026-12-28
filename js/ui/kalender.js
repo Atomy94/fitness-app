@@ -126,5 +126,5 @@ export function kalenderScreen() {
     karte(`Wochenwertung ${MONATE[sicht.monat - 1]}`, wochenTabelle(wochen, heuteD)),
     karte('Verlauf der Wochenwertungen', verlauf(heuteD)),
   );
-  return { titel: 'Kalender', knoten };
+  return { titel: 'Fortschritt', knoten };
 }

@@ -54,7 +54,7 @@ test('Farben und Schriftgrößen stehen nur im Variablen-Block', () => {
 test('Abstände kommen aus dem Raster (nur 1–2 px und optische Korrekturen ausgenommen)', () => {
   const fest = [...rest.matchAll(/(?:^|[\s;{])((?:margin|padding|gap|row-gap|column-gap)(?:-\w+)?):\s*([^;}]+)/g)]
     .filter(([, , w]) => [...w.matchAll(/(\d+)px/g)].some((m) => Number(m[1]) > 2))
-    .map(([, n, w]) => `${n}: ${w}`).filter((x) => !x.includes('var(--unten) + 96px'));
+    .map(([, n, w]) => `${n}: ${w}`);
   assert.deepEqual(fest, []);
 });
 

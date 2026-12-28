@@ -22,12 +22,17 @@ export function halbring({ wert, ziel, status = 'gruen', zahl, zahlStatus = null
   );
 }
 
-/** Kennzahl: Zahl + Ziel + Balken + Beschriftung. farbe: Status ('gruen' …) oder 'blau'. */
-export function kennzahl({ name, wert, ziel, einheit = '', stellen = 0, farbe = 'gruen' }) {
-  return h('div', { class: `kennzahl ${farbe === 'blau' ? 'blau' : `s-${farbe}`}` },
-    h('div', { class: 'kz' }, wert === null || wert === undefined ? '–' : fmt(wert, stellen), h('small', null, ` / ${fmt(ziel, stellen)}${einheit ? ` ${einheit}` : ''}`)),
-    h('div', { class: 'balken' }, h('i', { style: `width:${Math.round(anteil(wert, ziel) * 100)}%` })),
-    h('div', { class: 'kn' }, name));
+/**
+ * Kennzahl: Zahl + Ziel + Balken + Beschriftung. farbe: Status ('gruen' …) oder 'blau'.
+ * kompakt: für vier Spalten; das Ziel steht als zielText unter der Beschriftung. anteilWert: Balken nach einem anderen Wert füllen.
+ */
+export function kennzahl({ name, wert, ziel = null, zielText = '', einheit = '', stellen = 0, farbe = 'gruen', kompakt = false, anteilWert = wert }) {
+  const zahl = wert === null || wert === undefined ? '–' : fmt(wert, stellen);
+  return h('div', { class: `kennzahl${kompakt ? ' kompakt' : ''} ${farbe === 'blau' ? 'blau' : `s-${farbe}`}` },
+    h('div', { class: 'kz' }, zahl, h('small', null, kompakt ? (einheit && zahl !== '–' ? ` ${einheit}` : '') : ` / ${fmt(ziel, stellen)}${einheit ? ` ${einheit}` : ''}`)),
+    h('div', { class: `balken${ziel ? '' : ' ohneziel'}` }, h('i', { style: `width:${Math.round(anteil(anteilWert, ziel) * 100)}%` })),
+    h('div', { class: 'kn' }, name),
+    kompakt ? h('div', { class: 'kn' }, zielText) : null);
 }
 
 /** Status-Pille, z. B. statusPille('gruen', 'Auf Kurs') */
@@ -47,10 +52,11 @@ export const plusKnopf = (text, onclick) => h('button', { type: 'button', class:
 /** Fenster von unten. Schließt über ✕, Tippen daneben, Esc oder Bildschirmwechsel. Rückgabe: { zu } */
 export function sheet({ titel, inhalt, beimSchliessen = null }) {
   const d = h('dialog', { class: 'sheet', 'aria-label': titel });
-  const zu = () => d.close();
+  const zu = () => { if (d.contains(document.activeElement)) document.activeElement.blur(); d.close(); }; // blur: laufende Eingabe noch übernehmen
   d.append(h('div', { class: 'sheet-kopf' }, h('h2', null, titel), h('button', { type: 'button', class: 'sheet-zu', 'aria-label': 'Schließen', onclick: zu }, '✕')), h('div', null, inhalt));
   d.addEventListener('click', (e) => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) zu(); });
   window.addEventListener('hashchange', zu);
+  d.addEventListener('cancel', (e) => { e.preventDefault(); zu(); });
   d.addEventListener('close', () => { window.removeEventListener('hashchange', zu); d.remove(); if (beimSchliessen) beimSchliessen(); });
   document.body.append(d);
   d.showModal();
@@ -62,3 +68,7 @@ export function setzeSchein(status) {
   if (['gruen', 'gelb', 'rot'].includes(status)) document.body.dataset.schein = status;
   else delete document.body.dataset.schein;
 }
+
+/** Umschalter innerhalb eines Reiters: teile = [[adresse, name]], aktiv = adresse */
+export const umschalter = (teile, aktiv) => h('nav', { class: 'umschalter', 'aria-label': 'Bereich' },
+  teile.map(([adresse, name]) => h('a', { href: `#${adresse}`, class: adresse === aktiv ? 'an' : '', 'aria-current': adresse === aktiv ? 'page' : null }, name)));
