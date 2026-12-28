@@ -408,6 +408,14 @@ button.trschalter { color: var(--text2); }
 .trschalter i { width: 10px; height: 10px; border-radius: var(--r-pille); border: 2px solid var(--tr); }
 button.trschalter.an { color: var(--text); border-color: var(--tr); }
 .trschalter.an i { background: var(--tr); }
+/* Monatsvergleich: seitlich scrollbar, erste Spalte bleibt stehen */
+.mrolle { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.mrolle .tabelle { width: auto; min-width: 100%; }
+.mrolle th, .mrolle td { white-space: nowrap; padding-left: var(--a3); }
+.mrolle tr > :first-child { position: sticky; left: 0; background: var(--fest); white-space: normal; min-width: 92px; padding: var(--a2) var(--a2) var(--a2) 0; vertical-align: top; }
+.mrolle tbody th { border-top: 1px solid var(--glas-rand); }
+.mlaeuft { color: var(--akzent-hell); }
+.mpfeil { color: var(--s); font-weight: 700; }
 button.chip:disabled { opacity: .35; }
 .dlegende { display: flex; flex-wrap: wrap; gap: var(--a1) var(--a4); font-size: var(--t-klein); color: var(--text2); margin-top: var(--a2); }
 .dlegende i { display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: var(--a1); }

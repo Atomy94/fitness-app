@@ -8,6 +8,7 @@ const FUNKTIONEN = {
   tag: ['naehrFelder', 'Kreatin', 'Stress', 'Notiz', 'Schlaf (Korrektur)', 'Fußball ersetzt Schritte'],
   training: ['Training starten', 'Check vor dem Training', 'Anhalten', 'Beenden', 'Pause neu', '+15 s', 'Pause aus', '+ Satz', '− Satz', 'Eigene Übung hinzufügen', 'Verkürzt trainiert', 'Strecke nur geschätzt', 'Mehr Angaben', 'Steigerung je Übung', 'Satz- und Pausenzeiten', 'Neuer Rekord', 'Puls beim Fußball', 'Halte-Timer'],
   fortschritt: ['Bauchumfang (Hauptkennzahl)', 'Körperanalyse', 'Krafttests', 'Messung eintragen', 'Alle Messungen', 'Fortschrittsfotos', '#mehr/checkin'],
+  monate: ['Monatsvergleich', 'Für Claude kopieren', 'läuft'],
   kraftindex: ['Kraft-Index', 'Übungsfamilien', 'Bandfaktoren', 'Noch nicht zugeordnet'],
   tempo: ['Tempo und Prognose', 'Noch keine verlässliche Prognose', 'Zielpfad'],
   trends: ['Alles auf einer Zeitachse', 'Tag öffnen', 'Zeitraum'],
