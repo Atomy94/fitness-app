@@ -85,6 +85,11 @@ const LISTE = {
 
   bauch_start: ['Bauchumfang', 'Startwert', 'cm', 102],
   bauch_ziel: ['Bauchumfang', 'Zielwert', 'cm', 92],
+
+  // Tempo und Prognose (js/core/tempo.js): Abnahme pro Woche als positive Zahl
+  gewicht_ziel: ['Gewicht und Tempo', 'Zielgewicht (für die Prognose)', 'kg', 89],
+  tempo_gruen_min: ['Gewicht und Tempo', 'Abnahme pro Woche grün ab', 'kg', 0.3],
+  tempo_gruen_max: ['Gewicht und Tempo', 'Abnahme pro Woche grün bis (schneller: gelb)', 'kg', 0.8],
 };
 
 export const ZIEL_INFO = Object.fromEntries(

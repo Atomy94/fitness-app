@@ -2,6 +2,7 @@
 
 import { S, heuteIso, neu, speichern } from '../store.js';
 import { h, s, karte, phasenBild, phasenLegende } from './dom.js';
+import { tempoKarte } from './tempo.js';
 import { fmt } from '../core/zahl.js';
 import { deKurz, deMitTag, diffTage, plusTage, montag, MONATE } from '../core/datum.js';
 import { phasen, phasenZeit } from '../core/ereignisse.js';
@@ -171,5 +172,6 @@ export function trendsScreen() {
       h('div', { class: 'chips', role: 'group', 'aria-label': 'Reihen' }, Object.keys(REIHEN).map(schalter)),
       h('div', { class: 'abstand' }, kombiGraph(trendReihen(S.state, zeitraum, d), wahl.reihen, zeitraum)),
       h('p', { class: 'klein abstand' }, 'Linien sind 7-Tage-Schnitte, der Bauchumfang zeigt einzelne Messungen. Kalorien, Eiweiß und Schritte von heute zählen erst ab morgen mit.')),
+    tempoKarte(),
   ) };
 }

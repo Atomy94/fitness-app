@@ -32,7 +32,8 @@ export function trendWahl(einstellungen) {
 }
 
 const zahl = (v) => typeof v === 'number';
-const bauchMessungen = (state) => (state.messungen || []).filter((m) => zahl(m.bauch_cm) && !m.ungueltig).map((m) => ({ datum: m.datum, wert: m.bauch_cm })).sort((a, b) => (a.datum < b.datum ? -1 : 1));
+/** Gültige Bauchmessungen, älteste zuerst: [{ datum, wert }] */
+export const bauchMessungen = (state) => (state.messungen || []).filter((m) => zahl(m.bauch_cm) && !m.ungueltig).map((m) => ({ datum: m.datum, wert: m.bauch_cm })).sort((a, b) => (a.datum < b.datum ? -1 : 1));
 const krafttage = (state) => (state.trainings || []).filter((t) => t.typ === 'kraft' && !t.ersetzt);
 
 /** Tageswert einer Reihe (ohne Bauchumfang und Krafteinheiten). */

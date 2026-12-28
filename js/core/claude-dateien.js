@@ -10,6 +10,7 @@ import { wochenWertung, tagBewertung } from './bewertung.js';
 import { tagWertung, wochenProzent } from './wertung.js';
 import { SAMMLUNGEN } from './state.js';
 import { ereignisListe, EREIGNIS_FARBEN } from './ereignisse.js';
+import { tempoFuerClaude } from './tempo.js';
 import { KATEGORIEN, NAEHRWERTE } from './rezepte.js';
 import { alleTage, quelleWahl, quelleAm, eintraegeAm, summe, mengeText, MAHLZEITEN } from './essen.js';
 import { WERTE_100G, fehlendeWerte } from './lebensmittel.js';
@@ -37,7 +38,7 @@ function referenzGewicht(state, heuteIso) {
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
 export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', lebensmittel: '/lebensmittel.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 19;
+export const LIESMICH_VERSION = 20;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -87,6 +88,7 @@ export function exportDaten(state, heuteIso, tageZahl) {
     modus_heute: modusJson(modusAm(e, heuteIso)),
     modus_zeitraeume: modusListe(e).map(modusJson),
     ereignisse: ereignisListe(state).map(ohneId), // ab 1.39, ohne die Modus-Zeiträume
+    ...tempoFuerClaude(state, heuteIso), // ab 1.41
     urlaub_referenz_gewicht_kg: referenzGewicht(state, heuteIso),
     baender: bandReihe(e), // ab 1.26: stärkste Hilfe zuerst, der letzte Eintrag ist das Ziel
     ...(() => {
@@ -239,6 +241,8 @@ Die App läuft auf seinem iPhone und gleicht diesen Ordner ab, sobald sie geöff
 ## Daten lesen
 
 Lies \`stand.md\`. Die Zeile „Erzeugt am …“ zeigt, wie aktuell der Stand ist. Ist er älter als erwartet, bitte den Nutzer, die App kurz zu öffnen.
+
+Tempo und Prognose (ab 1.41, im JSON): \`tempo_gewicht_kg_woche\` und \`tempo_bauch_cm_woche\` (Ausgleichsgerade der letzten 4 Wochen, negativ = Abnahme), \`prognose_bauch_von\`/\`prognose_bauch_bis\` und \`prognose_gewicht_von\`/\`prognose_gewicht_bis\` (Tag, an dem \`bauch_ziel\` bzw. \`gewicht_ziel\` erreicht wäre; Spanne aus dem Tempo der letzten 4 und 8 Wochen). \`null\` heißt: zu wenige Werte, falsche Richtung, Ziel schon erreicht oder mehr als zwei Jahre entfernt; dann keine eigene Prognose erfinden. Urlaub, Feiertage und Krankheit samt 7 Tagen danach sind nicht eingerechnet. Die Schlüssel \`tempo_gruen_min\` und \`tempo_gruen_max\` sind Abnahmen pro Woche als positive Zahl (0,3 = 0,3 kg weniger pro Woche).
 Für Rezepte lies \`rezepte.md\`, für Lebensmittel \`lebensmittel.md\`. Die Sicherung brauchst du nur für Fragen zu Tagen, die länger als 8 Wochen zurückliegen.
 
 ## Daten hinzufügen oder ändern
