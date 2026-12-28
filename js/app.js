@@ -12,6 +12,7 @@ import { tagScreen } from './ui/tag.js';
 import { trainingScreen } from './ui/training.js';
 import { fortschrittScreen } from './ui/fortschritt.js';
 import { schlafScreen } from './ui/schlaf.js';
+import { trendsScreen } from './ui/trends.js';
 import { fotosScreen } from './ui/fotos.js';
 import { mehrScreen } from './ui/mehr.js';
 import { rezepteScreen } from './ui/rezepte.js';
@@ -27,6 +28,7 @@ const SCREENS = {
   tag: tagScreen,
   training: trainingScreen,
   schlaf: schlafScreen,
+  trends: trendsScreen,
   fortschritt: fortschrittScreen,
   mehr: mehrScreen,
   rezepte: rezepteScreen,

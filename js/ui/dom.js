@@ -147,6 +147,33 @@ function phasenSchalten() {
 }
 
 /**
+ * Phasen eines Graphen, gemeinsam für diagramm() und den Kombi-Graphen (js/ui/trends.js).
+ * vonLinks(tage) rechnet Tage ab x0 in px um, rechts = rechter Rand der Zeichenfläche.
+ * kopf = Platz für die Beschriftungen über der Zeichenfläche; zeichne(svg, unten) vor allem anderen aufrufen.
+ */
+export function phasenBild(x0, x1, vonLinks, rechts, wochen = false) {
+  const vorhanden = phasenVon(x0, x1, wochen);
+  const flaechen = phasenAn() ? vorhanden : [];
+  const namen = beschriftungen(flaechen.map((p) => ({ name: p.name, x: vonLinks(p.a) })), { breite: (t) => t.length * 5.8, rechts, reihen: 3 });
+  const kopf = namen.length ? (Math.max(...namen.map((n) => n.reihe)) + 1) * 14 : 0;
+  const zeichne = (svg, unten) => {
+    for (const p of flaechen) svg.append(s('rect', { class: `phase ph-${p.farbe}`, x: vonLinks(p.a).toFixed(1), y: kopf, width: Math.max(2, vonLinks(p.b) - vonLinks(p.a)).toFixed(1), height: unten - kopf }));
+    for (const n of namen) svg.append(s('text', { class: `phasentext ph-${flaechen[n.index].farbe}`, x: n.x.toFixed(1), y: 10 + (kopf / 14 - 1 - n.reihe) * 14 }, n.text));
+  };
+  return { vorhanden, flaechen, kopf, zeichne };
+}
+
+/** Legende der Phasen und Schalter zum Ausblenden; leer, wenn keine Phase im Zeitraum liegt. */
+export function phasenLegende({ vorhanden, flaechen }) {
+  if (!vorhanden.length) return [];
+  const gezeigt = flaechen.slice(-6); // bei sehr vielen die neuesten
+  return [h('div', { class: 'dlegende phasenlegende' },
+    gezeigt.map((p) => h('span', null, h('i', { class: `phasenpunkt ph-${p.farbe}` }), `${p.name} ${phasenZeit(p)}`)),
+    flaechen.length > gezeigt.length ? h('span', null, `+ ${flaechen.length - gezeigt.length} ältere`) : null),
+  h('div', null, h('button', { type: 'button', class: 'phasenschalter', 'aria-pressed': String(phasenAn()), onclick: phasenSchalten }, phasenAn() ? 'Phasen ausblenden' : 'Phasen einblenden'))];
+}
+
+/**
  * Liniendiagramm über die Zeit. Phasen (js/core/ereignisse.js) liegen automatisch als blasse Flächen dahinter,
  * ein- und ausblendbar für alle Graphen zugleich. Ohne Phasen im Zeitraum sieht der Graph aus wie bisher.
  * wochen: true, wenn jeder Punkt (am Montag) für eine ganze Woche steht.
@@ -186,17 +213,12 @@ function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin =
   const py = (y) => O + (1 - (y - lo) / (hi - lo)) * (hoehe - O - U);
 
   // Phasen: Beschriftung in eigenen Zeilen über der Zeichenfläche, damit sie keine Linie verdeckt
-  const vorhanden = phasenVon(x0, x1, wochen);
-  const flaechen = phasenAn() ? vorhanden : [];
-  const vonLinks = (n) => L + (n / tage) * (B - L - R);
-  const namen = beschriftungen(flaechen.map((p) => ({ name: p.name, x: vonLinks(p.a) })), { breite: (t) => t.length * 5.8, rechts: B - R, reihen: 3 });
-  const kopf = namen.length ? (Math.max(...namen.map((n) => n.reihe)) + 1) * 14 : 0;
-  O += kopf;
-  hoehe += kopf;
+  const bild = phasenBild(x0, x1, (n) => L + (n / tage) * (B - L - R), B - R, wochen);
+  O += bild.kopf;
+  hoehe += bild.kopf;
 
   const svg = s('svg', { viewBox: `0 0 ${B} ${hoehe}`, role: 'img' });
-  for (const p of flaechen) svg.append(s('rect', { class: `phase ph-${p.farbe}`, x: vonLinks(p.a).toFixed(1), y: kopf, width: Math.max(2, vonLinks(p.b) - vonLinks(p.a)).toFixed(1), height: hoehe - U - kopf }));
-  for (const n of namen) svg.append(s('text', { class: `phasentext ph-${flaechen[n.index].farbe}`, x: n.x.toFixed(1), y: 10 + (kopf / 14 - 1 - n.reihe) * 14 }, n.text));
+  bild.zeichne(svg, hoehe - U);
   for (const b of baender) {
     const oben = py(Math.min(hi, b.bis ?? hi)), unten = py(Math.max(lo, b.von ?? lo));
     if (unten > oben) svg.append(s('rect', { class: 'zielband', x: L, y: oben, width: B - L - R, height: unten - oben, rx: 4 }));
@@ -249,10 +271,5 @@ function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin =
     einheit ? h('span', null, `Angaben in ${einheit}`) : null,
     hinweis ? h('span', null, hinweis) : null,
   );
-  if (!vorhanden.length) return [svg, legende];
-  const gezeigt = flaechen.slice(-6); // bei sehr vielen die neuesten
-  return [svg, legende, h('div', { class: 'dlegende phasenlegende' },
-    gezeigt.map((p) => h('span', null, h('i', { class: `phasenpunkt ph-${p.farbe}` }), `${p.name} ${phasenZeit(p)}`)),
-    flaechen.length > gezeigt.length ? h('span', null, `+ ${flaechen.length - gezeigt.length} ältere`) : null),
-  h('div', null, h('button', { type: 'button', class: 'phasenschalter', 'aria-pressed': String(phasenAn()), onclick: phasenSchalten }, phasenAn() ? 'Phasen ausblenden' : 'Phasen einblenden'))];
+  return [svg, legende, ...phasenLegende(bild)];
 }

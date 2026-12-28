@@ -25,7 +25,7 @@ test('Die Leiste hat genau 5 Reiter in der richtigen Reihenfolge, jeder mit aria
 });
 
 test('Alle bisherigen Bereiche sind weiter verlinkt', () => {
-  assert.deepEqual(FORTSCHRITT_TEILE.map(([a]) => a), ['fortschritt', 'kalender', 'schlaf']);
+  assert.deepEqual(FORTSCHRITT_TEILE.map(([a]) => a), ['fortschritt', 'kalender', 'schlaf', 'trends']);
   for (const a of ['#rezepte', '#lebensmittel', '#fotos', '#cloud', '#tag/', '#mehr/checkin', '#mehr/import', '#mehr/plan', '#mehr/daten', '#mehr/modus', '#training/liste', '#training/cardio/', '#training/nachtrag/', '#training/start/', '#training/einheit/', '#training/uebung/', '#schlaf', '#kalender']) assert.ok(ui.includes(a), a);
   for (const p of ['checkin', 'import', 'gesundheit', 'modus', 'einstellungen', 'plan', 'daten']) assert.ok(ui.includes(`punkt('${p}'`), p);
 });

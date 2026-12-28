@@ -389,6 +389,26 @@ details > summary { cursor: pointer; min-height: var(--tipp); display: flex; ali
 .phasenpunkt { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: var(--a1); background: var(--ph); vertical-align: middle; }
 .dlegende .phasenpunkt { width: 14px; height: 10px; border-top: 0; opacity: .7; }
 .phasenschalter { min-height: var(--tipp); padding: 0 var(--a2) 0 0; border: 0; background: none; color: var(--akzent-hell); font-size: var(--t-klein); font-weight: 600; }
+/* Kombi-Graph „Trends“: je Reihe eine Farbe (nie Gelb oder Rot, die gehören der Bewertung) */
+.tr-gewicht { --tr: var(--akzent); } .tr-bauch { --tr: var(--blau); } .tr-kcal { --tr: var(--k-kraft); } .tr-eiweiss { --tr: var(--k-druecken); }
+.tr-schritte { --tr: var(--k-cardio); } .tr-schlaf { --tr: var(--k-schlaf); } .tr-kraft { --tr: var(--k-rueckseite); }
+.diagramm text[class*='tr-'] { fill: var(--tr); }
+.diagramm line.ziel.tr-bauch { stroke: var(--tr); }
+.diagramm text.trtext { font-weight: 600; }
+.diagramm path.trlinie { stroke: var(--tr); }
+.diagramm path.trflaeche { fill: var(--tr); opacity: .18; }
+.diagramm path.trband { fill: var(--akzent); opacity: .16; }
+.trpunkt, .trsaeule { fill: var(--tr); }
+.trsaeule { opacity: .75; } .trsaeule.laeuft { opacity: .35; }
+.trwahl { stroke: var(--text); stroke-width: 1.5; }
+.trtafel .r { white-space: nowrap; }
+.antippbar { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.dlegende i.trbandprobe { height: 10px; border: 0; background: var(--gruen-bg); }
+button.trschalter { color: var(--text2); }
+.trschalter i { width: 10px; height: 10px; border-radius: var(--r-pille); border: 2px solid var(--tr); }
+button.trschalter.an { color: var(--text); border-color: var(--tr); }
+.trschalter.an i { background: var(--tr); }
+button.chip:disabled { opacity: .35; }
 .dlegende { display: flex; flex-wrap: wrap; gap: var(--a1) var(--a4); font-size: var(--t-klein); color: var(--text2); margin-top: var(--a2); }
 .dlegende i { display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: var(--a1); }
 .dlegende i.c1 { border-color: var(--c1); } .dlegende i.c2 { border-color: var(--c2); } .dlegende i.c3 { border-color: var(--c3); }

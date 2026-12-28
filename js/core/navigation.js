@@ -6,18 +6,18 @@ export const REITER = ['heute', 'essen', 'training', 'fortschritt', 'mehr'];
 /** Bildschirm (Adresse) → Reiter, unter dem er wohnt */
 export const HEIMAT = {
   heute: 'heute', essen: 'essen', training: 'training', fortschritt: 'fortschritt', mehr: 'mehr',
-  kalender: 'fortschritt', schlaf: 'fortschritt', tag: 'fortschritt', fotos: 'fortschritt', rezepte: 'mehr', lebensmittel: 'essen', cloud: 'mehr',
+  kalender: 'fortschritt', schlaf: 'fortschritt', trends: 'fortschritt', tag: 'fortschritt', fotos: 'fortschritt', rezepte: 'mehr', lebensmittel: 'essen', cloud: 'mehr',
 };
 
 /** Umschalter oben im Reiter „Fortschritt“ */
-export const FORTSCHRITT_TEILE = [['fortschritt', 'Übersicht'], ['kalender', 'Kalender'], ['schlaf', 'Schlaf']];
+export const FORTSCHRITT_TEILE = [['fortschritt', 'Übersicht'], ['kalender', 'Kalender'], ['schlaf', 'Schlaf'], ['trends', 'Trends']];
 
 /** Einstiegsseiten: ohne Zurück-Knopf. Von hier aus merkt sich die App die Herkunft. */
-export const EINSTIEGE = [...REITER, 'kalender', 'schlaf'];
+export const EINSTIEGE = [...REITER, 'kalender', 'schlaf', 'trends'];
 
 // Bildschirme mit mehreren Eingängen: „Zurück“ führt dorthin, wo man herkam.
 const MEHRERE_EINGAENGE = {
-  tag: ['kalender', 'heute', 'essen', 'schlaf', 'training'],
+  tag: ['kalender', 'heute', 'essen', 'schlaf', 'training', 'trends'],
   fotos: ['fortschritt', 'mehr', 'heute'],
   rezepte: ['mehr', 'essen'],
   lebensmittel: ['essen', 'mehr'],
