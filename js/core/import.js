@@ -515,7 +515,7 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       p.titel = `Training ${e.einheit}, ${de(e.datum)}`;
       const i = state.trainings.findIndex((t) => t.typ === 'kraft' && t.datum === e.datum && t.einheit === e.einheit);
       const neu = { id: neueId(), typ: 'kraft', datum: e.datum, einheit: e.einheit, dauer_min: e.dauer_min ?? null, verkuerzt: e.verkuerzt ?? false, uebungen: e.uebungen || [], notiz: e.notiz || '' };
-      for (const f of CHECK_FELDER) if (e[f] !== undefined && e[f] !== null) neu[f] = e[f];
+      for (const f of [...CHECK_FELDER, 'start', 'ende']) if (e[f] !== undefined && e[f] !== null) neu[f] = e[f];
       const anzahl = (n) => (n === 1 ? '1 Übung' : `${n} Übungen`);
       p.felder = [{ feld: 'uebungen', alt: null, neu: anzahl(neu.uebungen.length) }];
       if (i >= 0) {

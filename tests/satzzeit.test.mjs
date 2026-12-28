@@ -124,3 +124,20 @@ test('Import: Zeiten an Training, Übung und Satz werden übernommen und geprüf
   assert.equal(leseImport(block({ start: 'gestern' })).ok, false);
   assert.equal(leseImport(block({ uebungen: [{ name: 'Rudern', saetze: [{ wdh: 10, dauer_sek: -3 }] }] })).ok, false);
 });
+
+test('Import eines Trainings übernimmt Beginn und Ende der Einheit; leer gelassen bleiben die alten Werte', async () => {
+  const { leseImport, verarbeite } = await import('../js/core/import.js');
+  const { leererState } = await import('../js/core/state.js');
+  const s = leererState('2026-11-09');
+  const lauf = (st, zeiten) => {
+    const r = leseImport(`FITNESS-IMPORT v1\n{"eintraege":[{"typ":"training","datum":"2027-02-01","einheit":"Kraft A",${zeiten}"uebungen":[{"name":"Dips","saetze":[{"wdh":8,"band":"blau"}]}]}]}`);
+    assert.deepEqual(r.fehler, []);
+    return verarbeite(st, r.eintraege).state;
+  };
+  const a = lauf(s, '"start":"2027-02-01T18:00:00","ende":"2027-02-01T18:45:00",');
+  assert.deepEqual([a.trainings[0].start, a.trainings[0].ende], ['2027-02-01T18:00:00', '2027-02-01T18:45:00']);
+  const b = lauf(a, '"start": ,"ende": ,');
+  assert.equal(b.trainings.length, 1);
+  assert.deepEqual([b.trainings[0].start, b.trainings[0].ende], ['2027-02-01T18:00:00', '2027-02-01T18:45:00']);
+  assert.equal('start' in lauf(s, '').trainings[0], false);
+});
