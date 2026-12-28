@@ -334,9 +334,26 @@ function pruefeUebungen(wert, wo, fehler) {
   return aus;
 }
 
+// Platzhalter für leere Werte, bis bekannt ist, in welchem Eintrag sie stehen (kommt in echten Texten nicht vor)
+const LEER = '\u0000leer';
+
+/** Leere Werte ("schritte": , oder "schritte": }) lesbar machen. Texte in Anführungszeichen bleiben unberührt. */
+const leereWerteFuellen = (json) => json.replace(/("(?:\\.|[^"\\])*")(\s*:(?=\s*[,}]))?/g, (alles, text, leer) => (leer ? `${text}: ${JSON.stringify(LEER)}` : alles));
+
+/** Ersetzt die Platzhalter durch null und liefert die Stellen, z. B. ["schritte", "uebungen[1].saetze[2].kg"]. */
+function leereStellen(objekt, pfad = '') {
+  const aus = [];
+  for (const [k, v] of Object.entries(objekt)) {
+    const wo = Array.isArray(objekt) ? `${pfad}[${Number(k) + 1}]` : pfad ? `${pfad}.${k}` : k;
+    if (v === LEER) { objekt[k] = null; aus.push(wo); } else if (v && typeof v === 'object') aus.push(...leereStellen(v, wo));
+  }
+  return aus;
+}
+
 /**
  * Prüft den eingefügten Text. Ergebnis: { ok, fehler: [Text], eintraege: [geprüfte Einträge], hinweise: [Text] }.
  * Bei Fehlern wird NICHTS übernommen.
+ * Leere Werte (Kurzbefehl) gelten als null; die Felder stehen am Eintrag in "leer" und in den Hinweisen.
  */
 export function leseImport(text) {
   const fehler = [];
@@ -351,7 +368,7 @@ export function leseImport(text) {
 
   let daten;
   try {
-    daten = JSON.parse(s);
+    daten = JSON.parse(leereWerteFuellen(s));
   } catch (e) {
     return { ok: false, fehler: [`Der JSON-Teil ist nicht lesbar (vermutlich unvollständig kopiert): ${e.message}`], eintraege: [], hinweise };
   }
@@ -363,11 +380,14 @@ export function leseImport(text) {
   const eintraege = [];
   daten.eintraege.forEach((roh, i) => {
     const nr = `Eintrag ${i + 1}`;
+    const leere = roh && typeof roh === 'object' ? leereStellen(roh) : [];
     if (!roh || typeof roh !== 'object' || Array.isArray(roh)) { fehler.push(`${nr}: ist kein gültiger Eintrag.`); return; }
     const felder = FELDER[roh.typ];
     if (!felder) { fehler.push(`${nr}: unbekannter Typ ${JSON.stringify(roh.typ)}. Erlaubt: ${Object.keys(FELDER).join(', ')}.`); return; }
     const wo = `${nr} (${TYP_NAMEN[roh.typ]})`;
     const e = { typ: roh.typ };
+    if (leere.length) e.leer = leere;
+    for (const feld of leere) hinweise.push(`${daten.eintraege.length > 1 ? `${wo}, ` : ''}${feld}: kein Wert, wird übersprungen`);
 
     if (!OHNE_DATUM.includes(roh.typ)) {
       if (!istDatum(roh.datum)) { fehler.push(`${wo}: ungültiges oder fehlendes Datum ${JSON.stringify(roh.datum)} (erwartet JJJJ-MM-TT).`); return; }
@@ -476,7 +496,11 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
         const alt = state.trainings[i];
         p.felder = [{ feld: 'uebungen', alt: anzahl((alt.uebungen || []).length), neu: anzahl(neu.uebungen.length) }];
         if (ersetzen[e.index] === false) p.art = 'uebersprungen';
-        else { neu.id = alt.id; state.trainings[i] = neu; p.art = 'ersetzt'; }
+        else {
+          // Leere Werte ändern nichts, auch wenn die Einheit sonst ersetzt wird
+          for (const f of e.leer || []) if (f in FELDER.training && alt[f] !== undefined) neu[f] = alt[f];
+          p.felder[0].neu = anzahl(neu.uebungen.length);
+          neu.id = alt.id; state.trainings[i] = neu; p.art = 'ersetzt'; }
       } else {
         state.trainings.push(neu);
       }

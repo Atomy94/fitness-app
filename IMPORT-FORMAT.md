@@ -32,6 +32,7 @@ Der Block darf in Code-Zäunen (```) stehen und Leerzeilen davor haben.
 1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `mahlzeit`: `mahlzeit` und `eintraege`; bei `rezept`, `lebensmittel` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum; bei `modus`: `art` und `von` statt `datum`). Alles andere ist optional.
 2. **Nur vorhandene Felder werden übernommen.** Fehlende Felder lassen vorhandene Werte unverändert.
 3. **`null` bedeutet „nicht ändern“.** Ein Wert lässt sich per Import nicht löschen (das geht in der App).
+   **Leere Werte (ab 1.38.1):** Steht nach dem Doppelpunkt nichts (`"schritte": ,` oder `"schritte": }`), liest die App das bei allen Typen wie `null`. Die Vorschau zeigt den Hinweis „schritte: kein Wert, wird übersprungen“, alle anderen Werte werden normal übernommen. Auch beim Ersetzen eines Trainings behält ein leeres Feld den bisherigen Wert. Leere Pflichtfelder (z. B. `datum`) bleiben ein Fehler. Das ist nur ein Auffangnetz für den Kurzbefehl; Claude lässt unbekannte Felder weg oder schreibt `null`.
 4. **Datum** immer als `JJJJ-MM-TT`. Ein Datum, das es nicht gibt, ist ein Fehler.
 5. **Zahlen** als JSON-Zahl mit Punkt (`93.4`). Texte mit Komma (`"93,4"`) werden ebenfalls akzeptiert.
 6. **Vorschau vor dem Speichern:** Die App zeigt je Eintrag, ob er neu ist, etwas ändert (alter Wert → neuer Wert) oder unverändert bleibt. Gespeichert wird erst nach „Übernehmen“.
@@ -327,6 +328,7 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 4. **Ungültige Auto-Dateien** (nicht lesbar, kein oder mehr als ein Eintrag, anderer Typ) zählen nicht als „neueste“. Nicht lesbare werden als abgelehnt angezeigt; nichts wird gespeichert.
 5. **Alle anderen Dateien** in `eingang/` (z. B. von Claude) bleiben unverändert und werden einzeln mit Vorschau behandelt.
 6. **`null` bedeutet weiterhin „nicht ändern“.** `"gewicht_kg": null` löscht ein von Hand eingetragenes Gewicht nicht.
+7. **Leere Werte (ab 1.38.1)** machen die Datei nicht ungültig. Hat eine ältere Auto-Datei desselben Datums im Eingang für ein leeres Feld einen Wert, gilt dieser (mit Hinweis in der Vorschau). Diese ältere Datei wandert erst zusammen mit der neuesten nach `erledigt/`.
 
 **Einstellung „Auto-Importe ohne Vorschau übernehmen“** (Standard: aus, unter Mehr → Claude-Verbindung): Ist sie an, wird die neueste gültige Auto-Datei je Datum direkt übernommen und nach `erledigt/` verschoben. Unter „Claude-Verbindung“ steht, was übernommen wurde (Datum, alter → neuer Wert). Das gilt **nur** für Tageswerte aus `import-auto-`-Dateien; für alle anderen Importe bleibt die Vorschau mit „Übernehmen“ Pflicht.
 

@@ -214,3 +214,39 @@ test('Bekannte Dateien werden beim nächsten Abgleich nicht erneut heruntergelad
   assert.equal(r3.neue, 1);
   assert.equal(r3.eingang[0].ergebnis.eintraege[0].kcal, 2300);
 });
+
+// ---------- leere Werte (seit 1.38.1) ----------
+
+const LUECKE = `${KOPF}\n{ "eintraege": [ { "typ": "tag", "datum": "2026-11-16", "kcal": 2180, "schritte": , "gewicht_kg": } ] }`;
+const mitLuecke = () => falscheBox({
+  [NORMAL]: { text: tag('2026-11-16', { kcal: 1500, schritte: 7000 }), zeit: '2026-11-16T12:00:00Z' },
+  [KONFLIKT]: { text: tag('2026-11-16', { kcal: 900 }), zeit: '2026-11-16T10:00:00Z' },
+  [ZWEI]: { text: LUECKE, zeit: '2026-11-16T19:40:00Z' },
+});
+
+test('Neueste Datei mit leerem Feld: Wert aus der älteren Datei geht nicht verloren', async () => {
+  const box = mitLuecke();
+  const r = await verarbeiteEingang({ box, state: stand(), jetzt: JETZT });
+  assert.deepEqual(r.eingang.map((e) => e.name), [ZWEI]);
+  const { eintraege, hinweise } = r.eingang[0].ergebnis;
+  assert.deepEqual([eintraege[0].kcal, eintraege[0].schritte], [2180, 7000]);
+  assert.deepEqual(hinweise, ['schritte: kein Wert, stattdessen gilt der Wert aus der vorigen Datei', 'gewicht_kg: kein Wert, wird übersprungen']);
+  assert.deepEqual(box.namen('erledigt'), [KONFLIKT]);
+  // nächster Abgleich und Neustart der App (nichts bekannt): gleiches Ergebnis
+  for (const bekannt of [r.eingang, []]) {
+    const n = await verarbeiteEingang({ box, state: stand(), bekannt, jetzt: JETZT });
+    assert.deepEqual(n.eingang.map((e) => e.name), [ZWEI]);
+    assert.equal(n.eingang[0].ergebnis.eintraege[0].schritte, 7000);
+    assert.deepEqual(n.protokoll, []);
+    r.eingang = n.eingang;
+  }
+  await verschiebeNachErledigt(box, r.eingang[0], await erledigtNamen(box), JETZT);
+  assert.deepEqual(box.namen('eingang'), []);
+});
+
+test('Ohne Vorschau: Datei mit leerem Feld wird samt älterem Wert übernommen, der Eingang ist leer', async () => {
+  const box = mitLuecke();
+  const r = await verarbeiteEingang({ box, state: stand(), autoOhneVorschau: true, jetzt: JETZT });
+  assert.deepEqual([r.state.tage['2026-11-16'].kcal, r.state.tage['2026-11-16'].schritte], [2180, 7000]);
+  assert.deepEqual(box.namen('eingang'), []);
+});

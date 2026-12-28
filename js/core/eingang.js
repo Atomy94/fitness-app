@@ -23,6 +23,28 @@ export function autoDatum(eintrag) {
   return r.eintraege[0].datum;
 }
 
+/**
+ * Leere Felder der neuesten Auto-Datei aus älteren Dateien desselben Datums ergänzen. Sonst ginge z. B. die
+ * Schrittzahl von mittags verloren, wenn der Kurzbefehl abends keine liefert.
+ * Liefert die älteren Dateien, aus denen ein Wert stammt.
+ */
+function ergaenzeLeere(neueste, aeltere) {
+  neueste.roh ||= neueste.ergebnis; // immer vom Dateiinhalt ausgehen, auch beim nächsten Abgleich
+  const eintrag = { ...neueste.roh.eintraege[0] };
+  let hinweise = neueste.roh.hinweise;
+  const quellen = new Set();
+  for (const feld of eintrag.leer || []) {
+    const wert = (e) => (e.roh || e.ergebnis).eintraege[0][feld];
+    const quelle = aeltere.find((e) => wert(e) !== undefined);
+    if (!quelle) continue;
+    eintrag[feld] = wert(quelle);
+    quellen.add(quelle);
+    hinweise = hinweise.map((t) => (t.startsWith(`${feld}: kein Wert`) ? `${feld}: kein Wert, stattdessen gilt der Wert aus der vorigen Datei` : t));
+  }
+  neueste.ergebnis = { ...neueste.roh, eintraege: [eintrag], hinweise };
+  return quellen;
+}
+
 function zeitstempel(jetzt) {
   const t = {};
   const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
@@ -58,6 +80,9 @@ export async function erledigtNamen(box) {
 
 /** Verschiebt eine Eingangsdatei nach "erledigt/", ohne dort etwas zu überschreiben. Liefert den Zielnamen. */
 export async function verschiebeNachErledigt(box, eintrag, vorhandene, jetzt = new Date()) {
+  // Ältere Auto-Dateien, die einen Wert beigesteuert haben, zuerst: Sie dürfen nicht allein zurückbleiben.
+  for (const e of eintrag.mit || []) await verschiebeNachErledigt(box, e, vorhandene, jetzt);
+  eintrag.mit = [];
   const ziel = erledigtName(eintrag.name, vorhandene, jetzt);
   await box.verschiebe(eintrag.pfad, `${ORDNER_ERLEDIGT}/${ziel}`);
   return ziel;
@@ -117,8 +142,14 @@ export async function verarbeiteEingang({ box, state, bekannt = [], autoOhneVors
     // neueste zuerst: maßgeblich ist die Änderungszeit der Dropbox, bei Gleichstand der Name
     const liste = gruppen.get(datum).sort((a, b) => (a.geaendert > b.geaendert ? -1 : a.geaendert < b.geaendert ? 1 : a.name > b.name ? -1 : 1));
     const [neueste, ...aeltere] = liste;
-    for (const e of aeltere) await verschiebe(e);
-    if (aeltere.length) protokoll.push({ art: 'uebersprungen', datum, anzahl: aeltere.length, dateien: aeltere.map((e) => e.name) });
+    // Wer einen Wert beisteuert, bleibt (unsichtbar) liegen, bis die neueste Datei erledigt ist: Nach einem
+    // Neustart der App lässt sich der Wert sonst nicht mehr ergänzen.
+    const quellen = ergaenzeLeere(neueste, aeltere);
+    neueste.mit = [...quellen];
+    for (const e of quellen) weg.add(e);
+    const ueberholt = aeltere.filter((e) => !quellen.has(e));
+    for (const e of ueberholt) await verschiebe(e);
+    if (ueberholt.length) protokoll.push({ art: 'uebersprungen', datum, anzahl: ueberholt.length, dateien: ueberholt.map((e) => e.name) });
 
     if (autoOhneVorschau) {
       const ergebnis = verarbeite(stand, neueste.ergebnis.eintraege);

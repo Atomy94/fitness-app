@@ -275,6 +275,7 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - Typen: `tag`, `training`, `cardio`, `messung`, `ziel`, `blutwert`, `mahlzeit` (seit 1.38), `modus` (ohne Datum, `art`/`von`/`bis`/`name`, seit 1.22), `rezept` (ohne Datum, Schlüssel ist der Name), `lebensmittel` (ohne Datum, Schlüssel Name + Marke, seit 1.34), `einheit` (ohne Datum; ersetzt die Übungsliste einer Plan-Einheit oder legt eine neue an), `plantag` (ohne Datum; ändert einen Wochentag des Wochenplans, auch mit Auswahl mehrerer Einheiten).
 - Pflicht nur `typ` und `datum` (plus Kennfelder: `einheit`, `art`, `name`, bei `ziel`: `gueltig_ab`, `schluessel`, `wert`).
 - Nur vorhandene Felder werden übernommen; `null` = nicht ändern.
+- **Leere Werte (seit 1.38.1, alle Typen):** `"schritte": ,` und `"schritte": }` gelten als `null` (`leereWerteFuellen()`, Texte in Anführungszeichen bleiben unberührt), stehen am Eintrag in `leer` und als Hinweis in der Vorschau. `ergaenzeLeere()` in `js/core/eingang.js` holt den Wert aus einer älteren Auto-Datei desselben Datums, damit die neueste Datei mit Lücken nichts verdrängt.
 - Vorschau (neu / alt → neu) vor dem Speichern; gespeichert wird erst nach „Übernehmen“.
 - Ein ungültiger Eintrag verwirft den ganzen Block mit verständlicher Meldung.
 - Training mit gleichem Datum und gleicher Einheit ersetzt das vorhandene nach Rückfrage.

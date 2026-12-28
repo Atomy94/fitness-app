@@ -234,3 +234,75 @@ for (const [name, eintrag, muster] of [
     assert.match(r.fehler.join(' | '), muster);
   });
 }
+
+// ---------- leere Werte aus dem Kurzbefehl (seit 1.38.1) ----------
+
+const roh = (inhalt) => `${KOPF}\n{ "eintraege": [ ${inhalt} ] }`;
+
+test('Ein leeres Feld: Hinweis statt Fehler, vorhandener Wert bleibt, der Rest wird übernommen', () => {
+  const s = stand();
+  s.tage['2026-11-16'] = { datum: '2026-11-16', schritte: 5000 };
+  const r = leseImport(roh('{ "typ": "tag", "datum": "2026-11-16", "kcal": 2180, "schritte": , "eiweiss_g": 165 }'));
+  assert.equal(r.ok, true, r.fehler.join());
+  assert.deepEqual(r.hinweise, ['schritte: kein Wert, wird übersprungen']);
+  const tag = verarbeite(s, r.eintraege).state.tage['2026-11-16'];
+  assert.deepEqual([tag.kcal, tag.eiweiss_g, tag.schritte], [2180, 165, 5000]);
+  assert.equal('leer' in tag, false);
+});
+
+test('Mehrere leere Felder, auch hintereinander, ohne Leerzeichen und mit Zeilenumbruch', () => {
+  const r = leseImport(roh('{ "typ": "tag", "datum": "2026-11-16", "kcal":,"fett_g": ,\r\n "schritte" :\n , "eiweiss_g": 165 }'));
+  assert.equal(r.ok, true, r.fehler.join());
+  assert.deepEqual(r.hinweise, ['kcal', 'fett_g', 'schritte'].map((f) => `${f}: kein Wert, wird übersprungen`));
+  assert.equal(r.eintraege[0].eiweiss_g, 165);
+  for (const f of ['kcal', 'fett_g', 'schritte']) assert.equal(r.eintraege[0][f], undefined);
+});
+
+test('Leeres letztes Feld vor der schließenden Klammer', () => {
+  for (const ende of ['"schritte": }', '"schritte":}', '"schritte": \n}']) {
+    const r = leseImport(roh(`{ "typ": "tag", "datum": "2026-11-16", "kcal": 2180, ${ende}`));
+    assert.equal(r.ok, true, r.fehler.join());
+    assert.deepEqual(r.hinweise, ['schritte: kein Wert, wird übersprungen']);
+    assert.equal(r.eintraege[0].kcal, 2180);
+  }
+});
+
+test('Gültige Dateien bleiben unverändert, auch Texte mit Doppelpunkt vor Komma oder Klammer', () => {
+  const r = leseImport(BEISPIEL);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.hinweise, []); // ein ausgeschriebenes null ist kein leeres Feld
+  assert.equal(r.eintraege.some((e) => 'leer' in e), false);
+  const notiz = 'Puls: , hoch \\ {a: } "b": , Ende:';
+  const t = leseImport(block([{ typ: 'tag', datum: '2026-11-16', notiz }]));
+  assert.equal(t.eintraege[0].notiz, notiz);
+  assert.deepEqual(t.hinweise, []);
+});
+
+test('Leere Felder gehen bei allen Typen, auch in Listen; Pflichtfelder bleiben Pflicht', () => {
+  const r = leseImport(roh(`{ "typ": "cardio", "datum": "2026-11-16", "art": "Laufband", "km": , "dauer_min": 26 },
+    { "typ": "messung", "datum": "2026-11-16", "bauch_cm": 100, "koerperfett_pct": },
+    { "typ": "blutwert", "datum": "2026-11-16", "name": "Ferritin", "wert": 100, "norm_min": },
+    { "typ": "rezept", "name": "Testgericht", "kcal": 500, "fett_g": },
+    { "typ": "lebensmittel", "name": "Testquark", "kcal": 70, "salz_g": , "fett_g": 1 },
+    { "typ": "plantag", "wochentag": 2, "minuten": },
+    { "typ": "modus", "art": "minimal", "von": "2026-12-07", "bis": },
+    { "typ": "einheit", "name": "Kraft Test", "uebungen": [ { "name": "Rudern", "kg": , "saetze": 3 } ] },
+    { "typ": "mahlzeit", "datum": "2026-11-16", "mahlzeit": "Snacks", "eintraege": [ { "name": "Testquark", "marke": , "gramm": 200 } ] },
+    { "typ": "training", "datum": "2026-11-16", "einheit": "Kraft A", "uebungen": [ { "name": "Rudern", "saetze": [ { "wdh": 10, "kg": } ] } ] }`));
+  assert.equal(r.ok, true, r.fehler.join());
+  assert.equal(r.hinweise.length, 10);
+  assert.match(r.hinweise[0], /^Eintrag 1 .*, km: kein Wert, wird übersprungen$/);
+  assert.match(r.hinweise[9], /uebungen\[1\]\.saetze\[1\]\.kg: kein Wert/);
+  assert.deepEqual(verarbeite(stand(), r.eintraege).fehler, []);
+  assert.equal(leseImport(roh('{ "typ": "tag", "datum": , "kcal": 2000 }')).ok, false);
+  assert.equal(leseImport(roh('{ "typ": "ziel", "gueltig_ab": "2026-12-07", "schluessel": "kcal_mo_sa_min", "wert": }')).ok, false);
+  assert.equal(leseImport(roh('{ "typ": "tag", "datum": "2026-11-16", "kcal": 20')).ok, false); // abgeschnitten bleibt ein Fehler
+});
+
+test('Training ersetzen: leere Felder behalten den vorhandenen Wert', () => {
+  const s = stand();
+  s.trainings.push({ id: 'x', typ: 'kraft', datum: '2026-11-16', einheit: 'Kraft A', dauer_min: 40, verkuerzt: false, notiz: 'alt', uebungen: [{ name: 'Rudern', saetze: [] }] });
+  const r = leseImport(roh('{ "typ": "training", "datum": "2026-11-16", "einheit": "Kraft A", "dauer_min": , "uebungen": , "notiz": "neu" }'));
+  const t = verarbeite(s, r.eintraege).state.trainings.find((x) => x.id === 'x');
+  assert.deepEqual([t.dauer_min, t.uebungen.length, t.notiz], [40, 1, 'neu']);
+});
