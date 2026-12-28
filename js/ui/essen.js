@@ -10,7 +10,7 @@ import { mengenRechner, lebensmittelFormular, suchFeld, kurz } from './lebensmit
 import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { laufendeFarbe, naehrZiel } from '../core/lage.js';
 import { alsAuswahl, neuesLebensmittel, barcodeLesen, suche } from '../core/lebensmittel.js';
-import { MAHLZEITEN, mahlzeitJetzt, eintraegeAm, auswahlVon, neuerEintrag, wiederhole, trageEin, ersetzeEintrag, loescheEintrag, mengeText, summe, zuletztVerwendet, letzteMenge, favoriten, speichereVorlage, vorlagenFuer, nutzeVorlage, vomVortag } from '../core/essen.js';
+import { quelleAm, quelleWahl, setzeTagQuelle, MAHLZEITEN, mahlzeitJetzt, eintraegeAm, auswahlVon, neuerEintrag, wiederhole, trageEin, ersetzeEintrag, loescheEintrag, mengeText, summe, zuletztVerwendet, letzteMenge, favoriten, speichereVorlage, vorlagenFuer, nutzeVorlage, vomVortag } from '../core/essen.js';
 import { barcodeNorm } from '../core/barcode.js';
 import { scannen, scanKnopf } from './scannen.js';
 import { berlinIso } from '../core/satzzeit.js';
@@ -201,7 +201,7 @@ function vorlagenVerwalten() {
 function tageswerteEintragen(datum) {
   let geaendert = false;
   const fenster = sheet({ titel: 'Tageswerte eintragen', beimSchliessen: () => { if (geaendert) { meldung('Tageswerte gespeichert'); neu(); } }, inhalt: [
-    h('p', { class: 'klein abstand-u' }, eintraegeAm(S.state, datum).length ? 'Für diesen Tag zählen deine Einträge in der App. Die Summen hier werden getrennt gespeichert.' : 'Summen des ganzen Tages, z. B. aus Yazio.'),
+    h('p', { class: 'klein abstand-u' }, quelleAm(S.state, datum) === 'app' ? 'Für diesen Tag zählen deine Einträge in der App. Die Summen hier werden getrennt gespeichert.' : 'Summen des ganzen Tages, z. B. aus Yazio.'),
     naehrFelder(datum, () => { geaendert = true; }),
     h('button', { type: 'button', class: 'knopf haupt gross breit abstand', onclick: () => fenster.zu() }, 'Fertig')] });
 }
@@ -226,7 +226,22 @@ function gesamtKarte(d) {
       return kennzahl({ name: KURZ[n.feld] || n.name, wert: n.wert, ziel: z && z.wert, zielText: z ? z.text : 'kein Ziel', einheit: n.feld === 'kcal' ? '' : n.einheit, stellen: n.stellen, farbe, kompakt: true, mindestens: n.mindestens });
     })),
     b.tag.mindestens ? h('p', { class: 'klein abstand' }, '„mind.“: Bei einem Eintrag fehlt dieser Nährwert.') : null,
-    !eintraegeAm(S.state, d).length && b.tag.kcal !== undefined ? h('p', { class: 'klein abstand' }, `Werte aus Yazio${b.tag.ungenau ? ', Eiweiß ungenau' : ''}. Mit deinem ersten Eintrag zählt für diesen Tag nur noch die App.`) : null);
+    quelleZeile(d, b.tag));
+}
+
+/** Woher die Werte kommen; hat der Tag beides, lässt sich die Quelle für diesen Tag umschalten. */
+function quelleZeile(d, tag) {
+  const quelle = quelleAm(S.state, d);
+  const eintraege = eintraegeAm(S.state, d).length;
+  const yazio = (S.state.tage[d] || {}).kcal;
+  if (eintraege && (quelle === 'import' || yazio !== undefined)) {
+    const andere = quelle === 'app' ? 'import' : 'app';
+    return h('div', { class: 'zeile abstand' },
+      h('span', { class: 'klein wachs' }, quelle === 'app' ? `Es zählt die App. Yazio: ${fmt(yazio)} kcal` : `Es zählt Yazio${yazio === undefined ? ' (noch keine Werte)' : ''}. App: ${kcalText(summe(eintraegeAm(S.state, d)))}`),
+      h('button', { type: 'button', class: 'knopf schmal', onclick: () => { setzeTagQuelle(S.state, d, andere); speichern('tage'); meldung(`Für diesen Tag zählt ${andere === 'app' ? 'die App' : 'Yazio'}`); neu(); } }, andere === 'app' ? 'App nehmen' : 'Yazio nehmen'));
+  }
+  if (tag.kcal === undefined || quelle !== 'import') return null;
+  return h('p', { class: 'klein abstand' }, `Werte aus Yazio${tag.ungenau ? ', Eiweiß ungenau' : ''}.${quelleWahl(S.state.einstellungen, d) === 'auto' ? ' Mit deinem ersten Eintrag zählt für diesen Tag nur noch die App.' : ''}`);
 }
 
 function mahlzeitKarte(d, m) {

@@ -10,7 +10,7 @@ import { wochenWertung, tagBewertung } from './bewertung.js';
 import { tagWertung, wochenProzent } from './wertung.js';
 import { SAMMLUNGEN } from './state.js';
 import { KATEGORIEN, NAEHRWERTE } from './rezepte.js';
-import { alleTage } from './essen.js';
+import { alleTage, quelleWahl } from './essen.js';
 import { WERTE_100G, fehlendeWerte } from './lebensmittel.js';
 import { fmt } from './zahl.js';
 import { de, montag, plusTage, kw, WT_LANG } from './datum.js';
@@ -36,7 +36,7 @@ function referenzGewicht(state, heuteIso) {
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
 export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', lebensmittel: '/lebensmittel.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 15;
+export const LIESMICH_VERSION = 16;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -76,6 +76,7 @@ export function exportDaten(state, heuteIso, tageZahl) {
     })(),
     minimalversion_heute: minimalAktiv(e, heuteIso),
     minimalversion_zeitraeume: modusListe(e).filter((m) => m.art === 'minimal').map((m) => ({ von: m.von, bis: m.bis || null })),
+    ernaehrungsquelle_heute: quelleWahl(e, heuteIso),
     ziele_heute: Object.fromEntries(Object.keys(ZIEL_INFO).map((k) => [k, zielWert(state.ziele, k, heuteIso)])),
     ziel_aenderungen: state.ziele.filter((z) => z.gueltig_ab !== e.start).map(({ schluessel, gueltig_ab, wert }) => ({ schluessel, gueltig_ab, wert })),
     wochenplan: Object.fromEntries(Object.entries(e.plan.wochenplan).map(([wt, p]) => [WT_LANG[wt - 1], p.text || p.typ])),
@@ -119,7 +120,7 @@ export function standDatei(state, heuteIso, zeitText, version) {
     '',
     `## Heute (${de(heuteIso)})`,
     '',
-    `- Kalorien: ${z(t.kcal, ' kcal')} (Ziel ${fmt(b.ziele.kcal.ziel)}, grün ${fmt(b.ziele.kcal.min)}–${fmt(b.ziele.kcal.max)}) → ${b.kcal}`,
+    `- Kalorien: ${z(t.kcal, ' kcal')} (Ziel ${fmt(b.ziele.kcal.ziel)}, grün ${fmt(b.ziele.kcal.min)}–${fmt(b.ziele.kcal.max)}) → ${b.kcal}${t.ernaehrung_quelle ? ` · Quelle: ${t.ernaehrung_quelle === 'app' ? 'App-Einträge' : 'Yazio-Import'}` : ''}`,
     `- Eiweiß: ${z(t.eiweiss_g, ' g')} (grün ab ${fmt(b.ziele.eiweiss.min)}) → ${b.eiweiss}`,
     `- Schritte: ${z(t.schritte)} (Ziel ${fmt(b.ziele.schritte.ziel)}) → ${b.schritte}${b.schritteErsetzt ? ' (Fußball ersetzt Schritte)' : ''}`,
     `- Training: ${u ? `Urlaub, kein Wochenplan (${studioText(u)})` : b.plan ? b.plan.text || b.plan.typ : 'kein Trainingsziel'} → ${b.training}${b.einheiten.length ? ` (${b.einheiten.map((e) => (e.typ === 'kraft' ? e.einheit : `${e.art} ${e.dauer_min || ''} Min.`)).join(', ')})` : ''}`,
@@ -262,7 +263,7 @@ ${ziele}
 
 ## Bewertung in der App (zum Verständnis)
 
-Drei Bereiche werden getrennt bewertet: Ernährung (Kalorien-Korridor und Eiweiß), Training (nur an Plantagen), Schritte. Es gibt bewusst keinen Gesamtwert. Hauptkennzahl ist der Bauchumfang, beim Gewicht zählt der 7-Tage-Schnitt. Tageswerte der Ernährung kommen aus dem Import (Yazio) oder, ab 1.35, aus den Einträgen in der App: Hat ein Tag in stand.md "ernaehrung_quelle": "app", sind seine 8 Nährwerte aus App-Einträgen berechnet; "mindestens" nennt Felder, bei denen einem Eintrag der Wert fehlt (die Summe ist dann eine Untergrenze). Ein Import vom Typ tag wird für solche Tage weiter gespeichert, aber nicht mit den App-Werten vermischt.
+Drei Bereiche werden getrennt bewertet: Ernährung (Kalorien-Korridor und Eiweiß), Training (nur an Plantagen), Schritte. Es gibt bewusst keinen Gesamtwert. Hauptkennzahl ist der Bauchumfang, beim Gewicht zählt der 7-Tage-Schnitt. Tageswerte der Ernährung kommen aus dem Import (Yazio) oder, ab 1.35, aus den Einträgen in der App. In stand.md steht je Tag die Quelle der 8 Nährwerte: "ernaehrung_quelle": "import" oder "app" (aus App-Einträgen berechnet). Welche zählt, stellt der Nutzer in der App ein ("ernaehrungsquelle_heute": auto, import oder app); "mindestens" nennt Felder, bei denen einem Eintrag der Wert fehlt (die Summe ist dann eine Untergrenze). Ein Import vom Typ tag wird für App-Tage weiter gespeichert, aber nicht mit den App-Werten vermischt. In der Testphase nutzt der Nutzer Yazio und App parallel: Yazio-Tageswerte bitte weiter als Typ tag importieren, auch für Tage mit App-Einträgen.
 
 **Nährwerte (ab 1.24):** Die App zeigt alle 8 Werte (kcal, Fett, gesättigte Fette, Kohlenhydrate, Zucker, Ballaststoffe, Eiweiß, Salz) und liefert im Check-in den Wochenschnitt aller 8. Den Bereich Ernährung bestimmen weiterhin nur Kalorien und Eiweiß (Untergrenze). Eigene Farben ohne Einfluss: Fett grün zwischen fett_min und fett_max, Salz grün bis salz_max, gelb bis salz_gelb_max, Eiweiß über eiweiss_max gelb („über Obergrenze“). Eine Quark-Tagesgrenze gibt es nicht mehr.
 

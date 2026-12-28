@@ -13,6 +13,7 @@ const FUNKTIONEN = {
   fotos: ['Überblenden', 'Datum ändern', 'Foto löschen'],
   mehr: ['Produktdaten: Open Food Facts, Lizenz ODbL', 'Blutwert eintragen', 'Supplement hinzufügen', 'Zeitraum eintragen', 'Heute beenden', 'Sicherung erstellen', 'Wiederherstellen', 'health-data.json importieren', 'Export: 4 Wochen', 'Export: alles', 'Testdaten anzeigen', 'Alle Daten löschen', 'Snack', 'Bänder'],
   rezepte: ['Rezept bearbeiten', 'Rezept löschen'],
+  vergleich: ['Ernährungsquelle', 'Vergleichen ab', 'Durchschnittliche Abweichung', 'Klappt es im Alltag?'],
   scannen: ['Barcode scannen', 'Taschenlampe an', 'Nummer eintippen', 'Gemerkte Barcodes', 'Kamera erneut versuchen'],
   lebensmittel: ['Neues Lebensmittel', 'Lebensmittel löschen', 'Menge berechnen', '+ Portion', 'Suchen (Name, Marke, Barcode)'],
   cloud: ['Verbinden', 'Verbindung trennen', 'Eingang von Claude', 'Satz kopieren', 'autoImportOhneVorschau'],

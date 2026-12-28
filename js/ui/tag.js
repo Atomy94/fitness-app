@@ -3,7 +3,7 @@
 import { S, speichern, heuteIso } from '../store.js';
 import { kmText } from '../core/cardio.js';
 import { h, karte, zahlFeld, textFeld, wahl, punkt, marke, STATUS_TEXT } from './dom.js';
-import { eintraegeAm } from '../core/essen.js';
+import { quelleAm } from '../core/essen.js';
 import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
@@ -57,7 +57,7 @@ export function tagFormular(datum, { voll = false, onChange = () => {} } = {}) {
   const teile = [];
   if (voll) {
     teile.push(karte('Ernährung (aus Yazio)',
-      eintraegeAm(S.state, datum).length ? h('p', { class: 'klein abstand-u' }, 'Für diesen Tag zählen deine Einträge unter „Essen“. Die Werte hier werden getrennt gespeichert.') : null,
+      quelleAm(S.state, datum) === 'app' ? h('p', { class: 'klein abstand-u' }, 'Für diesen Tag zählen deine Einträge unter „Essen“. Die Werte hier werden getrennt gespeichert.') : null,
       naehrFelder(datum, () => onChange()),
       tag.ungenau ? h('button', { type: 'button', class: 'knopf schmal', onclick: () => { setzeFeld(datum, 'ungenau', null); onChange(true); } }, 'Markierung „Werte ungenau“ entfernen') : null,
     ));

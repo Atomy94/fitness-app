@@ -102,18 +102,50 @@ export function summe(eintraege) {
   return { werte, mindestens };
 }
 
+/** Einstellung „Ernährungsquelle“: Schlüssel → [Name, Erklärung] */
+export const QUELLEN_WAHL = {
+  auto: ['Automatisch', 'App, sobald der Tag mindestens einen Eintrag hat, sonst Yazio'],
+  import: ['Yazio-Import', 'Immer die importierten Werte; deine Einträge werden nur verglichen'],
+  app: ['App', 'Immer deine Einträge; Tage ohne Einträge bleiben leer'],
+};
+
+/** Eingestellte Quelle an einem Tag. Gespeichert mit gueltig_ab, damit Umstellen keine vergangenen Tage ändert. */
+export function quelleWahl(einstellungen, datum) {
+  const l = ((einstellungen || {}).ernaehrungsquelle || []).filter((x) => x.gueltig_ab <= datum).sort((a, b) => (a.gueltig_ab < b.gueltig_ab ? 1 : -1));
+  return l.length && QUELLEN_WAHL[l[0].wahl] ? l[0].wahl : 'auto';
+}
+
+export function setzeQuelle(einstellungen, wahl, ab) {
+  einstellungen.ernaehrungsquelle = [...(einstellungen.ernaehrungsquelle || []).filter((x) => x.gueltig_ab < ab), { gueltig_ab: ab, wahl }];
+}
+
+/** Quelle der Nährwerte eines Tages: 'app' oder 'import'. Für Tage mit Einträgen kann sie im Tag festgelegt sein (ernaehrung_quelle). */
+export function quelleAm(state, datum) {
+  const hatEintraege = eintraegeAm(state, datum).length > 0;
+  const fest = ((state.tage || {})[datum] || {}).ernaehrung_quelle;
+  if (hatEintraege && (fest === 'app' || fest === 'import')) return fest;
+  const wahl = quelleWahl(state.einstellungen, datum);
+  return wahl === 'auto' ? (hatEintraege ? 'app' : 'import') : wahl;
+}
+
+/** Legt die Quelle für einen einzelnen Tag fest. */
+export const setzeTagQuelle = (state, datum, quelle) => { (state.tage[datum] ||= { datum }).ernaehrung_quelle = quelle; };
+
 /**
- * Tageswerte, wie sie angezeigt und bewertet werden: Sobald der Tag Einträge hat, kommen die 8 Nährwerte
- * aus der App (quelle 'app'), sonst aus dem Import. Beides wird nie vermischt; alles andere (Schritte …) bleibt.
+ * Tageswerte, wie sie angezeigt und bewertet werden: je nach quelleAm() die 8 Nährwerte aus den Einträgen oder aus
+ * dem Import. Beides wird nie vermischt; alles andere (Schritte …) bleibt. ernaehrung_quelle steht dabei, sobald Nährwerte da sind.
  */
 export function tagWerte(state, datum) {
   const tag = (state.tage || {})[datum] || {};
+  if (quelleAm(state, datum) === 'import') {
+    const { ernaehrung_quelle, ...rest } = tag;
+    return WERT_FELDER.some((f) => typeof tag[f] === 'number') ? { ...rest, ernaehrung_quelle: 'import' } : rest;
+  }
   const liste = eintraegeAm(state, datum);
-  if (!liste.length) return tag;
-  const { ungenau, ...rest } = tag; // "ungenau" betrifft nur die importierten Werte
+  const { ungenau, ernaehrung_quelle, ...rest } = tag; // "ungenau" betrifft nur die importierten Werte
   for (const f of WERT_FELDER) delete rest[f];
   const s = summe(liste);
-  return { ...rest, datum, ...s.werte, ...(s.mindestens.length ? { mindestens: s.mindestens } : {}), ernaehrung_quelle: 'app' };
+  return { ...rest, datum, ...s.werte, ...(s.mindestens.length ? { mindestens: s.mindestens } : {}), ...(liste.length ? { ernaehrung_quelle: 'app' } : {}) };
 }
 
 /** Alle Tage mit Werten oder Einträgen, nach Datum. */

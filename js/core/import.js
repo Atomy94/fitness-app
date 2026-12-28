@@ -2,6 +2,7 @@
 // Ablauf: leseImport(text) prüft → verarbeite(state, eintraege) liefert Vorschau UND neuen Stand.
 // Gespeichert wird erst, wenn die App den neuen Stand nach "Übernehmen" übernimmt.
 
+import { quelleAm } from './essen.js';
 import { istDatum, de, plusTage, WT_KURZ, WT_LANG } from './datum.js';
 import { parseZahl, fmt, runde } from './zahl.js';
 import { ZIEL_INFO, setzeZiel } from './ziele.js';
@@ -384,7 +385,7 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
         p.felder.push(...mische(m, e, ['bauch_cm']));
       }
       p.art = !vorhanden ? 'neu' : p.felder.length ? 'aenderung' : 'gleich';
-      if (p.art !== 'gleich' && WERTE_100G.some(([f]) => e[f] !== undefined) && ((state.essen || {})[e.datum] || []).length) p.felder.push({ feld: 'hinweis', alt: null, neu: 'Für diesen Tag zählen deine eigenen Einträge in der App. Die importierten Nährwerte werden getrennt gespeichert.' });
+      if (p.art !== 'gleich' && WERTE_100G.some(([f]) => e[f] !== undefined) && quelleAm(state, e.datum) === 'app') p.felder.push({ feld: 'hinweis', alt: null, neu: 'Für diesen Tag zählen deine eigenen Einträge in der App. Die importierten Nährwerte werden getrennt gespeichert.' });
     } else if (e.typ === 'training') {
       p.titel = `Training ${e.einheit}, ${de(e.datum)}`;
       const i = state.trainings.findIndex((t) => t.typ === 'kraft' && t.datum === e.datum && t.einheit === e.einheit);

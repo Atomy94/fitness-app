@@ -51,7 +51,7 @@ test('Yazio-Werte und App-Werte vermischen sich nie; ohne Einträge gilt wieder 
   const s = basis();
   s.tage[MO] = { datum: MO, kcal: 2200, eiweiss_g: 170, zucker_g: 40, ungenau: true, schritte: 6000, gewicht_kg: 90 };
   const vorher = structuredClone(s.tage[MO]);
-  assert.equal(tagWerte(s, MO), s.tage[MO]);
+  assert.deepEqual(tagWerte(s, MO), { ...s.tage[MO], ernaehrung_quelle: 'import' });
   trageEin(s, MO, [neuerEintrag(lm(s, 'b'), 100, 'g', 'Snacks', T)]);
   const t = tagWerte(s, MO);
   assert.deepEqual([t.kcal, t.eiweiss_g, t.zucker_g, t.ungenau, t.schritte, t.gewicht_kg], [200, 20, undefined, undefined, 6000, 90]);
@@ -77,7 +77,7 @@ test('Bewertung, Wochenschnitt, Check-in, Streak und Export nutzen die App-Werte
   assert.doesNotThrow(() => streak(s, MI));
   assert.deepEqual(alleTage(s).map((t) => [t.datum, t.kcal]), [[MO, 2200], [DI, 2000]]);
   const e = exportDaten(s, DI, 7);
-  assert.deepEqual(e.tage.map((t) => [t.datum, t.kcal, t.ernaehrung_quelle]), [[MO, 2200, 'app'], [DI, 2000, undefined]]);
+  assert.deepEqual(e.tage.map((t) => [t.datum, t.kcal, t.ernaehrung_quelle]), [[MO, 2200, 'app'], [DI, 2000, 'import']]);
   assert.equal(JSON.parse(sicherungText(s, 'x')).daten.essen[MO].length, 1);
 });
 

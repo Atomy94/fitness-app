@@ -4,6 +4,7 @@ import { S, heuteIso, neu, speichern, setzeState, wechsleModus, demoZuruecksetze
 import { h, karte, zahlFeld, textFeld, datumFeld, diagramm, kopiere, marke } from './dom.js';
 import { bestaetige, melde, plusKnopf, sheet } from './bausteine.js';
 import { importiereHealthData, dateiKnopf } from './heute.js';
+import { quelleKarte, vergleichScreen } from './vergleich.js';
 import { VERSION } from '../version.js';
 import { wochenWerte, checkinZeilen, checkinText } from '../core/checkin.js';
 import { leseImport } from '../core/import.js';
@@ -122,6 +123,7 @@ function menue() {
       punkt('checkin', 'Wochen-Check-in', 'Wochenwerte ansehen und für Claude kopieren'),
       punkt('#cloud', 'Claude-Verbindung (Dropbox)', istVerbunden() ? 'Verbunden – Claude kann lesen und Einträge ablegen' : 'Einrichten, damit Claude selbst lesen und ablegen kann'),
       punkt('import', 'Von Claude importieren', 'Datenblock „FITNESS-IMPORT v1“ einfügen'),
+      punkt('vergleich', 'Yazio und App', 'Ernährungsquelle wählen, Werte vergleichen'),
       punkt('gesundheit', 'Gesundheit', 'Blutwerte und Supplements'),
       punkt('modus', 'Modus', (() => { const m = modusAm(S.state.einstellungen, heuteIso()); return m ? `Heute: ${modusTitel(m)} (${zeitraumText(m)}) – ändern oder beenden` : 'Heute: Normal – Urlaub oder Minimalversion eintragen'; })()),
       punkt('einstellungen', 'Einstellungen', 'Modus, Ziele, Grenzwerte, Snacks'),
@@ -365,7 +367,7 @@ function einstellungenScreen() {
   );
 
   return { titel: 'Einstellungen', zurueck, knoten: h('div', null,
-    minimal, phasen, pfad, snacks, baender, fotoKarte,
+    minimal, quelleKarte(), phasen, pfad, snacks, baender, fotoKarte,
     h('p', { class: 'abschnitt' }, 'Ziele und Grenzwerte – Änderungen gelten ab dem gewählten Datum. Vergangene Tage werden weiter mit dem alten Wert bewertet.'),
     [...gruppen].map(([name, keys]) => karte(name, h('ul', { class: 'liste' }, keys.map((k) => zielZeile(k, d))),
       name === 'Schritte' ? h('p', { class: 'klein abstand' }, 'Die Phasen (5.000 → 7.000 → 8.000) sind mehrere Einträge beim „Tagesziel (Phase)“ mit unterschiedlichem Datum.') : null)),
@@ -570,6 +572,7 @@ function datenScreen() {
 
 export function mehrScreen([sub, von]) {
   if (sub === 'checkin') return checkinScreen();
+  if (sub === 'vergleich') return vergleichScreen();
   if (sub === 'info') return infoScreen();
   if (sub === 'import') return importScreen();
   if (sub === 'gesundheit') return gesundheitScreen();
