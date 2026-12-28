@@ -13,6 +13,7 @@ const FUNKTIONEN = {
   fotos: ['Überblenden', 'Datum ändern', 'Foto löschen'],
   mehr: ['Blutwert eintragen', 'Supplement hinzufügen', 'Zeitraum eintragen', 'Heute beenden', 'Sicherung erstellen', 'Wiederherstellen', 'health-data.json importieren', 'Export: 4 Wochen', 'Export: alles', 'Testdaten anzeigen', 'Alle Daten löschen', 'Snack', 'Bänder'],
   rezepte: ['Rezept bearbeiten', 'Rezept löschen'],
+  lebensmittel: ['Neues Lebensmittel', 'Lebensmittel löschen', 'Menge berechnen', '+ Portion', 'Suchen (Name, Marke, Barcode)'],
   cloud: ['Verbinden', 'Verbindung trennen', 'Eingang von Claude', 'Satz kopieren', 'autoImportOhneVorschau'],
   essen: ['Heute gesamt', 'Tageswerte eintragen', 'Eigenes Tracking folgt'],
 };

@@ -6,7 +6,7 @@ export const REITER = ['heute', 'essen', 'training', 'fortschritt', 'mehr'];
 /** Bildschirm (Adresse) → Reiter, unter dem er wohnt */
 export const HEIMAT = {
   heute: 'heute', essen: 'essen', training: 'training', fortschritt: 'fortschritt', mehr: 'mehr',
-  kalender: 'fortschritt', schlaf: 'fortschritt', tag: 'fortschritt', fotos: 'fortschritt', rezepte: 'mehr', cloud: 'mehr',
+  kalender: 'fortschritt', schlaf: 'fortschritt', tag: 'fortschritt', fotos: 'fortschritt', rezepte: 'mehr', lebensmittel: 'essen', cloud: 'mehr',
 };
 
 /** Umschalter oben im Reiter „Fortschritt“ */
@@ -20,6 +20,7 @@ const MEHRERE_EINGAENGE = {
   tag: ['kalender', 'heute', 'essen', 'schlaf', 'training'],
   fotos: ['fortschritt', 'mehr', 'heute'],
   rezepte: ['mehr', 'essen'],
+  lebensmittel: ['essen', 'mehr'],
   'mehr/checkin': ['mehr', 'fortschritt'],
 };
 

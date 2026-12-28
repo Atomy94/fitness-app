@@ -10,6 +10,7 @@ function setze(el, attrs) {
     if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'class') el.setAttribute('class', v);
     else if (k === 'value') el.value = v;
+    else if (k === 'style') el.style.cssText = v; // als Attribut würde es die Content-Security-Policy blockieren
     else if (v === true) el.setAttribute(k, '');
     else el.setAttribute(k, v);
   }

@@ -7,6 +7,7 @@ import { parseZahl, fmt, runde } from './zahl.js';
 import { ZIEL_INFO, setzeZiel } from './ziele.js';
 import { neueId } from './state.js';
 import { KATEGORIEN, neuesRezept } from './rezepte.js';
+import { neuesLebensmittel, pruefeVollstaendig, findeLebensmittel, mischePortionen, barcodeLesen, WERTE_100G } from './lebensmittel.js';
 import { REGIONEN } from './check.js';
 import { CARDIO_QUELLEN } from './cardio.js';
 import { MODUS_ARTEN, modusEintragen, modusFehler, modusTitel, zeitraumText } from './modus.js';
@@ -47,6 +48,12 @@ export const FELDER = {
     name: ['text*'], kategorie: ['kategorie'], bezug: ['bezug'], portion: ['text'], zutaten: ['zutaten'], notiz: ['text'],
     kcal: Z(0, 15000), eiweiss_g: Z(0, 1000), kh_g: Z(0, 2000), fett_g: Z(0, 1000),
     ges_fett_g: Z(0, 500), zucker_g: Z(0, 1000), ballaststoffe_g: Z(0, 500), salz_g: Z(0, 100),
+    topf_g: Z(1, 50000), portion_g: Z(1, 5000), // ab 1.34: Gewichte für „1/6 Topf“ und „1 Portion“
+  },
+  // ab 1.34: Lebensmittel mit Werten pro 100 g (siehe js/core/lebensmittel.js)
+  lebensmittel: {
+    name: ['text*'], marke: ['text'], barcode: ['barcode'], portionen: ['portionen'],
+    ...Object.fromEntries(WERTE_100G.map(([feld, , , , max]) => [feld, Z(0, max)])),
   },
   // Einheit des Trainingsplans (z. B. "Kraft A"): ersetzt die Übungsliste dieser Einheit komplett.
   einheit: { name: ['text*'], uebungen: ['planuebungen*'] },
@@ -73,13 +80,14 @@ export const FELD_NAMEN = {
   kniebeugen_max: 'Kniebeugen am Stück', quelle: 'Quelle', ungueltig: 'Ungültig', grund: 'Grund',
   wert: 'Wert', wert_text: 'Wert (Text)', norm_min: 'Norm ab', norm_max: 'Norm bis', name: 'Name',
   kategorie: 'Kategorie', bezug: 'Nährwerte gelten', portion: 'Portion', zutaten: 'Zutaten',
+  marke: 'Marke', barcode: 'Barcode', portionen: 'Portionen', topf_g: 'Ganzer Topf (g)', portion_g: 'Portion (g)',
   plantag: 'Plan', modus: 'Modus', von: 'Von', bis: 'Bis', hinweis: 'Achtung', wochentag: 'Wochentag', minuten: 'Minuten', wahl: 'Auswahl', gueltig_ab: 'Gültig ab', text: 'Anzeigetext',
 };
 
-const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus' };
+const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', lebensmittel: 'Lebensmittel', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus' };
 const MESSWERTE = new Set(['schlaf_h', 'schlaf_tief_min', 'schlaf_rem_min', 'schlaf_leicht_min', 'schlaf_wach_min', 'einschlafen', 'aufwachen', 'ruhepuls', 'hrv_ms']);
 const CHECK_FELDER = ['check_muskelkater', 'check_schlaf', 'check_energie', 'check_regionen', 'check_vorschlag', 'check_angenommen', 'ersetzt'];
-const OHNE_DATUM = ['ziel', 'rezept', 'einheit', 'plantag', 'modus'];
+const OHNE_DATUM = ['ziel', 'rezept', 'lebensmittel', 'einheit', 'plantag', 'modus'];
 const PLAN_ARTEN = ['kraft', 'laufband', 'bonus', 'fussball', 'frei'];
 const PLAN_ART_NAMEN = { kraft: 'Kraft (Pflicht)', laufband: 'Laufband', bonus: 'Kraft (Bonus)', fussball: 'Fußball', frei: 'kein Trainingsziel' };
 
@@ -192,6 +200,22 @@ function pruefeWert(spec, wert, wo, fehler) {
   if (typ === 'bezug') {
     if (wert !== 'portion' && wert !== '100g') { fehler.push(`${wo}: muss "portion" oder "100g" sein.`); return undefined; }
     return wert;
+  }
+  if (typ === 'barcode') {
+    const code = barcodeLesen(wert);
+    if (!code) { fehler.push(`${wo}: ein Barcode besteht aus 8 bis 14 Ziffern (ist: ${JSON.stringify(wert)}).`); return undefined; }
+    return code;
+  }
+  if (typ === 'portionen') {
+    if (!Array.isArray(wert)) { fehler.push(`${wo}: muss eine Liste sein.`); return undefined; }
+    const aus = [];
+    wert.forEach((p, i) => {
+      const w = `${wo}[${i + 1}]`;
+      if (!p || typeof p !== 'object' || typeof p.name !== 'string' || !p.name.trim()) { fehler.push(`${w}: jede Portion braucht einen "name" (z. B. "1 Stück").`); return; }
+      const gramm = pruefeWert(Z(0.1, 10000), p.gramm, `${w}.gramm`, fehler);
+      if (gramm !== undefined) aus.push({ name: p.name.trim(), gramm });
+    });
+    return aus;
   }
   if (typ === 'zutaten') {
     if (!Array.isArray(wert)) { fehler.push(`${wo}: muss eine Liste sein.`); return undefined; }
@@ -409,6 +433,20 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       const diff = mische(r, e, Object.keys(FELDER.rezept).filter((f) => f !== 'name'));
       p.felder = diff.map((d) => (d.feld === 'zutaten' ? { feld: 'zutaten', alt: d.alt ? `${d.alt.length} Zutaten` : null, neu: d.neu.map((z) => `${z.menge} ${z.name}`.trim()).join(', ') } : d));
       p.art = !vorhanden ? 'neu' : p.felder.length ? 'aenderung' : 'gleich';
+    } else if (e.typ === 'lebensmittel') {
+      p.titel = `Lebensmittel „${e.name}“${e.marke ? ` (${e.marke})` : ''}`;
+      if (!Array.isArray(state.lebensmittel)) state.lebensmittel = [];
+      let l = findeLebensmittel(state.lebensmittel, e.name, e.marke);
+      const vorhanden = !!l;
+      if (!l) { l = neuesLebensmittel({ name: e.name, marke: e.marke || '', quelle: 'Claude' }); state.lebensmittel.push(l); }
+      const doppelt = e.barcode && state.lebensmittel.find((x) => x !== l && x.barcode === e.barcode);
+      const portionen = e.portionen && mischePortionen(l.portionen, e.portionen);
+      const text = (liste) => liste.map((x) => `${x.name} = ${fmt(x.gramm, 1)} g`).join(', ');
+      p.felder = mische(l, { ...e, portionen }, ['barcode', ...WERTE_100G.map(([f]) => f), 'portionen'])
+        .map((d) => (d.feld === 'portionen' ? { feld: 'portionen', alt: d.alt && d.alt.length ? text(d.alt) : null, neu: text(d.neu) } : d));
+      pruefeVollstaendig(l);
+      p.art = !vorhanden ? 'neu' : p.felder.length ? 'aenderung' : 'gleich';
+      if (doppelt) p.felder.push({ feld: 'hinweis', alt: null, neu: `Diesen Barcode hat schon „${doppelt.name}“.` });
     } else if (e.typ === 'einheit') {
       p.titel = `Trainingsplan: Einheit „${e.name}“`;
       const plan = state.einstellungen.plan;

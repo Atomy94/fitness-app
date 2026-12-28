@@ -97,6 +97,7 @@ function menue() {
   const punkt = (ziel, name, text) => h('a', { href: ziel.startsWith('#') ? ziel : `#mehr/${ziel}` }, h('span', { class: 'wachs' }, h('b', null, name), h('div', { class: 'klein' }, text)), h('span', { class: 'pfeil' }, '›'));
   return { titel: 'Mehr', knoten: h('div', null,
     karte(null, h('div', { class: 'liste' },
+      punkt('#lebensmittel', 'Lebensmittel', 'Nährwerte pro 100 g und Portionen, suchen und anlegen'),
       punkt('#rezepte', 'Rezepte', 'Frühstück, Mittagessen, Abendessen, Snacks mit Mengen und Nährwerten'),
       punkt('#fotos', 'Fortschrittsfotos', 'Fotos aufnehmen, Vorher/Nachher vergleichen'),
       punkt('checkin', 'Wochen-Check-in', 'Wochenwerte ansehen und für Claude kopieren'),

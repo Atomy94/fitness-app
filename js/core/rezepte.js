@@ -1,6 +1,7 @@
 // Rezepte: gängige Mahlzeiten mit Mengen und Nährwerten, sortiert nach Kategorie.
 // Ein Rezept: { id, name, kategorie, bezug: 'portion' | '100g', portion (Text), zutaten: [{ name, menge }],
-//               kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz }
+//               kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz,
+//               portion_g, topf_g (optional: Gewicht einer Portion / des fertigen Topfs, siehe lebensmittel.js) }
 
 export const KATEGORIEN = ['Frühstück', 'Mittagessen', 'Abendessen', 'Snacks'];
 
@@ -21,13 +22,6 @@ const id = () => `r-${Date.now().toString(36)}-${++zaehler}-${Math.random().toSt
 
 export function neuesRezept(kategorie = KATEGORIEN[0]) {
   return { id: id(), name: '', kategorie, bezug: 'portion', portion: '', zutaten: [], notiz: '' };
-}
-
-/** Nährwerte eines Rezepts "pro 100 g" für eine Menge in Gramm. */
-export function fuerMenge(rezept, gramm) {
-  const aus = {};
-  for (const [feld] of NAEHRWERTE) if (typeof rezept[feld] === 'number') aus[feld] = (rezept[feld] * gramm) / 100;
-  return aus;
 }
 
 const nimm = (ziel, quelle, zuordnung) => {

@@ -60,6 +60,7 @@ export function essenScreen() {
     karte('Mahlzeiten', h('p', { class: 'fett' }, 'Eigenes Tracking folgt'),
       h('p', { class: 'klein abstand-s' }, 'Hier erscheinen später Frühstück, Mittagessen, Abendessen und Snacks. Bis dahin kommen die Werte aus Yazio über den Import.')),
     karte(null, h('div', { class: 'liste' },
+      listenZeile({ titel: 'Lebensmittel', unter: 'Suchen, anlegen, Mengen berechnen', href: '#lebensmittel' }),
       listenZeile({ titel: 'Rezepte', unter: 'Mengen und Nährwerte nachschlagen', href: '#rezepte' }),
       listenZeile({ titel: 'Gestern', unter: 'Werte ansehen oder nachtragen', href: `#tag/${plusTage(d, -1)}` }),
     )),

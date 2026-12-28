@@ -10,7 +10,7 @@ import { modiAusMinimal } from './modus.js';
 import { BAENDER_START } from './band.js';
 import { urlaubVorlage, URLAUB_EINHEITEN_START, referenzenFestschreiben } from './urlaub.js';
 
-export const SAMMLUNGEN = ['tage', 'trainings', 'messungen', 'blutwerte', 'ziele', 'einstellungen', 'checkins', 'rezepte'];
+export const SAMMLUNGEN = ['tage', 'trainings', 'messungen', 'blutwerte', 'ziele', 'einstellungen', 'checkins', 'rezepte', 'lebensmittel'];
 
 export function neueId() {
   if (globalThis.crypto && globalThis.crypto.randomUUID) return globalThis.crypto.randomUUID();
@@ -75,6 +75,7 @@ export function leererState(heuteIso) {
     einstellungen: standardEinstellungen(start),
     checkins: {},
     rezepte: [],
+    lebensmittel: [], // Nährwerte pro 100 g (js/core/lebensmittel.js)
   };
 }
 

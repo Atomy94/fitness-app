@@ -10,6 +10,7 @@ import { wochenWertung, tagBewertung } from './bewertung.js';
 import { tagWertung, wochenProzent } from './wertung.js';
 import { SAMMLUNGEN } from './state.js';
 import { KATEGORIEN, NAEHRWERTE } from './rezepte.js';
+import { WERTE_100G, fehlendeWerte } from './lebensmittel.js';
 import { fmt } from './zahl.js';
 import { de, montag, plusTage, kw, WT_LANG } from './datum.js';
 import { modusAm, modusListe, modusTitel, zeitraumText } from './modus.js';
@@ -33,8 +34,8 @@ function referenzGewicht(state, heuteIso) {
 }
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
-export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 13;
+export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', lebensmittel: '/lebensmittel.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
+export const LIESMICH_VERSION = 14;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -96,6 +97,7 @@ export function exportDaten(state, heuteIso, tageZahl) {
 export function exportText(state, heuteIso, tageZahl) {
   const daten = exportDaten(state, heuteIso, tageZahl);
   daten.rezepte = (state.rezepte || []).map(ohneId);
+  daten.lebensmittel = (state.lebensmittel || []).map(ohneId);
   return `FITNESS-EXPORT v1 (aus der Fitness-App, ${de(heuteIso)})\n${JSON.stringify(daten)}`;
 }
 
@@ -151,12 +153,28 @@ export function rezepteDatei(state, heuteIso) {
       zeilen.push(`### ${r.name}`, '');
       const werte = NAEHRWERTE.filter(([f]) => typeof r[f] === 'number').map(([f, name, einheit, st]) => `${name} ${fmt(r[f], st)} ${einheit}`);
       zeilen.push(`Nährwerte ${r.bezug === '100g' ? 'pro 100 g' : `pro Portion${r.portion ? ` (${r.portion})` : ''}`}: ${werte.join(' · ') || 'keine Angaben'}`);
+      const gewichte = [r.portion_g ? `1 Portion = ${fmt(r.portion_g)} g` : null, r.topf_g ? `ganzer Topf = ${fmt(r.topf_g)} g` : null].filter(Boolean);
+      if (gewichte.length) zeilen.push('', `Gewicht: ${gewichte.join(' · ')}`);
       if (r.zutaten && r.zutaten.length) zeilen.push('', ...r.zutaten.map((z) => `- ${z.menge ? z.menge + ' ' : ''}${z.name}`));
       if (r.notiz) zeilen.push('', `Notiz: ${r.notiz}`);
       zeilen.push('');
     }
   }
   return zeilen.join('\n');
+}
+
+/** lebensmittel.md: eine Tabellenzeile je Lebensmittel, damit auch lange Listen kurz bleiben. */
+export function lebensmittelDatei(state, heuteIso) {
+  const liste = [...(state.lebensmittel || [])].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const zelle = (t) => String(t || '').replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+  return [
+    '# Fitness-App: Lebensmittel', '',
+    `Stand ${de(heuteIso)}, ${liste.length} Lebensmittel. Alle Nährwerte pro 100 g. „fehlt“ = Wert unbekannt (nicht 0). Wird bei jedem Abgleich überschrieben. Neue oder geänderte Lebensmittel bitte als Import-Eintrag vom Typ \`lebensmittel\` ablegen (siehe LIESMICH).`, '',
+    `| Name | Marke | ${WERTE_100G.map(([, name, einheit]) => (einheit === 'kcal' ? 'kcal' : `${name} (g)`)).join(' | ')} | Portionen | Barcode | Quelle | Unvollständig |`,
+    `|${'---|'.repeat(WERTE_100G.length + 6)}`,
+    ...liste.map((l) => `| ${zelle(l.name)} | ${zelle(l.marke)} | ${WERTE_100G.map(([f, , , st]) => (typeof l[f] === 'number' ? fmt(l[f], st) : 'fehlt')).join(' | ')} | ${zelle((l.portionen || []).map((p) => `${p.name} = ${fmt(p.gramm, 1)} g`).join(', '))} | ${zelle(l.barcode)} | ${zelle(l.quelle)} | ${fehlendeWerte(l).length ? 'ja' : 'nein'} |`),
+    '',
+  ].join('\n');
 }
 
 export function sicherungText(state, erstelltIso) {
@@ -179,6 +197,7 @@ Die App läuft auf seinem iPhone und gleicht diesen Ordner ab, sobald sie geöff
 |---|---|---|
 | \`stand.md\` | Aktueller Stand: heute, laufende Woche, Daten der letzten 8 Wochen als JSON | App (überschreibt) |
 | \`rezepte.md\` | Alle Rezepte mit Mengen und Nährwerten | App (überschreibt) |
+| \`lebensmittel.md\` | Alle Lebensmittel mit Nährwerten pro 100 g und Portionen (ab 1.34) | App (überschreibt) |
 | \`sicherung/fitness-sicherung.json\` | Vollständige Sicherung aller Daten | App (überschreibt) |
 | \`eingang/\` | Neue Einträge von dir | **Du** (neue Datei anlegen) |
 | \`erledigt/\` | Von der App verarbeitete Einträge | App (verschiebt) |
@@ -187,11 +206,11 @@ Die App läuft auf seinem iPhone und gleicht diesen Ordner ab, sobald sie geöff
 ## Daten lesen
 
 Lies \`stand.md\`. Die Zeile „Erzeugt am …“ zeigt, wie aktuell der Stand ist. Ist er älter als erwartet, bitte den Nutzer, die App kurz zu öffnen.
-Für Rezepte lies \`rezepte.md\`. Die Sicherung brauchst du nur für Fragen zu Tagen, die länger als 8 Wochen zurückliegen.
+Für Rezepte lies \`rezepte.md\`, für Lebensmittel \`lebensmittel.md\`. Die Sicherung brauchst du nur für Fragen zu Tagen, die länger als 8 Wochen zurückliegen.
 
 ## Daten hinzufügen oder ändern
 
-Ändere **nie** \`stand.md\`, \`rezepte.md\` oder die Sicherung – die App überschreibt sie.
+Ändere **nie** \`stand.md\`, \`rezepte.md\`, \`lebensmittel.md\` oder die Sicherung – die App überschreibt sie.
 Lege stattdessen **eine neue Textdatei** im Ordner \`eingang/\` an, z. B. \`eingang/import-2026-11-15-1930.md\`.
 Der Dateiinhalt ist genau ein Block in diesem Format (kein weiterer Text davor oder danach):
 
@@ -207,6 +226,7 @@ FITNESS-IMPORT v1
     { "typ": "ziel", "gueltig_ab": "2026-12-07", "schluessel": "kcal_mo_sa_min", "wert": 2350 },
     { "typ": "blutwert", "datum": "2026-11-12", "name": "Ferritin", "wert": 250, "einheit": "ng/ml", "norm_min": 30, "norm_max": 400 },
     { "typ": "rezept", "name": "Linsensuppe", "kategorie": "Mittagessen", "bezug": "100g", "kcal": 85, "eiweiss_g": 5.2, "zutaten": [ { "name": "Rote Linsen", "menge": "300 g" } ] },
+    { "typ": "lebensmittel", "name": "Banane", "marke": "", "kcal": 89, "fett_g": 0.3, "ges_fett_g": 0.1, "kh_g": 20, "zucker_g": 17, "ballaststoffe_g": 2, "eiweiss_g": 1.1, "salz_g": 0, "portionen": [ { "name": "1 Stück", "gramm": 120 } ] },
     { "typ": "einheit", "name": "Kraft A", "uebungen": [ { "name": "Liegestütze", "saetze": 3, "wdh": "8-12", "kg": 0, "pause_sek": 60, "notiz": "2 Wdh. Reserve", "schwer": { "name": "Liegestütze Füße erhöht", "wdh": "6-10", "notiz": "Füße auf einem Stuhl" } }, { "name": "Seitstütz", "saetze": 2, "sek": 40, "pause_sek": 30 } ] },
     { "typ": "plantag", "wochentag": "Sa", "art": "bonus", "einheit": "Kraft C", "text": "Kraft C oder Studio (Bonus)", "wahl": [ { "text": "Alleine", "einheit": "Kraft C" }, { "text": "Im Studio", "einheit": "Studio" } ], "gueltig_ab": "2026-11-21" },
     { "typ": "modus", "art": "urlaub", "von": "2026-12-31", "bis": "2027-01-09", "name": "Reise" }
@@ -218,7 +238,7 @@ Der Nutzer sieht beim nächsten Öffnen der App eine Vorschau (alter Wert → ne
 
 ### Regeln
 
-- Pflicht sind nur \`typ\` und \`datum\` (JJJJ-MM-TT). Ausnahmen: \`ziel\` braucht \`gueltig_ab\`, \`schluessel\`, \`wert\`; \`rezept\` und \`einheit\` brauchen \`name\` und haben kein Datum; \`plantag\` braucht \`wochentag\` und hat kein Datum; \`modus\` braucht \`art\` und \`von\` statt \`datum\`; \`training\` braucht \`einheit\`, \`cardio\` braucht \`art\`, \`blutwert\` braucht \`name\`.
+- Pflicht sind nur \`typ\` und \`datum\` (JJJJ-MM-TT). Ausnahmen: \`ziel\` braucht \`gueltig_ab\`, \`schluessel\`, \`wert\`; \`rezept\`, \`lebensmittel\` und \`einheit\` brauchen \`name\` und haben kein Datum; \`plantag\` braucht \`wochentag\` und hat kein Datum; \`modus\` braucht \`art\` und \`von\` statt \`datum\`; \`training\` braucht \`einheit\`, \`cardio\` braucht \`art\`, \`blutwert\` braucht \`name\`.
 - Nur Felder angeben, die du wirklich kennst. Fehlende Felder und \`null\` lassen vorhandene Werte unverändert. Nichts schätzen oder erfinden.
 - Zahlen mit Punkt (93.4). Ein einziger ungültiger Eintrag führt dazu, dass die App die ganze Datei ablehnt.
 - Unbekannte Felder werden ignoriert. Unbekannte Typen sind ein Fehler.
@@ -230,7 +250,8 @@ Der Nutzer sieht beim nächsten Öffnen der App eine Vorschau (alter Wert → ne
 - **cardio**: art („Laufband“, „Hallenfußball“, „Spaziergang“ werden ausgewertet), dauer_min, km, notiz. Ab 1.25 optional: km_geschaetzt (true = Strecke nur geschätzt, z. B. aus Schritten; die App zeigt „ca.“ und zählt sie nicht zu Bestwerten und km-Summen), quelle ("Laufband", "Uhr", "Schritte" oder "manuell"), puls_schnitt und puls_max (Schläge/Min., ganze Zahlen), kcal_aktiv (aktive Kalorien laut Uhr; fließen NICHT in die Ernährung ein). Beim Fußball ist km freiwillig. Schätze keine Strecke selbst; liefere km_geschaetzt nur, wenn die Quelle selbst schätzt.
 - **messung**: bauch_cm, koerperfett_pct, gewicht_kg, muskelmasse_kg, fettmasse_kg, fettfrei_kg, viszeral, grundumsatz_kcal, liegestuetze_max, kniebeugen_max, quelle („Maßband“, „Tanita“, „Krafttest“), ungueltig, grund
 - **blutwert**: name, wert, wert_text, einheit, norm_min, norm_max
-- **rezept**: name, kategorie (${KATEGORIEN.join(' / ')}), bezug („portion“ oder „100g“), portion, zutaten [ { name, menge } ], kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz. Gleicher Name ergänzt das vorhandene Rezept.
+- **rezept**: name, kategorie (${KATEGORIEN.join(' / ')}), bezug („portion“ oder „100g“), portion, zutaten [ { name, menge } ], kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz. Ab 1.34 optional: topf_g (Gewicht des fertigen Topfs in g, damit „1/6 Topf“ berechnet werden kann) und portion_g (Gewicht einer Portion in g). Gleicher Name ergänzt das vorhandene Rezept.
+- **lebensmittel** (ab 1.34, kein Datum): name (Pflicht), marke, barcode (Text aus 8–14 Ziffern), dazu die 8 Nährwerte **pro 100 g**: kcal, fett_g, ges_fett_g, kh_g, zucker_g, ballaststoffe_g, eiweiss_g, salz_g; portionen [ { name (z. B. „1 Stück“, „1 Dose“, „1 Scheibe“), gramm } ]. Gleicher Name **und** gleiche Marke ergänzen den vorhandenen Eintrag (Portionen mit gleichem Namen werden aktualisiert, andere bleiben); sonst entsteht ein neuer. Fehlt einer der 8 Werte, gilt das Lebensmittel als unvollständig. Übliche Durchschnittswerte für Grundlebensmittel (z. B. Banane, Reis roh) sind erlaubt; bei Markenprodukten nur Werte von der Packung. Sieh vorher in lebensmittel.md nach, was es schon gibt.
 - **einheit** (Trainingsplan, kein Datum): name (z. B. „Kraft A“) und uebungen [ { name, saetze, wdh (Zahl oder Text wie „8-12“), kg (Startgewicht), sek (bei Halteübungen statt wdh), pause_sek (vorgeschriebene Pause nach jedem Satz), notiz, band (ab 1.26: Bandstärke zum Start, z. B. "schwarz"), schwer } ]. \`schwer\` ist optional die anspruchsvollere Version derselben Übung: { name (Pflicht), wdh, kg, sek, saetze, pause_sek, notiz }; was dort fehlt, übernimmt die App von der einfachen Version. Der Nutzer wählt vor dem Training per Knopf zwischen einfacher und anspruchsvoller Version. **Ersetzt die komplette Übungsliste** dieser Einheit; die Reihenfolge zählt (in der Minimalversion werden nur die ersten Übungen gemacht). Den aktuellen Plan findest du in \`stand.md\` unter \`einheiten_plan\`. Nur auf ausdrücklichen Wunsch des Nutzers ändern.
 - **plantag** (Wochenplan, kein Datum): wochentag (Pflicht: 1–7 oder Mo…So), art (kraft = Pflicht, bonus, laufband, fussball, frei), einheit (bei kraft/bonus), minuten (bei laufband), text (Anzeigetext), wahl [ { text, einheit } ] (2–4 Möglichkeiten: die App fragt beim Start, welche Einheit es wird; leere Liste entfernt die Auswahl), gueltig_ab (ab diesem Datum; frühere Tage werden weiter nach dem alten Plan bewertet). Nur gelieferte Felder ändern sich. Einheiten, auf die verwiesen wird, müssen im Plan vorhanden sein oder im selben Block als \`einheit\` davor stehen. Nur auf ausdrücklichen Wunsch des Nutzers ändern.
 - **modus** (ab 1.22, kein Datum): art (Pflicht: urlaub, minimal oder normal), von (Pflicht, JJJJ-MM-TT, inklusive), bis (inklusive; bei urlaub Pflicht, bei minimal leer = bis auf Weiteres), name (optional, z. B. Reiseziel). Setzt den Modus für diesen Zeitraum. Liegt dort schon ein anderer Modus, wird er an dieser Stelle unterbrochen bzw. gekürzt (die Vorschau zeigt das). art "normal" beendet oder entfernt einen Modus im angegebenen Zeitraum (z. B. Urlaub früher beendet: { "typ": "modus", "art": "normal", "von": "2027-01-06", "bis": "2027-01-09" }). Zwei Modi im selben Block dürfen sich nicht überschneiden. Nur auf Wunsch des Nutzers.

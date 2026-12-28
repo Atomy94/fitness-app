@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Nur eigene Dateien; Verbindungen ausschließlich zur Dropbox. Neue Adresse → hier UND in tests/lebensmittel.test.mjs -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Fitness</title>
   <meta name="description" content="Persönliche Fitness-, Ernährungs- und Gesundheits-App">
   <meta name="theme-color" content="#0B0D10">

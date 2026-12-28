@@ -392,6 +392,7 @@ details > summary { cursor: pointer; min-height: var(--tipp); display: flex; ali
 .chips { display: flex; flex-wrap: wrap; gap: var(--a2); margin-top: var(--a2); }
 .chips.mittig { justify-content: center; }
 .chip { display: inline-flex; align-items: center; gap: var(--a1); padding: var(--a1) var(--a3); border-radius: var(--r-pille); background: var(--feld); font-size: var(--t-label); font-weight: 600; white-space: nowrap; }
+button.chip { border: 1px solid var(--glas-rand); min-height: var(--tipp); min-width: var(--tipp); justify-content: center; color: var(--text); }
 .chip .sym { width: 15px; height: 15px; color: var(--text2); stroke-width: 2; }
 .chip.marke { border-width: 1px; }
 

@@ -10,7 +10,9 @@ Entscheidungen selbst und begründe sie kurz. Frag nur, wenn eine Entscheidung d
 - Kein eigener Server, keine Internet-Datenbank, keine kostenpflichtigen Dienste, kein Tracking, keine CDNs, **keine fremden Bibliotheken**.
 - Daten liegen auf dem Gerät in IndexedDB. Hosting der Dateien: GitHub Pages.
 - **Ausnahme auf ausdrücklichen Wunsch des Nutzers (seit 1.2):** optionale Verbindung zur eigenen Dropbox als Schnittstelle zu Claude. Dann liegen Stand, Rezepte und Sicherung zusätzlich im App-Ordner seiner Dropbox. Ohne Verbindung bleibt alles lokal.
-- Essen wird NICHT in der App geloggt. Tageswerte kommen aus Yazio über den Claude-Import.
+- **Zweite Ausnahme (Auftrag vom 28.12.2026):** Für die Barcode-Suche darf die App Open Food Facts abfragen: nur `openfoodfacts.org`, nur beim Scannen oder Suchen, ohne persönliche Daten. Alles andere bleibt lokal. Erzwungen durch die Content-Security-Policy in `index.html` (die Adresse kommt dort erst mit dem Scannen, Punkt 3, dazu).
+- **Eigenes Essens-Tracking (ersetzt Yazio) wird in 5 Punkten gebaut:** 1 Lebensmittelliste (1.34, fertig) · 2 Erfassen · 3 Barcode · 4 Parallelbetrieb · 5 Claude-Schnittstelle. Oberste Regel: ein Eintrag muss so schnell gehen wie in Yazio (häufige Mahlzeiten 2–3 Tipps); „schnell“ schlägt „vollständig“.
+- Bis Punkt 2: Essen wird NICHT in der App geloggt. Tageswerte kommen aus Yazio über den Claude-Import.
 - Rezepte (seit 1.1) dienen nur zum Nachschlagen von Mengen und Nährwerten; sie fließen nicht in die Tageswerte ein.
 - Fortschrittsfotos (seit 1.18) liegen auf dem Gerät und, wenn verbunden, im Dropbox-Ordner `fotos/`, nie im Repository.
 - Noch nicht enthalten: Rezeptrechner mit Topfgewicht, Übungsbilder. Schlafphasen und HRV aus dem Xiaomi Band: App bereit, Kurzbefehl wird ergänzt, sobald das Band da ist.
@@ -58,6 +60,7 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
   zahl.js               deutsche Zahlen lesen/ausgeben
   state.js              Aufbau der Daten, Startzustand, Standardplan
   ziele.js              Zielschlüssel, zielWert(datum), minimalAktiv/urlaubAktiv, Wochenplan je Datum (im Urlaub null)
+  lebensmittel.js       Lebensmittel: 8 Werte pro 100 g, parseMenge (Komma, Brüche), alsAuswahl/berechne (auch Rezepte), tippfehlertolerante Suche
   modus.js              Modus je Zeitraum (normal/minimal/urlaub): modusAm, modusEintragen (schneidet Überschneidungen aus), modusBeenden
   urlaub.js             Urlaubsmodus: Studio-Zähler, Referenzgewicht, Halten, Vorschlag A/B, Rückkehr, Check-in-Einordnung, Vorlage Gym A/B/Band-Zirkel
   bewertung.js          alle Farbregeln, Wochenwertung, 7-Tage-Schnitt, Zielpfad
@@ -87,11 +90,11 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
 js/ui/                  Bildschirme, je ein Modul
   dom.js                Grundlagen: h(), karte(), Felder, Punkte, Diagramm (eigenes SVG)
   bausteine.js          Bausteine des Design-Systems: halbring, kennzahl, statusPille, listenZeile, plusKnopf, sheet, bestaetige, melde, umschalter, funke (kleine Verlaufslinie), setzeSchein
-  heute.js  essen.js (#essen, essenEintragen())  kalender.js  tag.js  training.js  schlaf.js  fortschritt.js  mehr.js  rezepte.js (#rezepte, erreichbar über „Mehr“)  fotos.js (#fotos, über „Fortschritt“ und „Mehr“)
+  heute.js  essen.js (#essen, essenEintragen())  kalender.js  tag.js  training.js  schlaf.js  fortschritt.js  mehr.js  lebensmittel.js (#lebensmittel; mengenRechner(), lebensmittelFormular())  rezepte.js (#rezepte, erreichbar über „Mehr“)  fotos.js (#fotos, über „Fortschritt“ und „Mehr“)
   symbole.js (eigene SVG-Symbole; uebungsArt(name) ordnet Übungen/Sportarten Symbol und Farbgruppe zu; kachel())
   wertung.js (Anzeige der Wertung: große Zahl + drei Bereichsbalken)
   cloud.js (#cloud, Claude-Verbindung)  vorschau.js (Import-Vorschau, von Einfüge-Import und Dropbox-Eingang benutzt)
-tests/                  node:test – funktionen (alle Funktionen von vor dem Umbau vorhanden, Startbilder), halten (Halte-Timer, keine Systemmeldungen), heute (kcal übrig, Gewichtskarte, laufende Bereiche), navigation (Reiter, Zurück, alle Bereiche verlinkt, Farben auf „Essen“), design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
+tests/                  node:test – lebensmittel (Mengen, Portionen, Topf-Anteile, Suche, Import, Sicherheitsregel), funktionen (alle Funktionen von vor dem Umbau vorhanden, Startbilder), halten (Halte-Timer, keine Systemmeldungen), heute (kcal übrig, Gewichtskarte, laufende Bereiche), navigation (Reiter, Zurück, alle Bereiche verlinkt, Farben auf „Essen“), design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
 tools/                  server.mjs (Vorschau), make-icons.mjs
 ```
 
@@ -110,7 +113,8 @@ IndexedDB-Datenbank `fitness-app` (echte Daten) bzw. `fitness-app-demo` (Testdat
 | `ziele` | Liste: `{ id, schluessel, gueltig_ab, wert }` – Schlüssel siehe `ZIEL_INFO` / IMPORT-FORMAT.md |
 | `einstellungen` | `start, profil, phasen, modi[{ art: 'minimal'|'urlaub', von, bis|null, name, referenz_kg }] (bis 1.21: minimal.zeitraeume, wird von ergaenze() übernommen), minimalKraft, urlaubEinheiten, urlaubVorlage, plan{maxMinuten, wochenplan{1..7: { typ, einheit, minuten, text, wahl:[{ text, einheit }] }}, wochenplanAlt[{bis, wochenplan}], einheitHinweise{Name: Text}, baender[stärkste Hilfe … 'ohne'], einheiten{Name:[{ name, saetze, wdh, kg, kg_text, sek, pause_sek, notiz, band, schwer:{ name, wdh, kg, sek, saetze, pause_sek, notiz } }]}, progression}, zielpfad{von,bis}, pauseSek, snacks:[{ id, name, kcal, eiweiss_g, fett_g, hinweis }], vorschlagAbStunde, fotoIntervallTage, autoImportOhneVorschau, supplements, letzteSicherung, eingerichtet, archiv` |
 | `checkins` | Objekt je Montag: `{ verdauung, besonderheiten }` |
-| `rezepte` | Liste: `{ id, name, kategorie (Frühstück/Mittagessen/Abendessen/Snacks), bezug:'portion'|'100g', portion, zutaten:[{ name, menge }], kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz }`. Fehlt die Sammlung (Stand aus 1.0), baut `ergaenze()` sie aus `einstellungen.archiv`. |
+| `rezepte` | Liste: `{ id, name, kategorie (Frühstück/Mittagessen/Abendessen/Snacks), bezug:'portion'|'100g', portion, zutaten:[{ name, menge }], kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz, portion_g, topf_g }` (Gewichte seit 1.34, optional). Fehlt die Sammlung (Stand aus 1.0), baut `ergaenze()` sie aus `einstellungen.archiv`. |
+| `lebensmittel` | Liste (seit 1.34): `{ id, name, marke, barcode, quelle ('eigen'/'Open Food Facts'/'Claude'), kcal, fett_g, ges_fett_g, kh_g, zucker_g, ballaststoffe_g, eiweiss_g, salz_g (pro 100 g), portionen:[{ name, gramm }], unvollstaendig }` |
 | `fotos` | Metadaten der Fortschrittsfotos `[{ id, datum, ansicht (vorne/seite/hinten), hochgeladen, erstellt, uhrzeit }]` (`uhrzeit` seit 1.27); Bilder einzeln unter `foto:<id>` als `{ typ, daten, mini }` (Bytes), dazu `fotos-geloescht` (Dateinamen, die beim Abgleich in der Dropbox gelöscht werden). **Nicht** im Datenstand, nicht in Sicherung, Export oder stand.md. |
 | `entwurf` | laufendes Training (nicht Teil der Sicherung): Übungen mit Sätzen, `startMs`, `angehaltenSeit`, `angehaltenMs` (angehaltene Zeit zählt nicht zur Dauer), `pauseBis` (Satzpause) |
 
@@ -207,6 +211,15 @@ Zusätzlich zu den Farbstatus der drei Bereiche. Pro Tag 0–100 %, nie mehr.
 - **Dropbox (Wunsch des Nutzers):** `fotosAbgleichen()` läuft im Abgleich nach der Sicherung: lädt fehlende Fotos nach `fotos/JJJJ-MM-TT_ansicht_id.jpg` hoch, löscht dort lokal gelöschte, holt Fotos, die nur in der Dropbox liegen (Gerätewechsel), höchstens 20 je Abgleich. Plan: `fotoAbgleichPlan()` (getestet). Änderungen an der Fotoliste lesen immer den aktuellen Stand, damit während des Abgleichs aufgenommene Fotos nicht verloren gehen.
 - Erreichbar über Fortschritt (Karte „Fortschrittsfotos“), Mehr und den Sonntags-Hinweis (Knöpfe „Bauchumfang“ und „Fotos“).
 
+## Lebensmittel (seit 1.34, `js/core/lebensmittel.js`, `#lebensmittel`)
+
+- **Fehlender Wert ist nicht 0:** Er bleibt ungesetzt; `berechne()` nennt ihn in `fehlt`, die Anzeige schreibt „fehlt“. `pruefeVollstaendig()` nach jeder Änderung aufrufen.
+- **`alsAuswahl()`** bringt Lebensmittel und Rezepte auf dieselbe Form mit `einheiten` (Portionen, „Topf“, „g“). „Topf“ braucht `topf_g`; Rezepte pro Portion ohne bekanntes Gewicht bieten nur „Portion“ an (Gramm wäre geraten). `portionsGramm()` liest das Gewicht notfalls aus dem Text („1 Dose (400 g)“).
+- **Mengen:** `parseMenge()` liest „1,5“, „1/6“, „½“, „1 1/2“. Die Zahlentastatur des iPhones hat keinen Schrägstrich, deshalb gibt es Brüche zum Antippen.
+- **Suche:** Umlaute in beiden Schreibweisen (ä = a = ae), Tippfehler ab 4 Buchstaben (ab 8 zwei); Tippfehler-Treffer nur, wenn nichts genau passt.
+- **Formular** arbeitet auf einer Kopie, erst „Speichern“ ändert die Liste. Name + Marke und Barcode sind eindeutig.
+- **Content-Security-Policy (`index.html`):** keine eingebetteten Skripte/Stile, Verbindungen nur zu eigenen Dateien und Dropbox. `h()` setzt `style` deshalb über `cssText`. Neue Adresse: in `index.html` und im Test eintragen.
+
 ## Abend-Vorschläge „Für heute noch“ (seit 1.8)
 
 - Ab `einstellungen.vorschlagAbStunde` (Startwert 20 Uhr, Berliner Zeit) zeigt „Heute“ die Karte. Umsetzung: `abendVorschlag()` in `js/core/vorschlag.js`, ohne KI.
@@ -220,7 +233,7 @@ Zusätzlich zu den Farbstatus der drei Bereiche. Pro Tag 0–100 %, nie mehr.
 Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 
 - Textblock beginnt mit `FITNESS-IMPORT v1`, danach JSON `{ "eintraege": [ … ] }`.
-- Typen: `tag`, `training`, `cardio`, `messung`, `ziel`, `blutwert`, `modus` (ohne Datum, `art`/`von`/`bis`/`name`, seit 1.22), `rezept` (ohne Datum, Schlüssel ist der Name), `einheit` (ohne Datum; ersetzt die Übungsliste einer Plan-Einheit oder legt eine neue an), `plantag` (ohne Datum; ändert einen Wochentag des Wochenplans, auch mit Auswahl mehrerer Einheiten).
+- Typen: `tag`, `training`, `cardio`, `messung`, `ziel`, `blutwert`, `modus` (ohne Datum, `art`/`von`/`bis`/`name`, seit 1.22), `rezept` (ohne Datum, Schlüssel ist der Name), `lebensmittel` (ohne Datum, Schlüssel Name + Marke, seit 1.34), `einheit` (ohne Datum; ersetzt die Übungsliste einer Plan-Einheit oder legt eine neue an), `plantag` (ohne Datum; ändert einen Wochentag des Wochenplans, auch mit Auswahl mehrerer Einheiten).
 - Pflicht nur `typ` und `datum` (plus Kennfelder: `einheit`, `art`, `name`, bei `ziel`: `gueltig_ab`, `schluessel`, `wert`).
 - Nur vorhandene Felder werden übernommen; `null` = nicht ändern.
 - Vorschau (neu / alt → neu) vor dem Speichern; gespeichert wird erst nach „Übernehmen“.
@@ -233,14 +246,14 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 
 - **Einrichtung durch den Nutzer:** eigene Dropbox-App (Scoped access, „App folder“, Rechte `files.metadata.read`, `files.content.read`, `files.content.write`), App key in der App eintragen, bei Dropbox anmelden, angezeigten Code einfügen. Kein Redirect, kein Client-Secret.
 - **Gespeichert** wird die Verbindung unter dem Schlüssel `cloud` in der Datenbank `fitness-app` (`appKey, refreshToken, accessToken, ablauf, konto, letzterAbgleich, liesmichVersion, fehler, protokoll`). Sie ist nicht Teil von Sicherung und Export. Im Testdaten-Modus ist der Abgleich aus.
-- **Ordner** (relativ zum App-Ordner `Apps/<Name>/`): `stand.md`, `rezepte.md`, `LIESMICH-fuer-Claude.md`, `sicherung/fitness-sicherung.json` (App schreibt), `eingang/` (Claude legt Import-Dateien ab), `erledigt/` (App verschiebt Verarbeitetes), `fotos/` (Fortschrittsfotos, seit 1.18; laut LIESMICH öffnet Claude sie nur auf ausdrücklichen Wunsch).
-- **Abgleich** (`abgleichen()`): lädt die vier Dateien hoch, listet `eingang/`, lädt neue Dateien und prüft sie mit `leseImport`. Automatisch 1,5 s nach dem Start, beim Zurückkehren in die App (wenn älter als 2 Min.) und 15 s nach einer Änderung.
+- **Ordner** (relativ zum App-Ordner `Apps/<Name>/`): `stand.md`, `rezepte.md`, `lebensmittel.md` (seit 1.34), `LIESMICH-fuer-Claude.md`, `sicherung/fitness-sicherung.json` (App schreibt), `eingang/` (Claude legt Import-Dateien ab), `erledigt/` (App verschiebt Verarbeitetes), `fotos/` (Fortschrittsfotos, seit 1.18; laut LIESMICH öffnet Claude sie nur auf ausdrücklichen Wunsch).
+- **Abgleich** (`abgleichen()`): lädt die Dateien hoch, listet `eingang/`, lädt neue Dateien und prüft sie mit `leseImport`. Automatisch 1,5 s nach dem Start, beim Zurückkehren in die App (wenn älter als 2 Min.) und 15 s nach einer Änderung.
 - **Jede Datei erscheint mit Vorschau** unter „Claude-Verbindung“ (Hinweis auf „Heute“); „Übernehmen“ oder „Verwerfen“ verschiebt sie nach `erledigt/`. Einzige Ausnahme: Auto-Importe mit eingeschalteter Einstellung (nächster Punkt).
 - **Auto-Import aus dem Kurzbefehl (seit 1.6):** Ein iOS-Kurzbefehl legt bei jedem Schließen von Yazio `eingang/import-auto-JJJJ-MM-TT.txt` mit genau einem `tag`-Eintrag ab; durch die Dropbox entstehen Varianten (`-2`, „conflicted copy“, `(1)`). `verarbeiteEingang()` in `js/core/eingang.js` gruppiert alle `import-auto-`-Dateien nach dem **Datum im Inhalt**, behält je Datum die neueste (`server_modified`) und verschiebt ältere ohne Rückfrage nach `erledigt/`. Ungültige Auto-Dateien zählen nicht als neueste. Andere Dateien bleiben unberührt.
 - **Einstellung `einstellungen.autoImportOhneVorschau`** (Standard aus, Schalter unter „Claude-Verbindung“): übernimmt die neueste gültige Auto-Datei je Datum direkt. Gilt nur für `tag`-Einträge aus `import-auto-`-Dateien. `js/cloud.js` wendet die Einträge am Ende des Abgleichs auf den dann aktuellen Stand an, damit Eingaben während des Abgleichs nicht verloren gehen.
 - **Protokoll:** `cloud.protokoll` (höchstens 30 Einträge: übersprungen / übernommen mit alter → neuer Wert) wird unter „Claude-Verbindung“ angezeigt.
 - **Verschieben ohne Namenskonflikt:** `erledigtName()` hängt bei vorhandenem Namen in `erledigt/` einen Zeitstempel an (`name__JJJJ-MM-TTTHHMM.txt`, Berliner Zeit); nichts wird überschrieben.
-- **Reihenfolge im Abgleich:** erst Eingang verarbeiten, dann `stand.md`, `rezepte.md` und Sicherung hochladen (so enthalten sie übernommene Auto-Importe schon).
+- **Reihenfolge im Abgleich:** erst Eingang verarbeiten, dann `stand.md`, `rezepte.md`, `lebensmittel.md` und Sicherung hochladen (so enthalten sie übernommene Auto-Importe schon).
 - Der erfolgreiche Abgleich setzt `letzteSicherung` (die Dropbox-Sicherung zählt).
 - `LIESMICH-fuer-Claude.md` wird neu hochgeladen, wenn sich App-Version oder `LIESMICH_VERSION` ändert. Bei Änderungen am Importformat den Text in `liesmichDatei()` anpassen.
 - **Prüfstand (15.11.2026):** Anmeldung und erster Abgleich mit dem echten Dropbox-Konto des Nutzers funktionieren (Version 1.2.1). Der ganze Kreislauf ist bestätigt: Claudes Dropbox-Connector legt Dateien in `eingang/` an, die App holt sie ab und verschiebt sie nach `erledigt/` (dort liegen verarbeitete Importe vom 15.11.). Der App-Ordner des Nutzers liegt in der Dropbox unter `/Apps/` (Name der Dropbox-App).

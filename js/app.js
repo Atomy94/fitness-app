@@ -15,6 +15,7 @@ import { schlafScreen } from './ui/schlaf.js';
 import { fotosScreen } from './ui/fotos.js';
 import { mehrScreen } from './ui/mehr.js';
 import { rezepteScreen } from './ui/rezepte.js';
+import { lebensmittelScreen } from './ui/lebensmittel.js';
 import { cloudScreen } from './ui/cloud.js';
 import { starteAutomatik } from './cloud.js';
 
@@ -29,6 +30,7 @@ const SCREENS = {
   fortschritt: fortschrittScreen,
   mehr: mehrScreen,
   rezepte: rezepteScreen,
+  lebensmittel: lebensmittelScreen,
   cloud: cloudScreen,
   fotos: fotosScreen,
 };

@@ -4,7 +4,9 @@
 import { S, neu, speichern, meldung } from '../store.js';
 import { h, karte, zahlFeld, textFeld } from './dom.js';
 import { bestaetige } from './bausteine.js';
-import { KATEGORIEN, NAEHRWERTE, neuesRezept, fuerMenge } from '../core/rezepte.js';
+import { mengenRechner } from './lebensmittel.js';
+import { alsAuswahl, portionsGramm } from '../core/lebensmittel.js';
+import { KATEGORIEN, NAEHRWERTE, neuesRezept } from '../core/rezepte.js';
 import { fmt } from '../core/zahl.js';
 
 const sicht = { kategorie: KATEGORIEN[0] };
@@ -49,9 +51,6 @@ function naehrTabelle(werte, titel) {
 }
 
 function ansicht(r) {
-  const rechner = h('div');
-  const rechne = (gramm) => rechner.replaceChildren(gramm ? naehrTabelle(fuerMenge(r, gramm), `für ${fmt(gramm)} g`) : h('p', { class: 'klein' }, 'Gewicht deiner Portion eintragen.'));
-  rechne(null);
   const knoten = h('div', null,
     h('section', { class: 'karte' },
       h('span', { class: 'marke neutral' }, r.kategorie),
@@ -61,8 +60,8 @@ function ansicht(r) {
     r.zutaten && r.zutaten.length ? karte(`Zutaten${r.bezug === '100g' ? '' : r.portion ? ` für ${r.portion}` : ''}`,
       h('ul', { class: 'liste' }, r.zutaten.map((z) => h('li', null, h('span', { class: 'wachs' }, z.name), h('b', null, z.menge || ''))))) : null,
     h('section', { class: 'karte' }, naehrTabelle(r, bezugText(r))),
-    r.bezug === '100g' ? karte('Portion berechnen',
-      zahlFeld({ label: 'Menge auf dem Teller', einheit: 'g', wert: null, min: 0, max: 5000, onChange: rechne }), rechner) : null,
+    karte('Portion berechnen', mengenRechner(alsAuswahl(r, 'rezept')),
+      r.topf_g ? null : h('p', { class: 'klein abstand' }, 'Für Anteile wie „1/6 Topf“ unter „Bearbeiten“ das Gewicht des ganzen Topfs eintragen.')),
     h('a', { class: 'knopf breit', href: `#rezepte/${r.id}/bearbeiten` }, 'Bearbeiten'),
   );
   return { titel: 'Rezept', zurueck: 'rezepte', knoten };
@@ -93,6 +92,9 @@ function bearbeiten(r) {
       r.bezug !== '100g' ? textFeld({ label: 'Portion (z. B. „1 Schale“, „350 g“)', wert: r.portion, onChange: (v) => { r.portion = v; sichere(); } }) : null,
       h('div', { class: 'raster2' }, NAEHRWERTE.map(([f, name, einheit]) => zahlFeld({ label: name, einheit, wert: r[f] ?? null, min: 0, max: 15000, onChange: (v) => { if (v === null) delete r[f]; else r[f] = v; sichere(); } }))),
     ),
+    karte('Gewichte für Portion und Topf',
+      h('div', { class: 'raster2' }, [['portion_g', 'Eine Portion', 5000], ['topf_g', 'Ganzer Topf (fertig)', 50000]].map(([f, label, max]) => zahlFeld({ label, einheit: 'g', wert: r[f] ?? null, platzhalter: f === 'portion_g' && portionsGramm(r) ? fmt(portionsGramm(r)) : '', min: 1, max, onChange: (v) => { if (v === null) delete r[f]; else r[f] = v; sichere(); } }))),
+      h('p', { class: 'klein' }, 'Damit rechnet die App „1 Portion“ oder „1/6 Topf“ in Gramm um. Topf: fertiges Essen ohne das Gewicht des leeren Topfs.')),
     h('a', { class: 'knopf haupt breit', href: `#rezepte/${r.id}`, onclick: () => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } }, 'Fertig'),
     h('button', { type: 'button', class: 'knopf gefahr breit abstand', onclick: async () => {
       if (!await bestaetige(`Rezept „${r.name || 'Ohne Namen'}“ löschen?`, 'Löschen')) return;

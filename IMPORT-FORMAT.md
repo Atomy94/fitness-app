@@ -29,7 +29,7 @@ Der Block darf in Code-Zäunen (```) stehen und Leerzeilen davor haben.
 
 - `gewicht_kg` (bei `tag` und `messung`) wird beim Import auf eine Nachkommastelle gerundet (ab 1.16.1).
 
-1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `rezept` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum; bei `modus`: `art` und `von` statt `datum`). Alles andere ist optional.
+1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `rezept`, `lebensmittel` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum; bei `modus`: `art` und `von` statt `datum`). Alles andere ist optional.
 2. **Nur vorhandene Felder werden übernommen.** Fehlende Felder lassen vorhandene Werte unverändert.
 3. **`null` bedeutet „nicht ändern“.** Ein Wert lässt sich per Import nicht löschen (das geht in der App).
 4. **Datum** immer als `JJJJ-MM-TT`. Ein Datum, das es nicht gibt, ist ein Fehler.
@@ -179,9 +179,30 @@ Ein Datensatz je Datum und Name. Liegt `wert` außerhalb von `norm_min`/`norm_ma
 | `portion` | Text | Beschreibung der Portion, z. B. „1 Schale“, „350 g“ |
 | `zutaten` | Liste | je Zutat `name` (Pflicht) und `menge` (Text wie „60 g“, „3 Stück“; eine Zahl wird als Gramm gelesen). Ersetzt die vorhandene Zutatenliste komplett. |
 | `kcal`, `eiweiss_g`, `kh_g`, `fett_g`, `ges_fett_g`, `zucker_g`, `ballaststoffe_g`, `salz_g` | Zahl | Nährwerte |
+| `topf_g` | Zahl (1–50.000) | ab 1.34: Gewicht des fertigen Topfs in Gramm (ohne leeren Topf); damit rechnet die App „1/6 Topf“ um |
+| `portion_g` | Zahl (1–5.000) | ab 1.34: Gewicht einer Portion in Gramm. Fehlt es, liest die App es aus `portion` („1 Dose (400 g)“) |
 | `notiz` | Text | |
 
 Gleicher Name: Das vorhandene Rezept wird ergänzt bzw. überschrieben (nur die gelieferten Felder).
+
+### `lebensmittel` – Lebensmittel mit Nährwerten pro 100 g (ab App-Version 1.34, **ohne `datum`**)
+
+```json
+{ "typ": "lebensmittel", "name": "Kidneybohnen", "marke": "Beispielmarke", "barcode": "4001234567890", "kcal": 105, "fett_g": 0.6, "ges_fett_g": 0.1, "kh_g": 14, "zucker_g": 0.6, "ballaststoffe_g": 7, "eiweiss_g": 8, "salz_g": 0.5, "portionen": [ { "name": "1 Dose", "gramm": 255 } ] }
+```
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `name` | Text, Pflicht | zusammen mit `marke` der Schlüssel (Groß-/Kleinschreibung egal) |
+| `marke` | Text | leer oder weggelassen = ohne Marke |
+| `barcode` | Text | 8 bis 14 Ziffern; Leerzeichen und Striche werden entfernt. Als Text liefern, sonst gehen führende Nullen verloren |
+| `kcal` | Zahl (0–950) | pro 100 g |
+| `fett_g`, `ges_fett_g`, `kh_g`, `zucker_g`, `ballaststoffe_g`, `eiweiss_g`, `salz_g` | Zahl (0–100) | pro 100 g. Unbekannte Werte weglassen, nicht 0 |
+| `portionen` | Liste | je Portion `name` („1 Stück“, „1 Dose“, „1 Scheibe“) und `gramm` (0,1–10.000), beide Pflicht |
+
+- Gleicher Name und gleiche Marke ergänzen den vorhandenen Eintrag (nur gelieferte Felder; Portionen mit gleichem Namen werden aktualisiert, andere bleiben). Sonst entsteht ein neuer mit der Quelle „Claude“.
+- Fehlt einer der 8 Werte, setzt die App selbst `unvollstaendig: true`.
+- Hat ein anderes Lebensmittel schon denselben Barcode, zeigt die Vorschau einen Hinweis.
 
 ### `einheit` – Einheit des Trainingsplans (ab App-Version 1.3, **ohne `datum`**)
 
@@ -291,5 +312,5 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 ## Gegenrichtung
 
 - **Wochen-Check-in → „Für Claude kopieren“:** Text mit allen Wochenwerten plus eine Zeile `JSON:` mit kompaktem JSON der Woche.
-- **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), `rezepte.md`, `sicherung/fitness-sicherung.json`.
+- **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), `rezepte.md`, `lebensmittel.md` (ab 1.34), `sicherung/fitness-sicherung.json`.
 - **Mehr → Daten → Export:** Block `FITNESS-EXPORT v1` mit Zielen, Plan, Wochenwertungen, Tagen, Trainings, Messungen und Blutwerten. Die Feldnamen der Tage entsprechen dem Import.

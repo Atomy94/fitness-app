@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rezepteAusArchiv, fuerMenge, KATEGORIEN } from '../js/core/rezepte.js';
+import { rezepteAusArchiv, KATEGORIEN } from '../js/core/rezepte.js';
 import { kennzahlen, uebungsVerlaeufe, vergleich } from '../js/core/kraft.js';
 import { leseImport, verarbeite, KOPF } from '../js/core/import.js';
 import { ergaenze } from '../js/core/state.js';
@@ -30,13 +30,6 @@ test('Rezepte: Übernahme aus den Rohdaten der health-data.json', () => {
   assert.equal(new Set(r.map((x) => x.id)).size, 4);
   assert.ok(r.every((x) => KATEGORIEN.includes(x.kategorie)));
   assert.deepEqual(rezepteAusArchiv(undefined), []);
-});
-
-test('Rezepte: Portion aus Werten pro 100 g berechnen', () => {
-  const w = fuerMenge({ kcal: 72, eiweiss_g: 7.3, notiz: 'x' }, 350);
-  assert.equal(w.kcal, 252);
-  assert.ok(Math.abs(w.eiweiss_g - 25.55) < 1e-9);
-  assert.equal(Object.hasOwn(w, 'fett_g'), false);
 });
 
 test('Rezepte: ältere Stände und Sicherungen ohne Rezepte werden ergänzt', () => {

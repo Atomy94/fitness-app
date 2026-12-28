@@ -1,5 +1,6 @@
 // Testdaten für 3 Wochen (erfunden, keine echten Werte). Laufen in einer eigenen Datenbank.
 
+import { neuesLebensmittel } from './lebensmittel.js';
 import { montag, plusTage, wochentag } from './datum.js';
 import { standardZiele } from './ziele.js';
 import { standardEinstellungen, standardEinheiten } from './state.js';
@@ -111,8 +112,20 @@ export function demoState(heuteIso) {
     { id: 'demo-r1', name: 'Overnight Oats', kategorie: 'Frühstück', bezug: 'portion', portion: '1 Schale', kcal: 540, eiweiss_g: 50, kh_g: 58, fett_g: 9, ballaststoffe_g: 9, zutaten: [z('Haferflocken', '60 g'), z('Magerquark', '250 g'), z('Beeren', '100 g'), z('Chiasamen', '10 g')], notiz: 'Abends vorbereiten' },
     { id: 'demo-r2', name: 'Rührei mit Gemüse', kategorie: 'Frühstück', bezug: 'portion', portion: '1 Teller', kcal: 420, eiweiss_g: 30, kh_g: 8, fett_g: 28, zutaten: [z('Eier', '3 Stück'), z('Paprika', '100 g'), z('Spinat', '50 g')], notiz: '' },
     { id: 'demo-r3', name: 'Linsensalat', kategorie: 'Mittagessen', bezug: 'portion', portion: '1 Dose (400 g)', kcal: 480, eiweiss_g: 32, kh_g: 52, fett_g: 12, ballaststoffe_g: 14, zutaten: [z('Linsen gekocht', '250 g'), z('Feta', '50 g'), z('Gurke', '100 g')], notiz: '' },
-    { id: 'demo-r4', name: 'Chili sin Carne', kategorie: 'Abendessen', bezug: '100g', portion: '', kcal: 72, eiweiss_g: 7.3, kh_g: 6.6, fett_g: 1.6, ballaststoffe_g: 2.3, salz_g: 0.35, zutaten: [], notiz: 'Ganzer Topf ca. 2 kg' },
+    { id: 'demo-r4', name: 'Chili sin Carne', kategorie: 'Abendessen', bezug: '100g', portion: '', kcal: 72, eiweiss_g: 7.3, kh_g: 6.6, fett_g: 1.6, ballaststoffe_g: 2.3, salz_g: 0.35, zutaten: [], topf_g: 2000, notiz: 'Reicht für 4 Portionen' },
     { id: 'demo-r5', name: 'Eiweiß-Shake', kategorie: 'Snacks', bezug: 'portion', portion: '300 ml', kcal: 116, eiweiss_g: 22, kh_g: 2.4, fett_g: 1.8, zutaten: [z('Whey', '30 g'), z('Wasser', '300 ml')], notiz: 'Nachmittags' },
   ];
-  return { tage, trainings, messungen, blutwerte, ziele, einstellungen: e, checkins: {}, rezepte };
+  const l = (nr, name, marke, werte, portionen = []) => {
+    const [kcal, fett_g, ges_fett_g, kh_g, zucker_g, ballaststoffe_g, eiweiss_g, salz_g] = werte;
+    return neuesLebensmittel({ id: `demo-l${nr}`, name, marke, kcal, fett_g, ges_fett_g, kh_g, zucker_g, ballaststoffe_g, eiweiss_g, salz_g, portionen });
+  };
+  const lebensmittel = [
+    l(1, 'Banane', '', [89, 0.3, 0.1, 20, 17, 2, 1.1, 0], [{ name: '1 Stück', gramm: 120 }]),
+    l(2, 'Haferflocken', '', [370, 7, 1.3, 59, 1, 10, 13.5, 0.02], [{ name: '1 EL', gramm: 10 }]),
+    l(3, 'Hüttenkäse', 'Beispielhof', [98, 4.3, 2.8, 3, 3, 0, 12, 0.7], [{ name: '1 Becher', gramm: 200 }]),
+    l(4, 'Kidneybohnen', 'Beispielmarke', [105, 0.6, 0.1, 14, 0.6, 7, 8, 0.5], [{ name: '1 Dose', gramm: 255 }]),
+    l(5, 'Knusperriegel', 'Beispielmarke', [410, 14, undefined, 55, 28, undefined, 10, 0.3], [{ name: '1 Riegel', gramm: 40 }]),
+    l(6, 'Reis roh', '', [350, 0.7, 0.2, 78, 0.2, 1.4, 7, 0.01]),
+  ];
+  return { tage, trainings, messungen, blutwerte, ziele, einstellungen: e, checkins: {}, rezepte, lebensmittel };
 }
