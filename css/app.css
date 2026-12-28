@@ -192,6 +192,13 @@ body::after {
 .schnellzeile > button.wachs { border: 0; background: none; padding: 0; min-height: var(--tipp); text-align: left; color: var(--text); }
 .rundplus { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--tipp); height: var(--tipp); border: 1px solid var(--akzent); border-radius: 50%; background: none; color: var(--akzent-hell); font-size: var(--t-karte); font-weight: 600; padding: 0; }
 
+/* Barcode scannen */
+.scanner { position: relative; overflow: hidden; aspect-ratio: 4 / 3; border-radius: var(--r-karte); background: var(--bg); }
+.scanner video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.zielrahmen { position: absolute; inset: 28% 10%; border: 2px solid var(--akzent); border-radius: var(--r-feld); }
+.scanknopf { flex: none; padding: 0 var(--a3); }
+.fehlt-rot input:placeholder-shown { border-color: var(--rot); background: var(--rot-bg); }
+
 /* Pillen-Knopf */
 .knopf {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--a2); min-height: var(--knopf-h); padding: var(--a1) var(--a4);

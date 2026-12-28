@@ -154,14 +154,14 @@ test('lebensmittel.md und Sicherung enthalten alle Lebensmittel; ältere Stände
   assert.deepEqual(alt.lebensmittel, []);
 });
 
-test('Sicherheitsregel: nur eigene Dateien und Dropbox, keine eingebetteten Skripte oder Stile', () => {
+test('Sicherheitsregel: nur eigene Dateien, Dropbox und Open Food Facts, keine eingebetteten Skripte oder Stile', () => {
   const html = readFileSync('index.html', 'utf8');
   const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   const regel = Object.fromEntries(csp.split(';').map((r) => r.trim().split(/\s+/)).map(([n, ...w]) => [n, w]));
   assert.deepEqual(regel['default-src'], ["'none'"]);
-  assert.deepEqual(regel['script-src'], ["'self'"]);
+  assert.deepEqual(regel['script-src'], ["'self'", "'wasm-unsafe-eval'"]);
   assert.deepEqual(regel['style-src'], ["'self'"]);
-  assert.deepEqual(regel['connect-src'], ["'self'", 'https://api.dropboxapi.com', 'https://content.dropboxapi.com']);
-  assert.ok(!/unsafe|\*/.test(csp));
+  assert.deepEqual(regel['connect-src'], ["'self'", 'https://api.dropboxapi.com', 'https://content.dropboxapi.com', 'https://world.openfoodfacts.org']);
+  assert.ok(!/'unsafe|\*/.test(csp)); // 'wasm-unsafe-eval' erlaubt nur WebAssembly (Barcode-Erkennung)
   assert.ok(!/<script(?![^>]*src=)|\sstyle=|\son\w+=/.test(html));
 });

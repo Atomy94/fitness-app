@@ -11,6 +11,8 @@ import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { laufendeFarbe, naehrZiel } from '../core/lage.js';
 import { alsAuswahl, neuesLebensmittel, barcodeLesen, suche } from '../core/lebensmittel.js';
 import { MAHLZEITEN, mahlzeitJetzt, eintraegeAm, auswahlVon, neuerEintrag, wiederhole, trageEin, ersetzeEintrag, loescheEintrag, mengeText, summe, zuletztVerwendet, letzteMenge, favoriten, speichereVorlage, vorlagenFuer, nutzeVorlage, vomVortag } from '../core/essen.js';
+import { barcodeNorm } from '../core/barcode.js';
+import { scannen, scanKnopf } from './scannen.js';
 import { berlinIso } from '../core/satzzeit.js';
 import { fmt } from '../core/zahl.js';
 import { plusTage, tagLang, istDatum, minutenBerlin, deMitTag } from '../core/datum.js';
@@ -63,7 +65,9 @@ export function essenEintragen({ datum = heuteIso(), mahlzeit = mahlzeitJetzt(mi
     if (text.trim()) {
       const alle = [...st.lebensmittel.map((x) => ({ art: 'lebensmittel', x, name: x.name, marke: x.marke, barcode: x.barcode })), ...st.rezepte.map((x) => ({ art: 'rezept', x, name: x.name, marke: '' }))];
       const l = suche(alle, text).slice(0, 30);
+      const code = l.length ? null : barcodeNorm(text);
       return [
+        code ? h('button', { type: 'button', class: 'knopf haupt breit abstand-u', onclick: () => scan(code) }, 'Barcode nachschlagen') : null,
         l.length ? h('ul', { class: 'liste' }, l.map(({ art, x }) => zeile(art, x, letzteMenge(st, art, x.id)))) : h('p', { class: 'leer' }, `Nichts gefunden zu „${text.trim()}“`),
         h('button', { type: 'button', class: 'plusknopf', onclick: zeigeNeu }, `+ Neues Lebensmittel „${text.trim()}“`)];
     }
@@ -94,10 +98,13 @@ export function essenEintragen({ datum = heuteIso(), mahlzeit = mahlzeitJetzt(mi
     zeige();
     inhalt.replaceChildren(
       mahlzeitWahl(ziel, (m) => { ziel = m; zeige(); }),
-      suchFeld(text, (t) => { text = t; zeige(); }),
+      h('div', { class: 'zeile' }, h('div', { class: 'wachs' }, suchFeld(text, (t) => { text = t; zeige(); })), scanKnopf(() => scan())),
       liste,
       ...(neuDabei ? [h('button', { type: 'button', class: 'knopf haupt gross breit abstand', onclick: () => fenster.zu() }, `Fertig · ${anzahl(neuDabei)}`)] : []));
   }
+
+  /** Scannen oder nachschlagen; danach direkt die Menge. */
+  const scan = (code = null) => scannen({ code, onLebensmittel: (l) => zeigeMenge('lebensmittel', l) });
 
   const zurueck = () => h('button', { type: 'button', class: 'knopf schmal abstand-u', onclick: zeigeAuswahl }, '‹ Zurück');
 
@@ -111,7 +118,7 @@ export function essenEintragen({ datum = heuteIso(), mahlzeit = mahlzeitJetzt(mi
       text = '';
       zeigeAuswahl();
     } }, `Eintragen → ${ziel}`);
-    const rechner = mengenRechner(a, { ...(letzteMenge(S.state, art, x.id) || {}), knapp: true, onChange: (w) => { wahl = w; los.disabled = !w; } });
+    const rechner = mengenRechner(a, { ...(letzteMenge(S.state, art, x.id) || (a.einheiten[0].name === 'Packung' ? { menge: 100, einheit: 'g' } : {})), knapp: true, onChange: (w) => { wahl = w; los.disabled = !w; } });
     const stern = h('button', { type: 'button', class: 'knopf schmal', onclick: () => { x.favorit = !x.favorit; speichern(art === 'rezept' ? 'rezepte' : 'lebensmittel'); stern.textContent = favText(x); } }, favText(x));
     inhalt.replaceChildren(h('div', { class: 'zeile' }, zurueck(), h('span', { class: 'wachs' }), h('div', { class: 'abstand-u' }, stern)),
       h('p', { class: 'kartenzahl abstand-u' }, x.name, x.marke ? h('span', { class: 'klein' }, ` ${x.marke}`) : null), rechner, los);

@@ -91,6 +91,25 @@ function modusKarte(e, d, sichere) {
   );
 }
 
+// ---------- Info ----------
+
+function infoScreen() {
+  const e = S.state.einstellungen;
+  const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+  return { titel: 'Info', zurueck: 'mehr', knoten: h('div', null,
+    karte('App', h('p', null, `Version ${VERSION}`), h('p', { class: 'klein abstand-s' }, 'Deine Daten liegen auf diesem Gerät und, wenn verbunden, in deiner eigenen Dropbox.')),
+    karte('Produktdaten',
+      h('p', null, 'Produktdaten: Open Food Facts, Lizenz ODbL'),
+      h('p', { class: 'abstand-s' }, link('https://de.openfoodfacts.org', 'Open Food Facts öffnen')),
+      h('p', { class: 'abstand-s' }, link('https://opendatacommons.org/licenses/odbl/1-0/', 'Lizenz ODbL lesen')),
+      h('p', { class: 'klein abstand' }, 'Abgefragt wird nur beim Scannen oder Nachschlagen eines neuen Barcodes. Übertragen werden die Barcode-Nummer und die Kennung der App, keine persönlichen Daten.'),
+      textFeld({ label: 'Kontakt für Open Food Facts', platzhalter: 'freiwillig', wert: e.offKontakt || '', onChange: (v) => { e.offKontakt = v; speichern('einstellungen'); } }),
+      h('p', { class: 'klein' }, 'Open Food Facts bittet Apps um eine Kontaktangabe. Was du hier einträgst, wird bei jeder Abfrage mitgeschickt. Leer lassen ist in Ordnung.')),
+    karte('Barcode-Erkennung', h('p', { class: 'klein' }, 'barcode-detector und zxing-wasm (MIT-Lizenz), ZXing-C++ (Apache-Lizenz 2.0). Läuft vollständig auf dem Gerät; Kamerabilder werden nicht gespeichert und nicht übertragen.'),
+      h('p', { class: 'abstand-s' }, link('js/fremd/LIZENZEN.txt', 'Lizenztexte'))),
+  ) };
+}
+
 // ---------- Menü ----------
 
 function menue() {
@@ -108,6 +127,7 @@ function menue() {
       punkt('einstellungen', 'Einstellungen', 'Modus, Ziele, Grenzwerte, Snacks'),
       punkt('plan', 'Trainingsplan', 'Wochenplan und Übungen bearbeiten'),
       punkt('daten', 'Daten', 'Sicherung, Wiederherstellung, Export, Testdaten'),
+      punkt('info', 'Info', 'Version, Produktdaten, Lizenzen'),
     )),
     h('p', { class: 'klein mitte' }, `Version ${VERSION}${S.modus === 'demo' ? ' · Testdaten-Modus' : ''} · Alle Daten liegen nur auf diesem Gerät.`),
   ) };
@@ -550,6 +570,7 @@ function datenScreen() {
 
 export function mehrScreen([sub, von]) {
   if (sub === 'checkin') return checkinScreen();
+  if (sub === 'info') return infoScreen();
   if (sub === 'import') return importScreen();
   if (sub === 'gesundheit') return gesundheitScreen();
   if (sub === 'einstellungen') return einstellungenScreen();

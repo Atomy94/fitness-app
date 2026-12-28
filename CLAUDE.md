@@ -7,11 +7,11 @@ Entscheidungen selbst und begründe sie kurz. Frag nur, wenn eine Entscheidung d
 ## Was die App ist
 
 - Progressive Web App (PWA) für iPhone/Safari, zum Homescreen hinzugefügt, funktioniert offline.
-- Kein eigener Server, keine Internet-Datenbank, keine kostenpflichtigen Dienste, kein Tracking, keine CDNs, **keine fremden Bibliotheken**.
+- Kein eigener Server, keine Internet-Datenbank, keine kostenpflichtigen Dienste, kein Tracking, keine CDNs, **keine fremden Bibliotheken** (einzige Ausnahme auf Wunsch des Nutzers: Barcode-Erkennung in `js/fremd/`, lokal mitgeliefert).
 - Daten liegen auf dem Gerät in IndexedDB. Hosting der Dateien: GitHub Pages.
 - **Ausnahme auf ausdrücklichen Wunsch des Nutzers (seit 1.2):** optionale Verbindung zur eigenen Dropbox als Schnittstelle zu Claude. Dann liegen Stand, Rezepte und Sicherung zusätzlich im App-Ordner seiner Dropbox. Ohne Verbindung bleibt alles lokal.
-- **Zweite Ausnahme (Auftrag vom 28.12.2026):** Für die Barcode-Suche darf die App Open Food Facts abfragen: nur `openfoodfacts.org`, nur beim Scannen oder Suchen, ohne persönliche Daten. Alles andere bleibt lokal. Erzwungen durch die Content-Security-Policy in `index.html` (die Adresse kommt dort erst mit dem Scannen, Punkt 3, dazu).
-- **Eigenes Essens-Tracking (ersetzt Yazio) wird in 5 Punkten gebaut:** 1 Lebensmittelliste (1.34, fertig) · 2 Erfassen (1.35, fertig) · 3 Barcode · 4 Parallelbetrieb · 5 Claude-Schnittstelle. Oberste Regel: ein Eintrag muss so schnell gehen wie in Yazio (häufige Mahlzeiten 2–3 Tipps); „schnell“ schlägt „vollständig“.
+- **Zweite Ausnahme (Auftrag vom 28.12.2026):** Für die Barcode-Suche darf die App Open Food Facts abfragen: nur `openfoodfacts.org`, nur beim Scannen oder Suchen, ohne persönliche Daten. Alles andere bleibt lokal. Erzwungen durch die Content-Security-Policy in `index.html`.
+- **Eigenes Essens-Tracking (ersetzt Yazio) wird in 5 Punkten gebaut:** 1 Lebensmittelliste (1.34, fertig) · 2 Erfassen (1.35, fertig) · 3 Barcode (1.36, fertig; Kamera auf dem iPhone noch zu prüfen) · 4 Parallelbetrieb · 5 Claude-Schnittstelle. Oberste Regel: ein Eintrag muss so schnell gehen wie in Yazio (häufige Mahlzeiten 2–3 Tipps); „schnell“ schlägt „vollständig“.
 - Tageswerte der Ernährung kommen aus den eigenen Einträgen (seit 1.35) oder, an Tagen ohne Einträge, aus Yazio über den Claude-Import. Beides wird nie vermischt.
 - Rezepte (seit 1.1) dienen zum Nachschlagen und lassen sich wie Lebensmittel eintragen.
 - Fortschrittsfotos (seit 1.18) liegen auf dem Gerät und, wenn verbunden, im Dropbox-Ordner `fotos/`, nie im Repository.
@@ -54,6 +54,8 @@ js/store.js             Datenstand im Speicher, Speichern, Wechsel echte Daten/T
 js/db.js                IndexedDB-Hülle
 js/cloud.js             Dropbox-Abgleich: hochladen, Eingang abholen, Fotos abgleichen, automatisch beim Öffnen/nach Änderungen
 js/fotos.js             Fortschrittsfotos: verkleinern, in IndexedDB speichern, löschen, Abgleich mit Dropbox fotos/
+js/scanner.js           Kamera und Barcode-Erkennung, verständliche Kamera-Fehlermeldungen
+js/fremd/               unverändert: barcode-detector 3.2.6, zxing-wasm 3.1.9 (nur Reader), LIZENZEN.txt
 js/version.js           Versionsnummer
 js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
   datum.js              Datum, Wochen, Berlin-Zeit
@@ -62,6 +64,7 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
   ziele.js              Zielschlüssel, zielWert(datum), minimalAktiv/urlaubAktiv, Wochenplan je Datum (im Urlaub null)
   lebensmittel.js       Lebensmittel: 8 Werte pro 100 g, parseMenge (Komma, Brüche), alsAuswahl/berechne (auch Rezepte), tippfehlertolerante Suche
   essen.js              Einträge je Tag und Mahlzeit, tagWerte() (gültige Tageswerte), Vorlagen, zuletzt verwendet, Favoriten, Wiederholen
+  barcode.js            Prüfziffer, UPC → EAN, Open Food Facts lesen (holeProdukt, fetch wird übergeben), Barcodes merken
   modus.js              Modus je Zeitraum (normal/minimal/urlaub): modusAm, modusEintragen (schneidet Überschneidungen aus), modusBeenden
   urlaub.js             Urlaubsmodus: Studio-Zähler, Referenzgewicht, Halten, Vorschlag A/B, Rückkehr, Check-in-Einordnung, Vorlage Gym A/B/Band-Zirkel
   bewertung.js          alle Farbregeln, Wochenwertung, 7-Tage-Schnitt, Zielpfad
@@ -91,11 +94,11 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
 js/ui/                  Bildschirme, je ein Modul
   dom.js                Grundlagen: h(), karte(), Felder, Punkte, Diagramm (eigenes SVG)
   bausteine.js          Bausteine des Design-Systems: halbring, kennzahl, statusPille, listenZeile, plusKnopf, sheet, bestaetige, melde, umschalter, funke (kleine Verlaufslinie), setzeSchein
-  heute.js  essen.js (#essen, #essen/DATUM, essenEintragen())  kalender.js  tag.js  training.js  schlaf.js  fortschritt.js  mehr.js  lebensmittel.js (#lebensmittel; mengenRechner(), lebensmittelFormular())  rezepte.js (#rezepte, erreichbar über „Mehr“)  fotos.js (#fotos, über „Fortschritt“ und „Mehr“)
+  heute.js  essen.js (#essen, #essen/DATUM, essenEintragen())  kalender.js  tag.js  training.js  schlaf.js  fortschritt.js  mehr.js  lebensmittel.js (#lebensmittel; mengenRechner(), lebensmittelFormular())  scannen.js (scannen())  rezepte.js (#rezepte, erreichbar über „Mehr“)  fotos.js (#fotos, über „Fortschritt“ und „Mehr“)
   symbole.js (eigene SVG-Symbole; uebungsArt(name) ordnet Übungen/Sportarten Symbol und Farbgruppe zu; kachel())
   wertung.js (Anzeige der Wertung: große Zahl + drei Bereichsbalken)
   cloud.js (#cloud, Claude-Verbindung)  vorschau.js (Import-Vorschau, von Einfüge-Import und Dropbox-Eingang benutzt)
-tests/                  node:test – essen (Tageswerte aus Einträgen, „mind.“, getrennt von Yazio, Vorlagen, Wiederholen, zuletzt verwendet), lebensmittel (Mengen, Portionen, Topf-Anteile, Suche, Import, Sicherheitsregel), funktionen (alle Funktionen von vor dem Umbau vorhanden, Startbilder), halten (Halte-Timer, keine Systemmeldungen), heute (kcal übrig, Gewichtskarte, laufende Bereiche), navigation (Reiter, Zurück, alle Bereiche verlinkt, Farben auf „Essen“), design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
+tests/                  node:test – barcode (Prüfziffer, UPC, Open Food Facts nachgebaut, kJ, ohne Netz, Merkliste, Paket unverändert), essen (Tageswerte aus Einträgen, „mind.“, getrennt von Yazio, Vorlagen, Wiederholen, zuletzt verwendet), lebensmittel (Mengen, Portionen, Topf-Anteile, Suche, Import, Sicherheitsregel), funktionen (alle Funktionen von vor dem Umbau vorhanden, Startbilder), halten (Halte-Timer, keine Systemmeldungen), heute (kcal übrig, Gewichtskarte, laufende Bereiche), navigation (Reiter, Zurück, alle Bereiche verlinkt, Farben auf „Essen“), design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
 tools/                  server.mjs (Vorschau), make-icons.mjs
 ```
 
@@ -112,7 +115,7 @@ IndexedDB-Datenbank `fitness-app` (echte Daten) bzw. `fitness-app-demo` (Testdat
 | `messungen` | Liste, ein Eintrag je Datum+Quelle: `bauch_cm, koerperfett_pct, gewicht_kg, muskelmasse_kg, …, liegestuetze_max, kniebeugen_max, quelle, ungueltig, grund` |
 | `blutwerte` | Liste: `{ id, datum, name, wert, wert_text, einheit, norm_min, norm_max }` |
 | `ziele` | Liste: `{ id, schluessel, gueltig_ab, wert }` – Schlüssel siehe `ZIEL_INFO` / IMPORT-FORMAT.md |
-| `einstellungen` | `start, profil, phasen, modi[{ art: 'minimal'|'urlaub', von, bis|null, name, referenz_kg }] (bis 1.21: minimal.zeitraeume, wird von ergaenze() übernommen), minimalKraft, urlaubEinheiten, urlaubVorlage, plan{maxMinuten, wochenplan{1..7: { typ, einheit, minuten, text, wahl:[{ text, einheit }] }}, wochenplanAlt[{bis, wochenplan}], einheitHinweise{Name: Text}, baender[stärkste Hilfe … 'ohne'], einheiten{Name:[{ name, saetze, wdh, kg, kg_text, sek, pause_sek, notiz, band, schwer:{ name, wdh, kg, sek, saetze, pause_sek, notiz } }]}, progression}, zielpfad{von,bis}, pauseSek, snacks:[{ id, name, kcal, eiweiss_g, fett_g, hinweis }], vorschlagAbStunde, fotoIntervallTage, autoImportOhneVorschau, supplements, letzteSicherung, eingerichtet, archiv` |
+| `einstellungen` | `start, profil, phasen, modi[{ art: 'minimal'|'urlaub', von, bis|null, name, referenz_kg }] (bis 1.21: minimal.zeitraeume, wird von ergaenze() übernommen), minimalKraft, urlaubEinheiten, urlaubVorlage, plan{maxMinuten, wochenplan{1..7: { typ, einheit, minuten, text, wahl:[{ text, einheit }] }}, wochenplanAlt[{bis, wochenplan}], einheitHinweise{Name: Text}, baender[stärkste Hilfe … 'ohne'], einheiten{Name:[{ name, saetze, wdh, kg, kg_text, sek, pause_sek, notiz, band, schwer:{ name, wdh, kg, sek, saetze, pause_sek, notiz } }]}, progression}, zielpfad{von,bis}, pauseSek, snacks:[{ id, name, kcal, eiweiss_g, fett_g, hinweis }], vorschlagAbStunde, fotoIntervallTage, autoImportOhneVorschau, supplements, offKontakt, gemerkteBarcodes[Nummern] (beide seit 1.36), letzteSicherung, eingerichtet, archiv` |
 | `checkins` | Objekt je Montag: `{ verdauung, besonderheiten }` |
 | `rezepte` | Liste: `{ id, name, kategorie (Frühstück/Mittagessen/Abendessen/Snacks), bezug:'portion'|'100g', portion, zutaten:[{ name, menge }], kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz, portion_g, topf_g }` (Gewichte seit 1.34, optional). Fehlt die Sammlung (Stand aus 1.0), baut `ergaenze()` sie aus `einstellungen.archiv`. |
 | `lebensmittel` | Liste (seit 1.34): `{ id, name, marke, barcode, quelle ('eigen'/'Open Food Facts'/'Claude'), kcal, fett_g, ges_fett_g, kh_g, zucker_g, ballaststoffe_g, eiweiss_g, salz_g (pro 100 g), portionen:[{ name, gramm }], unvollstaendig, favorit }` (`favorit` auch bei Rezepten, seit 1.35) |
@@ -221,7 +224,17 @@ Zusätzlich zu den Farbstatus der drei Bereiche. Pro Tag 0–100 %, nie mehr.
 - **Mengen:** `parseMenge()` liest „1,5“, „1/6“, „½“, „1 1/2“. Die Zahlentastatur des iPhones hat keinen Schrägstrich, deshalb gibt es Brüche zum Antippen.
 - **Suche:** Umlaute in beiden Schreibweisen (ä = a = ae), Tippfehler ab 4 Buchstaben (ab 8 zwei); Tippfehler-Treffer nur, wenn nichts genau passt.
 - **Formular** arbeitet auf einer Kopie, erst „Speichern“ ändert die Liste. Name + Marke und Barcode sind eindeutig.
-- **Content-Security-Policy (`index.html`):** keine eingebetteten Skripte/Stile, Verbindungen nur zu eigenen Dateien und Dropbox. `h()` setzt `style` deshalb über `cssText`. Neue Adresse: in `index.html` und im Test eintragen.
+- **Content-Security-Policy (`index.html`):** keine eingebetteten Skripte/Stile, Verbindungen nur zu eigenen Dateien, Dropbox und `world.openfoodfacts.org`; `'wasm-unsafe-eval'` erlaubt nur WebAssembly (Barcode-Erkennung). `h()` setzt `style` deshalb über `cssText`. Neue Adresse: in `index.html` und im Test eintragen.
+
+## Barcode scannen (seit 1.36, `js/ui/scannen.js`, `js/scanner.js`, `js/core/barcode.js`)
+
+- **Ablauf:** `scannen({ onLebensmittel, code })` → Kamera (oder Nummer eintippen) → eigene Liste → Open Food Facts → Bestätigungsseite (`lebensmittelFormular` mit `fehlendeZeigen`, Fehlendes rot) → gespeichertes Lebensmittel. Beim Eintragen folgt direkt die Menge. Unbekannt: dasselbe Formular leer mit Barcode.
+- **Kamera:** Aus bei erkanntem Code, beim Schließen des Fensters, beim Wechsel in den Hintergrund, auch wenn die Erlaubnis erst nach dem Schließen kommt. Ein Code zählt nach zwei gleichen Lesungen mit gültiger Prüfziffer. Taschenlampe nur, wenn das Gerät `torch` meldet.
+- **Barcodes** werden als EAN-13/EAN-8 gespeichert (UPC mit führender 0); `findeBarcode()` vergleicht ohne führende Nullen.
+- **Abfrage:** nur Barcode und Kennung `Fitness-App/Version (Kontakt)`. Browser lassen `User-Agent` nicht setzen, Open Food Facts erlaubt dafür `X-User-Agent` (geprüft am 28.12.2026). Kontakt ist freiwillig (Mehr → Info, Startwert leer), kein Referrer, keine Cookies.
+- **Ohne Netz oder bei Störung:** Der Barcode kommt in `einstellungen.gemerkteBarcodes` (Liste im Scan-Fenster und unter „Lebensmittel“) und verschwindet beim Speichern des Produkts.
+- **Paket aktualisieren:** Dateien aus npm übernehmen, `zxing_reader.wasm` muss zur Prüfsumme in `zxing-exported.js` passen (Test). Nie vom CDN laden (`locateFile`).
+- **Prüfstand (28.12.2026):** Erkennung, Abfrage und Fehlerfälle im Desktop-Browser mit künstlichem Kamerabild geprüft. **Auf dem iPhone in der Homescreen-App noch nicht getestet**; das Ergebnis des Nutzers hier eintragen.
 
 ## Essen erfassen (seit 1.35, `js/core/essen.js`, `js/ui/essen.js`)
 

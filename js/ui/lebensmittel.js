@@ -6,6 +6,8 @@ import { S, speichern, meldung, neu } from '../store.js';
 import { h, karte, marke, zahlFeld, textFeld } from './dom.js';
 import { bestaetige, melde } from './bausteine.js';
 import { WERTE_100G, neuesLebensmittel, pruefeVollstaendig, fehlendeWerte, findeLebensmittel, barcodeLesen, parseMenge, alsAuswahl, berechne, suche } from '../core/lebensmittel.js';
+import { gemerkte, vergiss } from '../core/barcode.js';
+import { scannen, scanKnopf, gemerkteListe } from './scannen.js';
 import { bruchText } from '../core/essen.js';
 import { fmt, fmtEingabe } from '../core/zahl.js';
 
@@ -51,10 +53,12 @@ function liste() {
       l.length > HOECHSTENS ? h('p', { class: 'klein mitte' }, `${fmt(l.length - HOECHSTENS)} weitere – tippe mehr Buchstaben ein.`) : '');
   };
   zeige();
+  const scan = (code = null) => scannen({ code, onLebensmittel: (l) => { location.hash = `#lebensmittel/${l.id}`; } });
   return { titel: 'Lebensmittel', zurueck: 'essen', knoten: h('div', null,
-    suchFeld(sicht.text, (t) => { sicht.text = t; zeige(); }),
+    h('div', { class: 'zeile' }, h('div', { class: 'wachs' }, suchFeld(sicht.text, (t) => { sicht.text = t; zeige(); })), scanKnopf(() => scan())),
     h('a', { class: 'knopf haupt breit abstand-u', href: '#lebensmittel/neu' }, '+ Neues Lebensmittel'),
     karte(null, treffer),
+    gemerkteListe(scan, neu),
   ) };
 }
 
@@ -125,9 +129,9 @@ function ansicht(l) {
 
 /**
  * Formular für ein Lebensmittel. Gearbeitet wird auf einer Kopie: Erst „Speichern“ ändert die Liste.
- * onGespeichert(lebensmittel) bestimmt, wie es danach weitergeht.
+ * onGespeichert(lebensmittel) bestimmt, wie es danach weitergeht. fehlendeZeigen: leere Nährwerte rot markieren.
  */
-export function lebensmittelFormular(vorlage, onGespeichert) {
+export function lebensmittelFormular(vorlage, onGespeichert, { fehlendeZeigen = false } = {}) {
   const l = structuredClone(vorlage);
   const portionen = h('div');
   const zeigePortionen = () => portionen.replaceChildren(...l.portionen.map((p, i) => h('div', { class: 'zeile abstand-u' },
@@ -149,6 +153,7 @@ export function lebensmittelFormular(vorlage, onGespeichert) {
     pruefeVollstaendig(l);
     const i = S.state.lebensmittel.findIndex((x) => x.id === l.id);
     if (i >= 0) S.state.lebensmittel[i] = l; else S.state.lebensmittel.push(l);
+    if (l.barcode && gemerkte(S.state.einstellungen).length) { vergiss(S.state.einstellungen, l.barcode); speichern('einstellungen'); }
     sichere();
     meldung('Lebensmittel gespeichert');
     onGespeichert(l);
@@ -165,7 +170,11 @@ export function lebensmittelFormular(vorlage, onGespeichert) {
       textFeld({ label: 'Marke', wert: l.marke, platzhalter: 'optional', onChange: (v) => { l.marke = v; } }),
       h('label', { class: 'feld' }, h('span', null, 'Barcode'), barcode)),
     karte('Nährwerte pro 100 g',
-      h('div', { class: 'raster2' }, WERTE_100G.map(([f, name, einheit, , max]) => zahlFeld({ label: name, einheit, wert: l[f] ?? null, min: 0, max, onChange: (v) => { if (v === null) delete l[f]; else l[f] = v; } }))),
+      h('div', { class: 'raster2' }, WERTE_100G.map(([f, name, einheit, , max]) => {
+        const wertFeld = zahlFeld({ label: name, einheit, wert: l[f] ?? null, min: 0, max, platzhalter: fehlendeZeigen ? 'fehlt' : '', onChange: (v) => { if (v === null) delete l[f]; else l[f] = v; } });
+        if (fehlendeZeigen) wertFeld.classList.add('fehlt-rot');
+        return wertFeld;
+      })),
       h('p', { class: 'klein' }, 'Unbekannte Werte leer lassen, nicht 0 eintragen.')),
     karte('Portionen', portionen,
       h('button', { type: 'button', class: 'knopf schmal breit', onclick: () => { l.portionen.push({ name: '', gramm: null }); zeigePortionen(); } }, '+ Portion')),
