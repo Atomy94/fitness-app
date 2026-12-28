@@ -21,7 +21,7 @@ function gewichtKarte(d) {
   const vor7 = [...schnitt].reverse().find((p) => p.datum <= plusTage(aktuell.datum, -7));
   return karte('Gewicht',
     h('div', { class: 'zeile' },
-      h('div', { class: 'wachs' }, h('div', { style: 'font-size:26px;font-weight:700' }, `${fmt(aktuell.wert, 1, true)} kg`), h('div', { class: 'klein' }, `7-Tage-Schnitt (${de(aktuell.datum)})`)),
+      h('div', { class: 'wachs' }, h('div', { class: 'titelzahl' }, `${fmt(aktuell.wert, 1, true)} kg`), h('div', { class: 'klein' }, `7-Tage-Schnitt (${de(aktuell.datum)})`)),
       vor7 ? h('div', { class: 'rechtsb' }, h('div', { class: 'fett' }, `${vz(aktuell.wert - vor7.wert)} kg`), h('div', { class: 'klein' }, 'in 7 Tagen')) : null,
     ),
     h('div', { class: 'abstand' }, diagramm({ stellen: 1, serien: [
@@ -44,7 +44,7 @@ function bauchKarte(d) {
   const abweichung = letzte ? letzte.bauch_cm - zielpfad(letzte.datum, pfad) : null;
   return karte('Bauchumfang (Hauptkennzahl)',
     h('div', { class: 'zeile' },
-      h('div', { class: 'wachs' }, h('div', { style: 'font-size:26px;font-weight:700' }, letzte ? `${fmt(letzte.bauch_cm, 1)} cm` : '–'), h('div', { class: 'klein' }, letzte ? `gemessen am ${de(letzte.datum)}` : 'noch keine Messung')),
+      h('div', { class: 'wachs' }, h('div', { class: 'titelzahl' }, letzte ? `${fmt(letzte.bauch_cm, 1)} cm` : '–'), h('div', { class: 'klein' }, letzte ? `gemessen am ${de(letzte.datum)}` : 'noch keine Messung')),
       h('div', { class: 'rechtsb' }, h('div', { class: 'fett' }, `Soll heute ca. ${fmt(soll, 1)} cm`), h('div', { class: 'klein' }, `Start ${fmt(start, 1)} cm · Ziel ${fmt(ziel, 1)} cm`)),
     ),
     abweichung !== null ? h('p', { class: 'abstand' }, h('span', { class: `marke s-${abweichung <= 0.25 ? 'gruen' : abweichung <= 1 ? 'gelb' : 'rot'}` },
@@ -91,7 +91,7 @@ function tanitaKarte() {
     h('table', { class: 'tabelle abstand' },
       h('thead', null, h('tr', null, h('th', null, 'Datum'), felder.map(([, name]) => h('th', { class: 'r' }, name)))),
       h('tbody', null, [...liste].reverse().map((m) => h('tr', { class: m.ungueltig ? 'aus' : '', title: m.grund || '' },
-        h('td', null, de(m.datum), m.ungueltig ? h('div', { class: 'klein', style: 'text-decoration:none' }, `ungültig${m.grund ? ': ' + m.grund : ''}`) : null),
+        h('td', null, de(m.datum), m.ungueltig ? h('div', { class: 'klein' }, `ungültig${m.grund ? ': ' + m.grund : ''}`) : null),
         felder.map(([f, , st]) => h('td', { class: 'r' }, fmt(m[f], st)))))),
     ),
   );
@@ -104,8 +104,8 @@ function kraftKarte() {
   const l = letzter('liegestuetze_max'), k = letzter('kniebeugen_max');
   return karte('Krafttests (am Stück)',
     h('div', { class: 'raster2' },
-      h('div', null, h('div', { style: 'font-size:24px;font-weight:700' }, l ? l.liegestuetze_max : '–'), h('div', { class: 'klein' }, 'Liegestütze')),
-      h('div', null, h('div', { style: 'font-size:24px;font-weight:700' }, k ? k.kniebeugen_max : '–'), h('div', { class: 'klein' }, 'Kniebeugen')),
+      h('div', null, h('div', { class: 'kartenzahl' }, l ? l.liegestuetze_max : '–'), h('div', { class: 'klein' }, 'Liegestütze')),
+      h('div', null, h('div', { class: 'kartenzahl' }, k ? k.kniebeugen_max : '–'), h('div', { class: 'klein' }, 'Kniebeugen')),
     ),
     h('div', { class: 'abstand' }, diagramm({ yMin: 0, serien: [
       { name: 'Liegestütze', klasse: 'c1', radius: 4, punkte: liste.filter((m) => typeof m.liegestuetze_max === 'number').map((m) => ({ x: m.datum, y: m.liegestuetze_max })) },

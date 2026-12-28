@@ -65,11 +65,6 @@ export function ring({ wert, ziel, status, titel, einheit, stellen = 0 }) {
   );
 }
 
-export function balken(wert, ziel, status) {
-  const anteil = !wert || !ziel ? 0 : Math.min(1, wert / ziel);
-  return h('div', { class: `balken s-${status}` }, h('i', { style: `width:${Math.round(anteil * 100)}%` }));
-}
-
 /**
  * Zahlenfeld mit Komma-Eingabe. onChange(zahl | null) wird nur bei gültiger Eingabe aufgerufen.
  */
@@ -138,7 +133,7 @@ export async function kopiere(text) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    const t = h('textarea', { style: 'position:fixed;opacity:0' });
+    const t = h('textarea', { class: 'unsichtbar' });
     t.value = text;
     document.body.append(t);
     t.select();

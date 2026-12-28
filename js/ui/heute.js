@@ -1,5 +1,7 @@
 // Bildschirm "Heute": Ringe, Schritte, Plan, die drei Bereiche und die Schnelleingabe.
 
+import { setzeSchein } from './bausteine.js';
+import { tagesLage } from '../core/lage.js';
 import { S, heuteIso, neu, setzeState, wechsleModus, speichern, meldung } from '../store.js';
 import { h, karte, ring, punkt, STATUS_TEXT } from './dom.js';
 import { tagFormular, einheitText } from './tag.js';
@@ -13,7 +15,7 @@ import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
 import { schlafKarte } from './schlaf.js';
 import { kcalStatus, eiweissStatus, sonntagsMessungOffen } from '../core/bewertung.js';
-import { deMitTag, de, stundeBerlin, diffTage, minutenBerlin } from '../core/datum.js';
+import { de, WT_LANG, wochentag, MONATE, stundeBerlin, diffTage, minutenBerlin } from '../core/datum.js';
 import { schlafHinweis } from '../core/schlaf.js';
 import { urlaubHeute, rueckkehr, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
 import { modusTitel, modusAm, zeitraumText } from '../core/modus.js';
@@ -127,7 +129,7 @@ function vorschlagKarte(b) {
   if (stundeBerlin() < (e.vorschlagAbStunde ?? 20)) return null;
   const v = abendVorschlag(b.tag, b.ziele, e.snacks);
   if (v.status === 'keine_daten') return karte('Für heute noch', h('p', { class: 'klein' }, 'Noch keine Tageswerte aus Yazio. Sobald Kalorien und Eiweiß eingetragen sind, rechnet die App hier aus, was fehlt.'));
-  if (v.status === 'erreicht') return karte('Für heute noch', h('p', { class: 'fett', style: 'color:var(--gruen)' }, 'Ziele erreicht – heute nichts mehr nötig.'));
+  if (v.status === 'erreicht') return karte('Für heute noch', h('p', { class: 'erfolg' }, 'Ziele erreicht – heute nichts mehr nötig.'));
   const zeile = (name, wert) => h('li', null, h('span', { class: 'wachs' }, name), h('b', null, wert));
   return karte('Für heute noch',
     h('ul', { class: 'liste' },
@@ -144,7 +146,7 @@ function vorschlagKarte(b) {
         h('div', { class: 'chips' },
           h('span', { class: `chip marke s-${kcalStatus(x.danach.kcal, b.ziele.kcal)}` }, `danach ${fmt(x.danach.kcal)} kcal`),
           h('span', { class: `chip marke s-${eiweissStatus(x.danach.eiweiss, b.ziele.eiweiss)}` }, `${fmt(x.danach.eiweiss)} g Eiweiß`)),
-        x.snacks.filter((s) => s.hinweis).map((s) => h('div', { class: 'klein', style: 'margin-top:4px' }, s.hinweis)),
+        x.snacks.filter((s) => s.hinweis).map((s) => h('div', { class: 'klein abstand-s' }, s.hinweis)),
       )),
     h('p', { class: 'klein abstand' }, 'Rein gerechnet aus deiner Snack-Liste (Mehr → Einstellungen). Gegessenes trägst du in Yazio ein.'),
   );
@@ -163,7 +165,7 @@ function planKarte(b, d) {
       if (S.entwurf) knopf = h('a', { class: 'knopf haupt breit', href: `#training/start/${encodeURIComponent(S.entwurf.einheit)}/${S.entwurf.datum}` }, 'Training fortsetzen');
       else if (auswahl.length > 1) {
         // Mehrere Einheiten zur Auswahl (z. B. Samstag: alleine oder im Studio): erst fragen
-        knopf = h('div', null, h('p', { class: 'klein', style: 'margin-bottom:6px' }, 'Wie trainierst du heute?'),
+        knopf = h('div', null, h('p', { class: 'klein abstand-u' }, 'Wie trainierst du heute?'),
           h('div', { class: 'knopfreihe' }, auswahl.map((w) => h('a', { class: 'knopf haupt', href: `#training/start/${encodeURIComponent(w.einheit)}` }, w.text))));
       } else knopf = h('a', { class: 'knopf haupt breit', href: `#training/start/${encodeURIComponent(p.einheit)}` }, `${p.einheit} öffnen`);
     } else if (p.typ === 'laufband') {
@@ -251,6 +253,7 @@ function kopfTeil(d) {
     teile.push(h('a', { class: 'hinweis info', href: '#mehr/daten' }, ls ? `Letzte Sicherung vor ${diffTage(ls, d)} Tagen` : 'Noch keine Sicherung erstellt', h('small', null, 'Tippe hier, um jetzt eine Sicherung zu erstellen.')));
   }
 
+  setzeSchein(tagesLage(t.kcal, b.ziele.kcal).status);
   const k = b.ziele.kcal;
   const sz = b.ziele.schritte;
   teile.push(h('section', { class: 'karte' },
@@ -259,7 +262,7 @@ function kopfTeil(d) {
       ring({ wert: t.eiweiss_g ?? null, ziel: b.ziele.eiweiss.ziel, status: b.eiweiss, titel: 'Eiweiß', einheit: 'g' }),
       ring({ wert: t.schritte ?? null, ziel: sz.ziel, status: b.schritte, titel: 'Schritte', einheit: '' }),
     ),
-    h('p', { class: 'klein abstand', style: 'text-align:center' },
+    h('p', { class: 'klein abstand mitte' },
       t.kcal === undefined ? 'Werte kommen aus Yazio (Claude-Import). ' : `Grüner Bereich: ${fmt(k.min)}–${fmt(k.max)} kcal${k.art === 'fussball' ? ' (Fußballtag)' : k.art === 'urlaub' ? ' (Urlaub)' : ''}. `,
       t.ungenau ? 'Eiweiß ungenau. ' : null,
       h('a', { href: `#tag/${d}` }, 'Nachtragen'),
@@ -298,5 +301,5 @@ export function heuteScreen() {
   const zeichneKopf = () => kopf.replaceChildren(...kopfTeil(d));
   zeichneKopf();
   formular.replaceChildren(tagFormular(d, { onChange: zeichneKopf }));
-  return { titel: `Heute · ${deMitTag(d)}`, knoten: h('div', null, kopf, formular) };
+  return { titel: 'Heute', ueber: `${WT_LANG[wochentag(d) - 1]}, ${Number(d.slice(8))}. ${MONATE[Number(d.slice(5, 7)) - 1]}`, knoten: h('div', null, kopf, formular) };
 }

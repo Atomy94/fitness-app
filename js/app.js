@@ -3,6 +3,7 @@
 
 import { S, laden, verbinde, raeumeAuf } from './store.js';
 import { h, toast } from './ui/dom.js';
+import { setzeSchein } from './ui/bausteine.js';
 import { heuteScreen } from './ui/heute.js';
 import { kalenderScreen } from './ui/kalender.js';
 import { tagScreen } from './ui/tag.js';
@@ -32,6 +33,7 @@ const NAV = { tag: 'kalender', rezepte: 'mehr', cloud: 'mehr', fotos: 'fortschri
 
 const inhalt = document.getElementById('inhalt');
 const titel = document.getElementById('titel');
+const ueber = document.getElementById('ueber');
 const zurueck = document.getElementById('zurueck');
 let letzteRoute = null;
 let zurueckZiel = null;
@@ -41,6 +43,7 @@ function zeichne() {
   const [name, ...arg] = route.split('/').map((teil) => { try { return decodeURIComponent(teil); } catch { return teil; } });
   const screen = SCREENS[name] || SCREENS.heute;
   raeumeAuf();
+  setzeSchein(null); // „Heute“ setzt seine Farbe selbst
   let ergebnis;
   try {
     ergebnis = screen(arg);
@@ -49,8 +52,11 @@ function zeichne() {
     ergebnis = { titel: 'Fehler', knoten: h('div', { class: 'hinweis warn' }, 'Dieser Bildschirm konnte nicht angezeigt werden.', h('small', null, String(e.message || e))) };
   }
   titel.textContent = ergebnis.titel;
+  ueber.textContent = ergebnis.ueber || ''; // kleine Zeile über dem Titel (z. B. Datum)
+  ueber.hidden = !ergebnis.ueber;
   zurueckZiel = ergebnis.zurueck || null;
   zurueck.hidden = !zurueckZiel;
+  document.getElementById('kopf').classList.toggle('unterseite', !!zurueckZiel);
   const y = route === letzteRoute ? window.scrollY : 0;
   inhalt.replaceChildren(ergebnis.knoten);
   window.scrollTo(0, y);

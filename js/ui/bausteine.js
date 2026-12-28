@@ -1,0 +1,64 @@
+// Bausteine des Design-Systems (Aussehen in css/app.css, Abschnitt "Bausteine").
+// Glaskarte = karte() und Eingabefelder stehen in dom.js. Pillen-Knopf = Klasse "knopf" (haupt, weiss, gefahr, schmal, gross).
+
+import { h, s } from './dom.js';
+import { fmt } from '../core/zahl.js';
+
+const anteil = (wert, ziel) => (!wert || !ziel ? 0 : Math.max(0, Math.min(1, wert / ziel)));
+
+/** Halbkreis-Ring. zahl/unter = Text in der Mitte, zahlStatus färbt die Zahl (gelb/rot), status den Bogen. */
+export function halbring({ wert, ziel, status = 'gruen', zahl, zahlStatus = null, unter, label }) {
+  const bogen = 'M20 140A130 130 0 0 1 280 140';
+  const a = anteil(wert, ziel);
+  return h('div', { class: `halbring s-${status}` },
+    s('svg', { viewBox: '0 0 300 152', role: 'img', 'aria-label': label || `${zahl} ${unter}` },
+      s('path', { class: 'bahn', d: bogen, fill: 'none', 'stroke-width': 20, 'stroke-linecap': 'round' }),
+      // bei 0 keinen Bogen zeichnen: Die runde Linienkappe ergäbe sonst einen Punkt
+      a ? s('path', { class: 'bogen', d: bogen, fill: 'none', 'stroke-width': 20, 'stroke-linecap': 'round', pathLength: 100, 'stroke-dasharray': '100 200', 'stroke-dashoffset': 100 * (1 - a) }) : null,
+    ),
+    h('div', { class: 'mitte' },
+      h('div', { class: `hzahl${zahlStatus ? ` s-${zahlStatus}` : ''}` }, zahl),
+      h('div', { class: 'hunter' }, unter)),
+  );
+}
+
+/** Kennzahl: Zahl + Ziel + Balken + Beschriftung. farbe: Status ('gruen' …) oder 'blau'. */
+export function kennzahl({ name, wert, ziel, einheit = '', stellen = 0, farbe = 'gruen' }) {
+  return h('div', { class: `kennzahl ${farbe === 'blau' ? 'blau' : `s-${farbe}`}` },
+    h('div', { class: 'kz' }, wert === null || wert === undefined ? '–' : fmt(wert, stellen), h('small', null, ` / ${fmt(ziel, stellen)}${einheit ? ` ${einheit}` : ''}`)),
+    h('div', { class: 'balken' }, h('i', { style: `width:${Math.round(anteil(wert, ziel) * 100)}%` })),
+    h('div', { class: 'kn' }, name));
+}
+
+/** Status-Pille, z. B. statusPille('gruen', 'Auf Kurs') */
+export const statusPille = (status, text) => h('span', { class: `pille s-${status}` }, text);
+
+/** Listenzeile in einer .liste: Link (href) oder Knopf (onclick), rechts ein Wert oder Pfeil. */
+export function listenZeile({ titel, unter = null, rechts = null, href = null, onclick = null }) {
+  const inhalt = [h('span', { class: 'wachs' }, h('b', null, titel), unter ? h('div', { class: 'klein' }, unter) : null),
+    rechts, href || onclick ? h('span', { class: 'pfeil', 'aria-hidden': 'true' }, '›') : null];
+  if (href) return h('a', { href }, inhalt);
+  return onclick ? h('button', { type: 'button', onclick }, inhalt) : h('li', null, inhalt);
+}
+
+/** Gestrichelter Knopf „+ hinzufügen“. */
+export const plusKnopf = (text, onclick) => h('button', { type: 'button', class: 'plusknopf', onclick }, `+ ${text}`);
+
+/** Fenster von unten. Schließt über ✕, Tippen daneben, Esc oder Bildschirmwechsel. Rückgabe: { zu } */
+export function sheet({ titel, inhalt, beimSchliessen = null }) {
+  const d = h('dialog', { class: 'sheet', 'aria-label': titel });
+  const zu = () => d.close();
+  d.append(h('div', { class: 'sheet-kopf' }, h('h2', null, titel), h('button', { type: 'button', class: 'sheet-zu', 'aria-label': 'Schließen', onclick: zu }, '✕')), h('div', null, inhalt));
+  d.addEventListener('click', (e) => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) zu(); });
+  window.addEventListener('hashchange', zu);
+  d.addEventListener('close', () => { window.removeEventListener('hashchange', zu); d.remove(); if (beimSchliessen) beimSchliessen(); });
+  document.body.append(d);
+  d.showModal();
+  return { zu };
+}
+
+/** Farbe des Lichtscheins hinter dem Kopf: 'gruen' | 'gelb' | 'rot', sonst dezent. */
+export function setzeSchein(status) {
+  if (['gruen', 'gelb', 'rot'].includes(status)) document.body.dataset.schein = status;
+  else delete document.body.dataset.schein;
+}

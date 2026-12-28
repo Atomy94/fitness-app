@@ -19,7 +19,7 @@ function liste() {
   const inKat = alle.filter((r) => r.kategorie === sicht.kategorie).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const knoten = h('div', null,
     h('div', { class: 'filter' }, KATEGORIEN.map((k) => h('button', { type: 'button', class: sicht.kategorie === k ? 'an' : '', onclick: () => { sicht.kategorie = k; neu(); } },
-      k === 'Mittagessen' ? 'Mittag' : k === 'Abendessen' ? 'Abend' : k, h('div', { class: 'klein', style: 'color:inherit;opacity:.75' }, alle.filter((r) => r.kategorie === k).length)))),
+      k === 'Mittagessen' ? 'Mittag' : k === 'Abendessen' ? 'Abend' : k, h('div', null, alle.filter((r) => r.kategorie === k).length)))),
     karte(sicht.kategorie,
       inKat.length
         ? h('div', { class: 'liste' }, inKat.map((r) => h('a', { href: `#rezepte/${r.id}` },
@@ -32,7 +32,7 @@ function liste() {
         location.hash = `#rezepte/${r.id}/bearbeiten`;
       } }, '+ Neues Rezept'),
     ),
-    h('p', { class: 'klein', style: 'text-align:center' }, 'Rezepte dienen zum Nachschlagen. Gegessenes trägst du weiter in Yazio ein.'),
+    h('p', { class: 'klein mitte' }, 'Rezepte dienen zum Nachschlagen. Gegessenes trägst du weiter in Yazio ein.'),
   );
   return { titel: 'Rezepte', zurueck: 'mehr', knoten };
 }
@@ -43,7 +43,7 @@ function naehrTabelle(werte, titel) {
   return h('table', { class: 'tabelle' },
     h('thead', null, h('tr', null, h('th', null, 'Nährwerte'), h('th', { class: 'r' }, titel))),
     h('tbody', null, zeilen.map(([f, name, einheit, stellen]) => h('tr', null,
-      h('td', { style: f === 'zucker_g' || f === 'ges_fett_g' ? 'padding-left:16px;color:var(--text2)' : 'font-weight:600' }, name),
+      h('td', { class: f === 'zucker_g' || f === 'ges_fett_g' ? 'einzug' : 'fett' }, name),
       h('td', { class: 'r' }, `${fmt(werte[f], stellen)} ${einheit}`)))));
 }
 
@@ -54,7 +54,7 @@ function ansicht(r) {
   const knoten = h('div', null,
     h('section', { class: 'karte' },
       h('span', { class: 'marke neutral' }, r.kategorie),
-      h('p', { style: 'font-size:22px;font-weight:700;margin-top:8px' }, r.name || 'Ohne Namen'),
+      h('p', { class: 'kartenzahl abstand' }, r.name || 'Ohne Namen'),
       r.notiz ? h('p', { class: 'klein abstand' }, r.notiz) : null,
     ),
     r.zutaten && r.zutaten.length ? karte(`Zutaten${r.bezug === '100g' ? '' : r.portion ? ` für ${r.portion}` : ''}`,
@@ -72,9 +72,9 @@ function bearbeiten(r) {
   kat.value = r.kategorie;
   const bezug = h('select', { onchange: () => { r.bezug = bezug.value; sichere(); neu(); } }, h('option', { value: 'portion' }, 'pro Portion'), h('option', { value: '100g' }, 'pro 100 g'));
   bezug.value = r.bezug || 'portion';
-  const zutatZeile = (z, i) => h('div', { class: 'zeile', style: 'margin-bottom:6px' },
+  const zutatZeile = (z, i) => h('div', { class: 'zeile abstand-u' },
     h('div', { class: 'wachs' }, textFeld({ platzhalter: 'Zutat', wert: z.name, onChange: (v) => { z.name = v; sichere(); } })),
-    h('div', { style: 'width:104px;flex:none' }, textFeld({ platzhalter: 'Menge', wert: z.menge, onChange: (v) => { z.menge = v; sichere(); } })),
+    h('div', { class: 'mengenfeld' }, textFeld({ platzhalter: 'Menge', wert: z.menge, onChange: (v) => { z.menge = v; sichere(); } })),
     h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Zutat löschen', onclick: () => { r.zutaten.splice(i, 1); sichere(); neu(); } }, '✕'),
   );
   const knoten = h('div', null,

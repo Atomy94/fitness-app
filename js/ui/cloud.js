@@ -24,7 +24,7 @@ function einrichten() {
       h('small', null, 'Die App legt deinen aktuellen Stand in einen eigenen Ordner deiner Dropbox. Claude liest ihn dort und legt neue Einträge ab. Die App holt sie ab und zeigt dir vor dem Speichern eine Vorschau.'),
       h('small', null, 'Deine Daten liegen dann zusätzlich in deiner Dropbox. Die App sieht dort nur ihren eigenen Ordner.')),
     schritt(1, 'Dropbox-App anlegen (einmalig, am Computer)',
-      h('ol', { style: 'margin:0;padding-left:20px;line-height:1.6' },
+      h('ol', { class: 'aufzaehlung' },
         h('li', null, 'dropbox.com/developers/apps öffnen und „Create app“ wählen.'),
         h('li', null, '„Scoped access“ und „App folder“ auswählen, einen Namen vergeben (z. B. FitnessApp-DeinName) und anlegen.'),
         h('li', null, 'Reiter „Permissions“: files.metadata.read, files.content.read und files.content.write ankreuzen, unten „Submit“.'),
@@ -95,7 +95,7 @@ function eingangKarten() {
 /** Auto-Importe des Kurzbefehls: Einstellung und Protokoll (was übersprungen, was übernommen wurde). */
 function autoKarte() {
   const e = S.state.einstellungen;
-  const haken = h('input', { type: 'checkbox', style: 'width:24px;height:24px;flex:none', onchange: () => {
+  const haken = h('input', { type: 'checkbox', onchange: () => {
     e.autoImportOhneVorschau = haken.checked;
     speichern('einstellungen');
     meldung(haken.checked ? 'Auto-Importe werden ab jetzt direkt übernommen' : 'Auto-Importe brauchen wieder deine Bestätigung');
@@ -112,7 +112,7 @@ function autoKarte() {
   };
   return karte('Auto-Import aus dem Kurzbefehl',
     h('p', { class: 'klein' }, 'Dateien, deren Name mit „import-auto-“ beginnt. Pro Tag zählt nur die neueste; ältere wandern von selbst in den Ordner „erledigt“.'),
-    h('label', { class: 'zeile abstand', style: 'min-height:48px' }, haken, h('span', { class: 'wachs' }, h('b', null, 'Auto-Importe ohne Vorschau übernehmen'), h('div', { class: 'klein' }, 'Gilt nur für Tageswerte aus diesen Dateien. Alles andere bestätigst du weiterhin selbst.'))),
+    h('label', { class: 'hakenzeile abstand' }, haken, h('span', { class: 'wachs' }, h('b', null, 'Auto-Importe ohne Vorschau übernehmen'), h('div', { class: 'klein' }, 'Gilt nur für Tageswerte aus diesen Dateien. Alles andere bestätigst du weiterhin selbst.'))),
     protokoll.length ? h('ul', { class: 'liste abstand' }, protokoll.map(zeile)) : h('p', { class: 'klein abstand' }, 'Noch nichts übersprungen oder automatisch übernommen.'),
   );
 }

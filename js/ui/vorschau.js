@@ -16,7 +16,7 @@ export const wertText = (v) => (v === null || v === undefined ? '–' : v === tr
 export function vorschauKarte({ ergebnis: r, ersetzen, state, titel = '', abbrechenText = 'Abbrechen', onWahl, onUebernehmen, onAbbrechen }) {
   if (!r.ok) {
     return h('section', { class: 'karte' }, h('h2', null, `${titel ? titel + ': ' : ''}abgelehnt – nichts wurde gespeichert`),
-      h('ul', { style: 'margin:0;padding-left:20px' }, r.fehler.map((t) => h('li', { style: 'margin-bottom:6px' }, t))),
+      h('ul', { class: 'aufzaehlung' }, r.fehler.map((t) => h('li', null, t))),
       h('button', { type: 'button', class: 'knopf breit abstand', onclick: onAbbrechen }, abbrechenText));
   }
   const { state: neuerStand, posten } = verarbeite(state, r.eintraege, { ersetzen });
@@ -26,9 +26,9 @@ export function vorschauKarte({ ergebnis: r, ersetzen, state, titel = '', abbrec
       h('div', { class: 'zeile' }, h('b', { class: 'wachs' }, p.titel), h('span', { class: `marke s-${ART_STATUS[p.art]}` }, ART_TEXT[p.art])),
       p.felder.map((x) => h('div', { class: 'diff' }, `${FELD_NAMEN[x.feld] || x.feld}: `, x.alt === null || x.alt === undefined ? null : [h('s', null, wertText(x.alt)), ' → '], h('b', null, wertText(x.neu)))),
       p.rueckfrage ? (() => {
-        const haken = h('input', { type: 'checkbox', style: 'width:24px;height:24px', onchange: () => { ersetzen[p.index] = haken.checked; onWahl(); } });
+        const haken = h('input', { type: 'checkbox', onchange: () => { ersetzen[p.index] = haken.checked; onWahl(); } });
         haken.checked = ersetzen[p.index] !== false;
-        return h('label', { class: 'zeile', style: 'min-height:44px;margin-top:4px' }, haken, h('span', { class: 'wachs' }, 'Vorhandene Einheit ersetzen'));
+        return h('label', { class: 'hakenzeile' }, haken, h('span', { class: 'wachs' }, 'Vorhandene Einheit ersetzen'));
       })() : null,
     )),
     r.hinweise.length ? h('div', { class: 'hinweis ruhig abstand' }, h('b', null, 'Hinweise'), r.hinweise.map((t) => h('small', null, t))) : null,

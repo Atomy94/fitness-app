@@ -162,14 +162,14 @@ export function tagScreen([datum]) {
   zeichneFormular();
   const b = tagBewertung(S.state, datum, heuteIso());
   const knoten = h('div', null,
-    h('div', { class: 'knopfreihe', style: 'margin-bottom:12px' },
+    h('div', { class: 'knopfreihe abstand-u' },
       h('a', { class: 'knopf schmal', href: `#tag/${plusTage(datum, -1)}` }, '‹ Vortag'),
       h('a', { class: 'knopf schmal', href: `#tag/${plusTage(datum, 1)}` }, 'Folgetag ›'),
     ),
     b.minimal ? h('div', { class: 'hinweis ruhig' }, 'Minimalversion aktiv') : null,
     b.urlaub ? h('div', { class: 'hinweis ruhig' }, 'Urlaubsmodus: kein Wochenplan, jede Krafteinheit macht den Tag grün. Ziel: Gewicht und Bauchumfang halten.') : null,
     oben,
-    h('h2', { class: 'klein', style: 'margin:16px 4px 8px' }, `${WT_LANG[wochentag(datum) - 1]} – Werte nachtragen oder ändern`),
+    h('h2', { class: 'abschnitt' }, `${WT_LANG[wochentag(datum) - 1]} – Werte nachtragen oder ändern`),
     formular,
   );
   return { titel: deMitTag(datum), zurueck: 'kalender', knoten };

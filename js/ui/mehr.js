@@ -57,13 +57,13 @@ function modusKarte(e, d, sichere) {
     liste.length ? h('ul', { class: 'liste abstand' }, liste.map((m) => {
       const ref = m.art === 'urlaub' ? urlaubReferenz(st, m) : null;
       const laeuft = m === heute;
-      return h('li', { style: 'flex-wrap:wrap' },
-        h('span', { class: 'wachs' }, h('b', null, modusTitel(m)), laeuft ? h('span', { class: 'marke akzent', style: 'margin-left:6px' }, 'aktiv') : null,
+      return h('li', { class: 'umbruch' },
+        h('span', { class: 'wachs' }, h('b', null, modusTitel(m)), laeuft ? h('span', { class: 'marke akzent abstand-l' }, 'aktiv') : null,
           h('div', { class: 'klein' }, zeitraumText(m)),
           m.art === 'urlaub' ? h('div', { class: 'klein' }, ref === null ? 'Referenzgewicht: noch keins (Ø der 7 Tage vor Beginn)' : `Referenzgewicht ${fmt(ref, 1, true)} kg (Ø der 7 Tage vor Beginn)`) : null),
         (laeuft || m.von > d) && !offen(m) ? h('button', { type: 'button', class: `knopf schmal${laeuft ? ' haupt' : ''}`, onclick: () => { beendenOffen = { von: m.von, art: m.art }; neu(); } }, laeuft ? 'Heute beenden' : 'Entfernen') : null,
-        offen(m) ? h('div', { style: 'flex-basis:100%;margin-top:8px' },
-          beendenOptionen(m, d).map((o) => h('button', { type: 'button', class: `knopf breit${o.wahl === 'gestern' ? ' haupt' : ''}`, style: 'margin-bottom:6px', onclick: () => beenden(m, o) }, o.text)),
+        offen(m) ? h('div', { class: 'ganz' },
+          beendenOptionen(m, d).map((o) => h('button', { type: 'button', class: `knopf breit abstand-u${o.wahl === 'gestern' ? ' haupt' : ''}`, onclick: () => beenden(m, o) }, o.text)),
           h('button', { type: 'button', class: 'knopf schmal breit', onclick: () => { beendenOffen = null; neu(); } }, 'Abbrechen')) : null,
         !laeuft && m.von <= d ? h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Zeitraum löschen', onclick: () => { if (confirm(`${modusTitel(m)} (${zeitraumText(m)}) löschen? Die Tage werden danach wie normale Tage bewertet.`)) { e.modi = e.modi.filter((x) => x !== m); sichere(); } } }, '✕') : null,
       );
@@ -107,7 +107,7 @@ function menue() {
       punkt('plan', 'Trainingsplan', 'Wochenplan und Übungen bearbeiten'),
       punkt('daten', 'Daten', 'Sicherung, Wiederherstellung, Export, Testdaten'),
     )),
-    h('p', { class: 'klein', style: 'text-align:center' }, `Version ${VERSION}${S.modus === 'demo' ? ' · Testdaten-Modus' : ''} · Alle Daten liegen nur auf diesem Gerät.`),
+    h('p', { class: 'klein mitte' }, `Version ${VERSION}${S.modus === 'demo' ? ' · Testdaten-Modus' : ''} · Alle Daten liegen nur auf diesem Gerät.`),
   ) };
 }
 
@@ -123,14 +123,14 @@ function checkinScreen() {
   const merke = (feld) => (v) => { frei[feld] = v; speichern('checkins'); };
   const wt = w.wertung;
   const knoten = h('div', null,
-    h('div', { class: 'zeile', style: 'margin-bottom:12px' },
+    h('div', { class: 'zeile abstand-u' },
       h('button', { type: 'button', class: 'knopf schmal', 'aria-label': 'Vorwoche', onclick: () => { ciWoche = plusTage(ciWoche, -7); neu(); } }, '‹'),
-      h('b', { class: 'wachs', style: 'text-align:center' }, `KW ${w.kw} · ${deKurz(w.montag)}–${de(w.sonntag)}`),
+      h('b', { class: 'wachs mitte' }, `KW ${w.kw} · ${deKurz(w.montag)}–${de(w.sonntag)}`),
       h('button', { type: 'button', class: 'knopf schmal', 'aria-label': 'Folgewoche', disabled: plusTage(ciWoche, 7) > d, onclick: () => { ciWoche = plusTage(ciWoche, 7); neu(); } }, '›'),
     ),
     w.minimal ? h('div', { class: 'hinweis ruhig' }, h('b', null, 'Minimalversion aktiv'), h('small', null, 'Erfolg in dieser Woche: Gewicht und Bauchumfang halten.')) : null,
     karte('Werte der Woche (Mo–So)',
-      h('ul', { class: 'liste' }, checkinZeilen(w).map(([name, wert]) => h('li', null, h('span', { class: 'wachs' }, name), h('b', { class: 'rechtsb', style: 'max-width:62%' }, wert)))),
+      h('ul', { class: 'liste' }, checkinZeilen(w).map(([name, wert]) => h('li', null, h('span', { class: 'wachs' }, name), h('b', { class: 'rechtsb schmalwert' }, wert)))),
       h('p', { class: 'abstand' }, 'Kalorien-Wochenschnitt: ', wt.kcalSchnitt === null ? '–' : marke(wt.kcalSchnittStatus)),
     ),
     karte('Deine Angaben',
@@ -151,7 +151,7 @@ function checkinScreen() {
 const imp = { text: '', ergebnis: null, ersetzen: {} };
 
 function importScreen() {
-  const feld = h('textarea', { rows: 8, placeholder: 'FITNESS-IMPORT v1\n{ "eintraege": [ … ] }', style: 'font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:170px', oninput: () => { imp.text = feld.value; } });
+  const feld = h('textarea', { rows: 8, placeholder: 'FITNESS-IMPORT v1\n{ "eintraege": [ … ] }', class: 'code', oninput: () => { imp.text = feld.value; } });
   feld.value = imp.text;
   const pruefe = () => { blur(); imp.text = feld.value; imp.ersetzen = {}; imp.ergebnis = leseImport(imp.text); neu(); };
   const teile = [karte('Block von Claude einfügen',
@@ -225,7 +225,7 @@ function gesundheitScreen() {
     return h('section', { class: 'karte' },
       h('div', { class: 'zeile' },
         h('div', { class: 'wachs' }, h('b', null, name), h('div', { class: 'klein' }, `${de(b.datum)} · ${norm(b)}`)),
-        h('div', { class: 'rechtsb' }, h('div', { style: 'font-size:20px;font-weight:700' }, `${typeof b.wert === 'number' ? fmt(b.wert, 2) : b.wert_text || '–'} ${b.einheit || ''}`),
+        h('div', { class: 'rechtsb' }, h('div', { class: 'kartenzahl' }, `${typeof b.wert === 'number' ? fmt(b.wert, 2) : b.wert_text || '–'} ${b.einheit || ''}`),
           l === 'hoch' ? h('span', { class: 'marke s-rot' }, '↑ über der Norm') : l === 'niedrig' ? h('span', { class: 'marke s-rot' }, '↓ unter der Norm') : l === 'normal' ? h('span', { class: 'marke s-gruen' }, 'in der Norm') : null),
       ),
       mitZahl.length > 1 ? h('div', { class: 'abstand' }, diagramm({ hoehe: 150, stellen: 1,
@@ -251,10 +251,10 @@ function gesundheitScreen() {
   );
 
   return { titel: 'Gesundheit', zurueck, knoten: h('div', null,
-    h('h2', { class: 'klein', style: 'margin:4px 4px 8px' }, 'BLUTWERTE (auffällige zuerst)'),
+    h('h2', { class: 'abschnitt' }, 'Blutwerte (auffällige zuerst)'),
     namen.length ? namen.map(wertKarte) : karte(null, h('p', { class: 'leer' }, 'Noch keine Blutwerte')),
     eingabe, supplements,
-    h('p', { class: 'klein', style: 'text-align:center' }, 'Die Anzeige ersetzt keine ärztliche Beurteilung.'),
+    h('p', { class: 'klein mitte' }, 'Die Anzeige ersetzt keine ärztliche Beurteilung.'),
   ) };
 }
 
@@ -270,11 +270,11 @@ function zielZeile(schluessel, d) {
   const kommend = verlauf.filter((z) => z.gueltig_ab > d);
   const offen = offenesZiel === schluessel;
   const f = { wert: null, ab: d };
-  return h('li', { style: 'flex-wrap:wrap' },
+  return h('li', { class: 'umbruch' },
     h('span', { class: 'wachs' }, info.name, kommend.length ? h('div', { class: 'klein' }, kommend.map((z) => `ab ${de(z.gueltig_ab)}: ${fmt(z.wert, 1)}`).join(' · ')) : null),
     h('b', null, `${fmt(aktuell, 1)} ${info.einheit}`),
     h('button', { type: 'button', class: 'knopf schmal', onclick: () => { offenesZiel = offen ? null : schluessel; neu(); } }, offen ? 'Schließen' : 'Ändern'),
-    offen ? h('div', { style: 'flex-basis:100%;padding:8px 0' },
+    offen ? h('div', { class: 'ganz' },
       h('div', { class: 'raster2' },
         zahlFeld({ label: 'Neuer Wert', einheit: info.einheit, wert: null, onChange: (v) => { f.wert = v; } }),
         datumFeld({ label: 'Gültig ab', wert: d, onChange: (v) => { f.ab = v; } }),
@@ -312,12 +312,12 @@ function einstellungenScreen() {
   );
 
   const snackListe = e.snacks || (e.snacks = []);
-  const snackZeile = (s, i) => h('div', { style: 'border-bottom:1px solid var(--rand);padding:8px 0' },
+  const snackZeile = (s, i) => h('div', { class: 'gruppe' },
     h('div', { class: 'zeile' },
       h('div', { class: 'wachs' }, textFeld({ platzhalter: 'Snack (mit Menge)', wert: s.name, onChange: (v) => { s.name = v; speichern('einstellungen'); } })),
       h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Snack löschen', onclick: () => { if (confirm(`„${s.name || 'Snack'}“ aus der Liste entfernen?`)) { snackListe.splice(i, 1); sichere(); } } }, '✕'),
     ),
-    h('div', { class: 'planfelder', style: 'grid-template-columns:repeat(3,minmax(0,1fr))' },
+    h('div', { class: 'planfelder spalten3' },
       zahlFeld({ label: 'kcal', wert: s.kcal ?? null, min: 0, max: 5000, onChange: (v) => { s.kcal = v ?? 0; speichern('einstellungen'); } }),
       zahlFeld({ label: 'Eiweiß g', wert: s.eiweiss_g ?? null, min: 0, max: 500, onChange: (v) => { s.eiweiss_g = v ?? 0; speichern('einstellungen'); } }),
       zahlFeld({ label: 'Fett g', wert: s.fett_g ?? null, min: 0, max: 500, onChange: (v) => { s.fett_g = v ?? 0; speichern('einstellungen'); } }),
@@ -343,7 +343,7 @@ function einstellungenScreen() {
 
   return { titel: 'Einstellungen', zurueck, knoten: h('div', null,
     minimal, phasen, pfad, snacks, baender, fotoKarte,
-    h('p', { class: 'klein', style: 'margin:4px 4px 8px' }, 'ZIELE UND GRENZWERTE – Änderungen gelten ab dem gewählten Datum. Vergangene Tage werden weiter mit dem alten Wert bewertet.'),
+    h('p', { class: 'abschnitt' }, 'Ziele und Grenzwerte – Änderungen gelten ab dem gewählten Datum. Vergangene Tage werden weiter mit dem alten Wert bewertet.'),
     [...gruppen].map(([name, keys]) => karte(name, h('ul', { class: 'liste' }, keys.map((k) => zielZeile(k, d))),
       name === 'Schritte' ? h('p', { class: 'klein abstand' }, 'Die Phasen (5.000 → 7.000 → 8.000) sind mehrere Einträge beim „Tagesziel (Phase)“ mit unterschiedlichem Datum.') : null)),
   ) };
@@ -398,18 +398,18 @@ function planScreen() {
         sichere();
       } }, h('option', { value: '' }, 'keine zweite Einheit'), einheiten.filter((n) => n !== eintrag.einheit).map((n) => h('option', { value: n }, `oder: ${n}`)));
       zweite.value = eintrag.wahl && eintrag.wahl[1] ? eintrag.wahl[1].einheit : '';
-      auswahl = h('div', { style: 'margin-top:6px' }, zweite,
-        eintrag.wahl ? h('div', { class: 'raster2', style: 'margin-top:6px' }, eintrag.wahl.slice(0, 2).map((w) => textFeld({ platzhalter: `Knopf für ${w.einheit}`, wert: w.text, onChange: (v) => { w.text = v || w.einheit; sichere(false); } }))) : null);
+      auswahl = h('div', { class: 'abstand' }, zweite,
+        eintrag.wahl ? h('div', { class: 'raster2 abstand' }, eintrag.wahl.slice(0, 2).map((w) => textFeld({ platzhalter: `Knopf für ${w.einheit}`, wert: w.text, onChange: (v) => { w.text = v || w.einheit; sichere(false); } }))) : null);
     }
-    return h('div', { style: 'border-bottom:1px solid var(--rand);padding:8px 0' },
+    return h('div', { class: 'gruppe' },
       h('b', null, WT_LANG[wt - 1]),
-      h('div', { class: einheit ? 'raster2' : '', style: 'margin-top:4px' }, typ, einheit),
+      h('div', { class: einheit ? 'raster2 abstand-s' : 'abstand-s' }, typ, einheit),
       auswahl,
-      h('div', { style: 'margin-top:6px' }, textFeld({ platzhalter: 'Anzeigetext', wert: eintrag.text, onChange: (v) => { eintrag.text = v; sichere(false); } })),
+      h('div', { class: 'abstand' }, textFeld({ platzhalter: 'Anzeigetext', wert: eintrag.text, onChange: (v) => { eintrag.text = v; sichere(false); } })),
     );
   };
 
-  const uebungZeile = (name, liste, u, i) => h('div', { style: 'border-bottom:1px solid var(--rand);padding:8px 0' },
+  const uebungZeile = (name, liste, u, i) => h('div', { class: 'gruppe' },
     h('div', { class: 'zeile' },
       h('div', { class: 'wachs' }, textFeld({ platzhalter: 'Übung', wert: u.name, onChange: (v) => { u.name = v || u.name; sichere(false); } })),
       h('button', { type: 'button', class: 'knopf schmal', 'aria-label': 'Nach oben', disabled: i === 0, onclick: () => { [liste[i - 1], liste[i]] = [liste[i], liste[i - 1]]; sichere(); } }, '↑'),
@@ -432,7 +432,7 @@ function planScreen() {
           h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Anspruchsvollere Version entfernen', onclick: () => { if (confirm('Anspruchsvollere Version entfernen?')) { delete u.schwer; sichere(); } } }, '✕'),
         ),
         textFeld({ platzhalter: 'Name der anspruchsvolleren Übung', wert: u.schwer.name, onChange: (v) => { u.schwer.name = v; sichere(false); } }),
-        h('div', { class: 'planfelder', style: 'grid-template-columns:repeat(3,minmax(0,1fr))' },
+        h('div', { class: 'planfelder spalten3' },
           textFeld({ label: 'Wdh.', wert: u.schwer.wdh, platzhalter: u.wdh || '', onChange: (v) => { if (v) u.schwer.wdh = v; else delete u.schwer.wdh; sichere(false); } }),
           zahlFeld({ label: 'kg', wert: u.schwer.kg ?? null, platzhalter: u.kg ? String(u.kg) : '', min: 0, max: 1000, onChange: (v) => { if (v === null) delete u.schwer.kg; else u.schwer.kg = v; sichere(false); } }),
           zahlFeld({ label: 'Sek.', wert: u.schwer.sek ?? null, ganz: true, min: 0, max: 3600, onChange: (v) => { if (v) u.schwer.sek = v; else delete u.schwer.sek; sichere(false); } }),

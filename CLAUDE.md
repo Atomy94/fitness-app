@@ -45,7 +45,7 @@ Reines HTML/CSS/JavaScript (ES-Module), kein Build-Schritt. Die Dateien im Ordne
 index.html              Grundgerüst, untere Navigation
 manifest.webmanifest    PWA-Angaben
 sw.js                   Service Worker (Offline-Cache, Version)
-css/app.css             gesamtes Aussehen, hell/dunkel über prefers-color-scheme
+css/app.css             gesamtes Aussehen; oben der Variablen-Block des Design-Systems (nur dunkel)
 icons/                  App-Symbole (erzeugt von tools/make-icons.mjs)
 js/app.js               Einstieg, Navigation (#heute, #kalender, #tag/DATUM, #training/…, #schlaf, #fortschritt, #fotos, #mehr/… inkl. #mehr/modus)
 js/store.js             Datenstand im Speicher, Speichern, Wechsel echte Daten/Testdaten
@@ -79,14 +79,16 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
   band.js               Widerstandsbänder: Reihenfolge (einstellungen.baender), nächstes Band, bandSteigerung, Vorbelegung, bandVerlauf (Stufen)
   cardio.js             Cardio: kmText ("ca." bei geschätzt), pulsText, cardioStatistik (km nur gemessen, geschätzt getrennt, längste Strecke), pulsVerlauf (Fußball)
   kraft.js              Verlauf je Übung (Gewicht × Wdh.), Kennzahlen, Vergleich zur Vorgänger-Einheit
+  lage.js               Lage des laufenden Tages (Auf Kurs/Knapp/Drüber) für Status-Pille und Lichtschein
   demo.js               Testdaten (3 Wochen, erfunden)
 js/ui/                  Bildschirme, je ein Modul
-  dom.js                Bausteine: h(), Felder, Punkte, Ring, Diagramm (eigenes SVG)
+  dom.js                Grundlagen: h(), karte(), Felder, Punkte, Ring, Diagramm (eigenes SVG)
+  bausteine.js          Bausteine des Design-Systems: halbring, kennzahl, statusPille, listenZeile, plusKnopf, sheet, setzeSchein
   heute.js  kalender.js  tag.js  training.js  schlaf.js  fortschritt.js  mehr.js  rezepte.js (#rezepte, erreichbar über „Mehr“)  fotos.js (#fotos, über „Fortschritt“ und „Mehr“)
   symbole.js (eigene SVG-Symbole; uebungsArt(name) ordnet Übungen/Sportarten Symbol und Farbgruppe zu; kachel())
   wertung.js (Anzeige der Wertung: große Zahl + drei Bereichsbalken)
   cloud.js (#cloud, Claude-Verbindung)  vorschau.js (Import-Vorschau, von Einfüge-Import und Dropbox-Eingang benutzt)
-tests/                  node:test – band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
+tests/                  node:test – design (Kontraste, keine festen Werte, Tageslage), band (Reihenfolge, Steigerung, Verlauf, Import), cardio (Felder, ca., Summen, Puls), naehrwerte (8 Werte, Farben, Check-in), urlaub (Modus, Urlaubsziele, Zähler, Import modus, Check-in), bewertung, import, rezepte-kraft, cloud (mit nachgebautem fetch), eingang (mit nachgebauter Dropbox), varianten, samstag (Auswahl am Plantag, Übungsnamen, plantag-Import), vorschlag (Abend-Vorschläge), wertung (Tages- und Wochenwertung, Wochendiagramm), streak (Streak mit Joker), sonntag (Sonntags-Hinweis), schlaf (Schlaf, Import der Messwerte), schlafhinweis (Abend-Hinweis ab 21:30), fotos (Dateinamen, Termine, Abgleichplan, Datum ändern), fotozeit (Tageszeit, Vergleichshinweis, Erinnerungen), satzzeit (komplettes Training mit Supersatz, Pause aus, Anhalten, Export, Import), gewicht (Rundung), check (Check vor dem Training), weitere (Datum, Zahlen, Erstbefüllung, Check-in, Offline-Liste)
 tools/                  server.mjs (Vorschau), make-icons.mjs
 ```
 
@@ -242,10 +244,21 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - **Versionen beachten:** Ein Import mit neuen Typen oder Feldern (z. B. `einheit` ab 1.3, `schwer` ab 1.4) setzt voraus, dass die App auf dem iPhone schon aktualisiert ist. Ältere Versionen lehnen unbekannte Typen ab und ignorieren unbekannte Felder still.
 - Eine begonnene Anmeldung (`verifier`, `anmeldeUrl`) bleibt gespeichert, bis sie abgeschlossen oder verworfen wird. Sonst passt ein schon geholter Code nach einem Neuladen nicht mehr.
 
+## Design-System (seit 1.29, Umbau in 5 Punkten, Zurück-Stand: Git-Tag `vor-design-v1.28`)
+
+- **Alle Farben, Abstände, Rundungen, Schriftgrößen** stehen als Variablen im `:root`-Block von `css/app.css`. Darunter und in `js/ui` keine festen Werte; `style` nur für berechnete Breiten/Spalten. `tests/design.test.mjs` prüft das und die Kontraste (mind. 4,5:1, auch auf dem Lichtschein; deshalb `--schein-staerke` höchstens 0,16).
+- **Nur dunkel.** Heller Modus höchstens nach Rückfrage (Punkt 5).
+- **Variablen:** Flächen `--bg --glas --glas-dicht` (für Flächen, unter denen Inhalt scrollt) `--feld`, Text `--text --text2 --inaktiv --auf-hell`, Ampel `--gruen --gelb --rot`, Akzent `--akzent`, Eiweiß `--blau`, Abstände `--a1`…`--a6` (4, 8, 12, 16, 24, 32), Rundungen `--r-…`, Schrift `--t-…` (nie unter 11 px).
+- **Bausteine:** Glaskarte `karte()` bzw. Klasse `karte` (`haupt` = große Karte), Pillen-Knopf `knopf` (`haupt`, `weiss`, `gefahr`, `schmal`, `gross`, `breit`), Rest in `js/ui/bausteine.js`. Neue Bildschirme benutzen nur diese; Hilfsklassen (`abstand`, `mitte`, `hakenzeile`, `gruppe` …) statt `style`.
+- **Fallback:** ohne `backdrop-filter` oder bei „Transparenz reduzieren“ feste Fläche `--fest`; bei „Bewegung reduzieren“ keine Animationen.
+- **Kopf:** Ein Bildschirm liefert `{ titel, ueber, zurueck, knoten }`; `ueber` = kleine Zeile über dem Titel. Mit `zurueck` ist der Kopf klein und bleibt stehen.
+- **Lichtschein:** `setzeSchein(status)`; „Heute“ nutzt `tagesLage()`. Wunsch des Nutzers: Solange der Tag läuft, ist Unfertiges nicht rot; „Knapp“/„Drüber“ nur über dem grünen Kalorienbereich. Bewertung, Kalender und Streak bleiben unverändert.
+- **Entscheidungen für die nächsten Punkte:** Hauptkarte zeigt „kcal übrig“ bis zum **Tagesziel** (`kcal.ziel`, nicht Obergrenze); „+ Essen“ öffnet bis Stufe 5 das Nachtragen der 8 Tageswerte und wird so gebaut, dass das Tracking direkt andockt; Halte-Timer für Halteübungen (z. B. Seitstütz) kommt mit Punkt 4; Kalender und Schlaf ziehen unter Fortschritt (Umschalter Übersicht · Kalender · Schlaf).
+
 ## Gestaltung (seit 1.5)
 
 - **Symbole:** `js/ui/symbole.js` enthält alle Symbole als einfache Strichzeichnungen (24 × 24, `currentColor`). Neue Übung ohne passendes Symbol → Muster in `ARTEN` ergänzen (erster Treffer gewinnt), sonst erscheint die Hantel.
-- **Farbgruppen** (`.k-druecken`, `.k-ziehen`, `.k-schulter`, `.k-beine`, `.k-rueckseite`, `.k-rumpf`, `.k-cardio`, `.k-kraft` in `css/app.css`): eigene Farbe je Gruppe, jeweils für hell und dunkel. **Grün, Gelb und Rot bleiben dem Status vorbehalten** und werden nicht als Gruppenfarbe verwendet.
+- **Farbgruppen** (`.k-druecken`, `.k-ziehen`, `.k-schulter`, `.k-beine`, `.k-rueckseite`, `.k-rumpf`, `.k-cardio`, `.k-kraft` in `css/app.css`): eigene Farbe je Gruppe. **Grün, Gelb und Rot bleiben dem Status vorbehalten** und werden nicht als Gruppenfarbe verwendet.
 - **Bausteine im Trainingsbereich:** Wochenleiste (`wochenLeiste`, Farbe = Status des Trainings), Einheiten-Karten (`einheitKarte`), Marken mit Symbol (`chip`, `zielChips`), Übungskarte mit farbigem Rand, Symbol und Satz-Punkten (`.ukarte`, `.pips`), Timer mit Zeitbalken und „x von y Sätzen“.
 
 ## Training durchführen und Steigerung

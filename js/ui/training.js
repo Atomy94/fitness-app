@@ -308,7 +308,7 @@ function checkKarte(einheit, datum, liste, erg) {
   for (const f of FRAGEN) {
     teile.push(wahlFeld({ label: `${f.titel} (1 = ${f.eins}, 5 = ${f.fuenf})`, werte: [1, 2, 3, 4, 5], wert: c[f.feld] ?? null,
       onChange: (v) => { zuruecksetzen(); if (v === null) delete c[f.feld]; else c[f.feld] = v; neu(); } }));
-    if (f.feld === 'schlaf' && vorb.schlafGemessen) teile.push(h('p', { class: 'klein', style: 'margin-top:-6px' }, `Vorbelegt aus der Messung: ${dauerText(vorb.schlafGemessen)} geschlafen. Ändere den Wert, wenn er sich anders anfühlt.`));
+    if (f.feld === 'schlaf' && vorb.schlafGemessen) teile.push(h('p', { class: 'klein abstand-u' }, `Vorbelegt aus der Messung: ${dauerText(vorb.schlafGemessen)} geschlafen. Ändere den Wert, wenn er sich anders anfühlt.`));
   }
   if (fragtRegionen(c)) {
     const knoepfe = REGIONEN.map((r) => h('button', { type: 'button', class: c.regionen.includes(r) ? 'an' : '', onclick: () => {
@@ -316,7 +316,7 @@ function checkKarte(einheit, datum, liste, erg) {
       c.regionen = c.regionen.includes(r) ? c.regionen.filter((x) => x !== r) : [...c.regionen, r];
       neu();
     } }, r));
-    teile.push(h('div', { class: 'feld' }, h('span', null, 'Wo hast du Muskelkater? (mehrere möglich)'), h('div', { class: 'wahl', style: 'grid-template-columns: repeat(3, 1fr)' }, knoepfe)));
+    teile.push(h('div', { class: 'feld' }, h('span', null, 'Wo hast du Muskelkater? (mehrere möglich)'), h('div', { class: 'wahl spalten3' }, knoepfe)));
   }
   if (erg) {
     const t = checkText(erg, c);
@@ -396,7 +396,7 @@ function vorbereitung(einheit, datum) {
       h('div', { class: 'esymbole' }, liste.map((u, i) => kachel(variante(u, vorb.wahl[i]).name, 'klein'))),
       h('p', { class: 'auftakt-titel' }, live ? 'Noch läuft keine Zeit' : `Nachtrag für ${deMitTag(datum)}`),
       h('p', { class: 'klein' }, live ? 'Sieh dir die Übungen an und wähle die Version. Die Zeit beginnt erst mit „Training starten“.' : 'Wähle die Versionen, die du gemacht hast.'),
-      h('div', { class: 'chips', style: 'justify-content:center' }, chip('hantel', `${liste.length} Übungen`), chip('wdh', `${saetze} Sätze`), live ? chip('uhr', `max. ${maxMin} Min.`) : null),
+      h('div', { class: 'chips mittig' }, chip('hantel', `${liste.length} Übungen`), chip('wdh', `${saetze} Sätze`), live ? chip('uhr', `max. ${maxMin} Min.`) : null),
       gekuerzt ? h('p', { class: 'klein' }, `Minimalversion: nur die ersten ${liste.length} Übungen.`) : null,
       h('div', { class: 'abstand' }, startKnopf()),
     ),
@@ -586,12 +586,12 @@ function startScreen(einheit, datumArg) {
       h('div', { class: 'rechtsb' }, pauseTitel, pauseEl),
     ),
     h('div', { class: 'tbalken' }, zeitBalken),
-    h('div', { class: 'klein', style: 'text-align:right' }, satzStand),
-    h('div', { class: 'knopfreihe', style: 'margin-top:6px' },
+    h('div', { class: 'klein rechtsb' }, satzStand),
+    h('div', { class: 'knopfreihe' },
       haltKnopf,
       h('button', { type: 'button', class: 'knopf schmal', onclick: abschliessen }, 'Beenden'),
     ),
-    h('div', { class: 'knopfreihe', style: 'margin-top:6px' },
+    h('div', { class: 'knopfreihe' },
       h('button', { type: 'button', class: 'knopf schmal', onclick: () => { if (en.angehaltenSeit) return; tonBereit(); startePause(en.pauseSoll || standardPause()); sichern(); tick(); } }, 'Pause neu'),
       h('button', { type: 'button', class: 'knopf schmal', onclick: () => { if (en.pauseBis) { tonBereit(); en.pauseBis += 15000; pauseLaenger(en, 15000); en.pauseGemeldet = false; signalPlanen(en.pauseBis); sichern(); tick(); } } }, '+15 s'),
       h('button', { type: 'button', class: 'knopf schmal', onclick: () => { if (en.pauseBis) pauseEndet(en, laufzeit(en)); en.pauseBis = null; en.pauseGemeldet = true; signalAbbrechen(); sichern(); tick(); } }, 'Pause aus'),
@@ -691,9 +691,9 @@ function startScreen(einheit, datumArg) {
       h('div', { class: 'chips' }, chip('wdh', u.satzZiel || u.ziel), u.kgZiel ? chip('gewicht', u.kgZiel) : null, chip('uhr', `Pause ${u.pauseSek ?? standardPause()} s`)),
       notizAnzeige(u.planNotiz, en.einheit),
       h('p', { class: 'klein abstand' }, u.letzte),
-      u.hinweis ? h('p', { class: 'klein', style: 'color:var(--gruen);font-weight:600' }, u.hinweis) : null,
+      u.hinweis ? h('p', { class: 'klein erfolg' }, u.hinweis) : null,
       h('div', { class: 'abstand' }, zeilen),
-      h('div', { class: 'knopfreihe', style: 'margin-bottom:8px' },
+      h('div', { class: 'knopfreihe abstand-u' },
         h('button', { type: 'button', class: 'knopf schmal', onclick: () => { const l = u.saetze.at(-1) || {}; u.saetze.push({ ...l, fertig: false }); sichern(); zeichne(); zeichnePips(); } }, '+ Satz'),
         h('button', { type: 'button', class: 'knopf schmal', onclick: () => { if (u.saetze.length > 1) { u.saetze.pop(); sichern(); zeichne(); zeichnePips(); } } }, '− Satz'),
       ),
@@ -710,12 +710,12 @@ function startScreen(einheit, datumArg) {
     const neuU = { name: '', saetze: 3 };
     const bekannte = uebungsVerlaeufe(S.state).map((v) => v.name);
     const nameFeld = h('input', { type: 'text', list: 'bekannte-uebungen', placeholder: 'Name der Übung', autocomplete: 'off', onchange: () => { neuU.name = nameFeld.value.trim(); } });
-    const merken = h('input', { type: 'checkbox', style: 'width:24px;height:24px;flex:none' });
+    const merken = h('input', { type: 'checkbox' });
     merken.checked = true;
     return h('section', { class: 'karte' }, h('h2', null, 'Eigene Übung hinzufügen'),
       nameFeld, h('datalist', { id: 'bekannte-uebungen' }, bekannte.map((n) => h('option', { value: n }))),
       h('div', { class: 'abstand' }, zahlFeld({ label: 'Sätze', wert: 3, ganz: true, min: 1, max: 20, onChange: (v) => { neuU.saetze = v || 3; } })),
-      h('label', { class: 'zeile', style: 'min-height:48px' }, merken, h('span', { class: 'wachs' }, `Künftig immer in „${einheit}“`)),
+      h('label', { class: 'hakenzeile' }, merken, h('span', { class: 'wachs' }, `Künftig immer in „${einheit}“`)),
       h('button', { type: 'button', class: 'knopf breit', onclick: () => {
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
         neuU.name = nameFeld.value.trim();
@@ -734,7 +734,7 @@ function startScreen(einheit, datumArg) {
   const pauseWahl = h('select', { onchange: () => { S.state.einstellungen.pauseSek = Number(pauseWahl.value); speichern('einstellungen'); neu(); } },
     [30, 45, 60, 75, 90, 120, 180].map((sek) => h('option', { value: sek }, `${sek} Sekunden`)));
   pauseWahl.value = String(S.state.einstellungen.pauseSek);
-  const verkuerztBox = h('input', { type: 'checkbox', style: 'width:24px;height:24px', onchange: () => { en.verkuerzt = verkuerztBox.checked; sichern(); } });
+  const verkuerztBox = h('input', { type: 'checkbox', onchange: () => { en.verkuerzt = verkuerztBox.checked; sichern(); } });
   verkuerztBox.checked = !!en.verkuerzt;
 
   const knoten = h('div', null,
@@ -745,7 +745,7 @@ function startScreen(einheit, datumArg) {
     eigeneKarte(),
     karte('Abschluss',
       live ? h('label', { class: 'feld' }, h('span', null, 'Standard-Pause (für Übungen ohne eigene Vorgabe)'), pauseWahl) : zahlFeld({ label: 'Dauer', einheit: 'Min.', wert: en.dauer_min, min: 0, max: 600, onChange: (v) => { en.dauer_min = v; sichern(); } }),
-      h('label', { class: 'zeile', style: 'min-height:48px' }, verkuerztBox, h('span', { class: 'wachs' }, 'Verkürzt trainiert (zählt gelb)')),
+      h('label', { class: 'hakenzeile' }, verkuerztBox, h('span', { class: 'wachs' }, 'Verkürzt trainiert (zählt gelb)')),
       textFeld({ label: 'Notiz zur Einheit', wert: en.notiz, mehrzeilig: true, onChange: (v) => { en.notiz = v; sichern(); } }),
       h('button', { type: 'button', class: 'knopf haupt breit', onclick: abschliessen }, 'Training beenden und speichern'),
       h('button', { type: 'button', class: 'knopf gefahr breit abstand', onclick: () => { if (confirm('Training verwerfen? Die Eingaben gehen verloren.')) { S.entwurf = null; speichereEntwurf(); location.hash = '#training'; } } }, 'Verwerfen'),
@@ -765,7 +765,7 @@ function nachtragScreen(datumArg) {
   const datum = istDatum(datumArg) ? datumArg : heuteIso();
   const einheiten = Object.keys(S.state.einstellungen.plan.einheiten);
   return { titel: 'Kraft nachtragen', zurueck: `tag/${datum}`, knoten: karte(deMitTag(datum),
-    h('p', { class: 'klein', style: 'margin-bottom:10px' }, 'Welche Einheit möchtest du eintragen?'),
+    h('p', { class: 'klein abstand-u' }, 'Welche Einheit möchtest du eintragen?'),
     h('div', { class: 'knopfreihe' }, einheiten.map((n) => h('a', { class: 'knopf haupt', href: `#training/start/${enc(n)}/${datum}` }, n)))) };
 }
 
@@ -775,7 +775,7 @@ function cardioScreen(artArg, datumArg) {
   const f = { art: CARDIO_ARTEN.includes(artArg) ? artArg : 'Laufband', datum: istDatum(datumArg) ? datumArg : heuteIso(), dauer_min: null, km: null, km_geschaetzt: false, quelle: '', puls_schnitt: null, puls_max: null, kcal_aktiv: null, notiz: '' };
   const artWahl = h('select', { onchange: () => { f.art = artWahl.value; } }, CARDIO_ARTEN.map((a) => h('option', { value: a }, a)));
   artWahl.value = f.art;
-  const bild = h('div', { style: 'text-align:center;margin-bottom:10px' }, kachel(f.art, 'gross'));
+  const bild = h('div', { class: 'mitte abstand-u' }, kachel(f.art, 'gross'));
   artWahl.addEventListener('change', () => bild.replaceChildren(kachel(artWahl.value, 'gross')));
   const knoten = karte('Cardio eintragen',
     bild,
@@ -786,8 +786,8 @@ function cardioScreen(artArg, datumArg) {
       zahlFeld({ label: 'Strecke (optional)', einheit: 'km', wert: null, min: 0, max: 500, onChange: (v) => { f.km = v; } }),
     ),
     (() => {
-      const haken = h('input', { type: 'checkbox', style: 'width:24px;height:24px', onchange: () => { f.km_geschaetzt = haken.checked; } });
-      return h('label', { class: 'zeile', style: 'min-height:44px' }, haken, h('span', { class: 'wachs' }, 'Strecke nur geschätzt (zählt nicht zu Bestwerten und km-Summen)'));
+      const haken = h('input', { type: 'checkbox', onchange: () => { f.km_geschaetzt = haken.checked; } });
+      return h('label', { class: 'hakenzeile' }, haken, h('span', { class: 'wachs' }, 'Strecke nur geschätzt (zählt nicht zu Bestwerten und km-Summen)'));
     })(),
     h('details', { class: 'abstand' }, h('summary', null, 'Mehr Angaben: Quelle, Puls, aktive Kalorien'),
       (() => {
@@ -889,7 +889,7 @@ function einheitScreen(id) {
     t.typ === 'kraft' ? zeitKarte(t) : null,
     t.typ === 'kraft'
       ? (t.uebungen || []).map((u) => h('section', { class: `karte ukarte k-${uebungsArt(u.name).farbe}` },
-        h('a', { class: 'ukopf', style: 'color:inherit;margin-bottom:8px', href: `#training/uebung/${enc(uebungsSchluessel(u.name))}` }, kachel(u.name), h('h3', { class: 'wachs' }, u.name), h('span', { class: 'pfeil', style: 'color:var(--text2);font-size:20px' }, '›')),
+        h('a', { class: 'ukopf abstand-u', href: `#training/uebung/${enc(uebungsSchluessel(u.name))}` }, kachel(u.name), h('h3', { class: 'wachs' }, u.name), h('span', { class: 'pfeil' }, '›')),
         u.saetze && u.saetze.length ? h('p', { class: 'fett' }, satzText(u.saetze)) : null,
         (() => {
           // Vergleich mit der vorherigen Einheit, in der diese Übung vorkam
@@ -901,7 +901,7 @@ function einheitScreen(id) {
         })(),
         u.notiz ? h('p', { class: 'klein' }, u.notiz) : null))
       : null,
-    t.typ === 'kraft' ? h('button', { type: 'button', class: 'knopf breit', style: 'margin-bottom:8px', onclick: () => { t.verkuerzt = !t.verkuerzt; speichern('trainings'); neu(); } }, t.verkuerzt ? 'Als vollständig markieren' : 'Als verkürzt markieren') : null,
+    t.typ === 'kraft' ? h('button', { type: 'button', class: 'knopf breit abstand-u', onclick: () => { t.verkuerzt = !t.verkuerzt; speichern('trainings'); neu(); } }, t.verkuerzt ? 'Als vollständig markieren' : 'Als verkürzt markieren') : null,
     h('button', { type: 'button', class: 'knopf gefahr breit', onclick: loesche }, 'Einheit löschen'),
   );
   return { titel: t.typ === 'kraft' ? t.einheit : t.art, zurueck: 'training', knoten };
@@ -924,7 +924,7 @@ function uebungScreen(key) {
   const einheit = art === 'kg' ? 'kg × Wdh. (bester Satz je Einheit)' : art === 'wdh' ? 'Wiederholungen (bester Satz)' : 'Sekunden (bester Satz)';
 
   const knoten = h('div', null,
-    h('section', { class: `karte ukarte k-${uebungsArt(name).farbe}` }, h('div', { class: 'ukopf' }, kachel(name, 'gross'), h('div', { class: 'wachs' }, h('div', { class: 'unr' }, 'Bestwert'), h('div', { style: 'font-size:26px;font-weight:700;line-height:1.1' }, text(best.satz)), h('div', { class: 'klein' }, `am ${de(best.e.datum)}`)))),
+    h('section', { class: `karte ukarte k-${uebungsArt(name).farbe}` }, h('div', { class: 'ukopf' }, kachel(name, 'gross'), h('div', { class: 'wachs' }, h('div', { class: 'unr' }, 'Bestwert'), h('div', { class: 'titelzahl' }, text(best.satz)), h('div', { class: 'klein' }, `am ${de(best.e.datum)}`)))),
     eintraege.length > 1 ? karte('Seit dem ersten Eintrag', h('p', { class: 'zeile' }, h('span', { class: 'wachs' }, `${satzText(eintraege[0].saetze)} → ${satzText(eintraege.at(-1).saetze)}`), trendMarke(vergleich(eintraege[0], eintraege.at(-1))))) : null,
     (() => {
       const reihe = bandReihe(S.state.einstellungen);
@@ -940,7 +940,7 @@ function uebungScreen(key) {
     karte('Alle Einträge', h('div', { class: 'liste' }, [...eintraege].reverse().map((e, i, liste) => {
       const vor = liste[i + 1];
       return h('a', { href: `#training/einheit/${e.id}` },
-        h('span', { style: 'width:52px;flex:none;color:var(--text2);font-size:14px' }, deKurz(e.datum)),
+        h('span', { class: 'datumspalte' }, deKurz(e.datum)),
         h('span', { class: 'wachs' }, h('b', null, satzText(e.saetze)), e.notiz ? h('div', { class: 'klein' }, e.notiz) : null,
           e.rekorde.length ? h('div', { class: 'rekordzeile' }, symbol('pokal'), `Rekord: ${[...new Set(e.rekorde.map((r) => r.text))].join(', ')}`) : null),
         vor ? trendMarke(vergleich(vor, e)) : null,
