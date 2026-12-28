@@ -3,8 +3,9 @@
 import { S, neu, setzeState, speichern, meldung } from '../store.js';
 import { h, karte, textFeld, kopiere } from './dom.js';
 import { bestaetige, melde } from './bausteine.js';
-import { vorschauKarte, wertText } from './vorschau.js';
+import { vorschauKarte, wertText, geschuetztZeile } from './vorschau.js';
 import { FELD_NAMEN } from '../core/import.js';
+import { istAutoDatei } from '../core/eingang.js';
 import { deKurz } from '../core/datum.js';
 import { istVerbunden, anmeldungVorbereiten, anmeldungAbschliessen, anmeldungVerwerfen, offeneAnmeldung, trennen, abgleichen, erledige } from '../cloud.js';
 
@@ -81,7 +82,7 @@ function eingangKarten() {
       neu();
     };
     return vorschauKarte({
-      ergebnis: e.ergebnis, ersetzen: e.ersetzen, state: S.state, titel: e.name,
+      ergebnis: e.ergebnis, ersetzen: e.ersetzen, state: S.state, auto: istAutoDatei(e.name), titel: e.name,
       abbrechenText: 'Verwerfen',
       onWahl: neu,
       onAbbrechen: async () => { if (await bestaetige(`„${e.name}“ verwerfen? Die Datei wird in den Ordner „erledigt“ verschoben, nichts wird gespeichert.`, 'Verwerfen')) weg('Verworfen'); },
@@ -109,10 +110,11 @@ function autoKarte() {
     }
     return h('li', null, h('span', { class: 'wachs' }, h('b', null, `Auto-Import für ${deKurz(p.datum)} übernommen`),
       (p.felder || []).map((x) => h('div', { class: 'diff' }, `${FELD_NAMEN[x.feld] || x.feld}: `, x.alt === null || x.alt === undefined ? null : [h('s', null, wertText(x.alt)), ' → '], h('b', null, wertText(x.neu)))),
+      (p.geschuetzt || []).map(geschuetztZeile),
       h('div', { class: 'klein' }, zeit(p.zeit))));
   };
   return karte('Auto-Import aus dem Kurzbefehl',
-    h('p', { class: 'klein' }, 'Dateien, deren Name mit „import-auto-“ beginnt. Pro Tag zählt nur die neueste; ältere wandern von selbst in den Ordner „erledigt“.'),
+    h('p', { class: 'klein' }, 'Dateien, deren Name mit „import-auto-“ beginnt. Pro Tag zählt nur die neueste; ältere wandern von selbst in den Ordner „erledigt“. Werte, die du selbst eingetragen hast, bleiben stehen. Leerst du ein Feld, darf der Import es wieder füllen.'),
     h('label', { class: 'hakenzeile abstand' }, haken, h('span', { class: 'wachs' }, h('b', null, 'Auto-Importe ohne Vorschau übernehmen'), h('div', { class: 'klein' }, 'Gilt nur für Tageswerte aus diesen Dateien. Alles andere bestätigst du weiterhin selbst.'))),
     protokoll.length ? h('ul', { class: 'liste abstand' }, protokoll.map(zeile)) : h('p', { class: 'klein abstand' }, 'Noch nichts übersprungen oder automatisch übernommen.'),
   );

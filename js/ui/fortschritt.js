@@ -7,7 +7,7 @@ import { steigerungKarte } from './training.js';
 import { gleitSchnitt, zielpfad } from '../core/bewertung.js';
 import { zielWert, minimalAktiv } from '../core/ziele.js';
 import { modusAm } from '../core/modus.js';
-import { neueId } from '../core/state.js';
+import { neueId, merkeHerkunft } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
 import { de, plusTage } from '../core/datum.js';
 
@@ -136,10 +136,11 @@ function eingabeKarte(d) {
         let m = S.state.messungen.find((x) => x.datum === f.datum && (x.quelle || '') === quelle);
         if (!m) { m = { id: neueId(), datum: f.datum, quelle }; S.state.messungen.push(m); }
         for (const n of werte) m[n] = f[n];
+        if (quelle === 'Maßband') merkeHerkunft(S.state, f.datum, 'bauch_cm', 'manuell');
         anzahl++;
       }
       if (!anzahl) { meldung('Bitte mindestens einen Wert eintragen.'); return; }
-      speichern('messungen');
+      speichern('messungen', 'tage');
       meldung('Messung gespeichert');
       fenster.zu();
       neu();

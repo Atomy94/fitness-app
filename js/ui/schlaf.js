@@ -3,7 +3,7 @@
 
 import { S, heuteIso, speichern, neu } from '../store.js';
 import { h, karte, diagramm, zahlFeld } from './dom.js';
-import { tagVon } from '../core/state.js';
+import { setzeVonHand } from '../core/state.js';
 import { symbol } from './symbole.js';
 import { fmt } from '../core/zahl.js';
 import { plusTage, montag, deMitTag, de } from '../core/datum.js';
@@ -38,13 +38,12 @@ function schlafEingabe(datum, n, nachher) {
       label: n ? 'Geschlafen (ca.)' : 'Wie lange hast du ca. geschlafen?', einheit: 'Std.', wert: n ? n.stunden : null,
       platzhalter: 'z. B. 7,5', min: 0, max: 24, stellen: 2,
       onChange: (w) => {
-        const tag = tagVon(S.state, datum, true);
-        if (w === null) delete tag.schlaf_h; else tag.schlaf_h = w;
+        setzeVonHand(S.state, datum, 'schlaf_h', w);
         speichern('tage');
         nachher();
       },
     }),
-    h('p', { class: 'klein' }, 'Bis das Band misst, reicht ein Schätzwert. Eine Messung aus dem Kurzbefehl ersetzt ihn später.'));
+    h('p', { class: 'klein' }, 'Bis das Band misst, reicht ein Schätzwert. Dein Wert bleibt stehen. Soll eine Messung aus dem Kurzbefehl gelten, leere das Feld.'));
 }
 
 const zeiten = (n) => (n.einschlafen || n.aufwachen ? `${n.einschlafen || '?'} – ${n.aufwachen || '?'} Uhr` : '');

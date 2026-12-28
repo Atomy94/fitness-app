@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { istAutoDatei, autoDatum, erledigtName, verarbeiteEingang, verschiebeNachErledigt, erledigtNamen } from '../js/core/eingang.js';
-import { leseImport, verarbeite, KOPF } from '../js/core/import.js';
+import { leseImport, verarbeite, KOPF, FELDER } from '../js/core/import.js';
+import { setzeVonHand, merkeHerkunft } from '../js/core/state.js';
+import { tagWerte } from '../js/core/essen.js';
 import { stand } from './hilfe.mjs';
 
 const block = (eintraege) => `${KOPF}\n${JSON.stringify({ eintraege })}`;
@@ -156,7 +158,7 @@ test('Auto-Datei mit "gewicht_kg": null lässt ein von Hand eingetragenes Gewich
   // ohne Vorschau
   box = falscheBox({ [NORMAL]: { text, zeit: '2026-11-16T19:00:00Z' } });
   r = await verarbeiteEingang({ box, state: s, autoOhneVorschau: true, jetzt: JETZT });
-  assert.deepEqual(r.state.tage['2026-11-16'], { datum: '2026-11-16', gewicht_kg: 93.1, schritte: 8200, notiz: 'von Hand', kcal: 2180, eiweiss_g: 165 });
+  assert.deepEqual(r.state.tage['2026-11-16'], { datum: '2026-11-16', gewicht_kg: 93.1, schritte: 8200, notiz: 'von Hand', kcal: 2180, eiweiss_g: 165, herkunft: { kcal: 'auto', eiweiss_g: 'auto', schritte: 'auto' } });
   assert.equal(s.tage['2026-11-16'].schritte, 4000); // der übergebene Stand bleibt unberührt
 });
 
@@ -249,4 +251,71 @@ test('Ohne Vorschau: Datei mit leerem Feld wird samt älterem Wert übernommen, 
   const r = await verarbeiteEingang({ box, state: stand(), autoOhneVorschau: true, jetzt: JETZT });
   assert.deepEqual([r.state.tage['2026-11-16'].kcal, r.state.tage['2026-11-16'].schritte], [2180, 7000]);
   assert.deepEqual(box.namen('eingang'), []);
+});
+
+// ---------- von Hand gesetzte Werte gehen vor (seit 1.38.2) ----------
+
+const H = '2026-11-16';
+const autoBox = (werte) => falscheBox({ [NORMAL]: { text: tag(H, werte), zeit: '2026-11-16T19:00:00Z' } });
+const ohneVorschau = (s, werte) => verarbeiteEingang({ box: autoBox(werte), state: s, autoOhneVorschau: true, jetzt: JETZT });
+
+test('Von Hand gesetzter Schlaf bleibt, die übrigen Werte werden übernommen und als auto gemerkt', async () => {
+  const s = stand();
+  setzeVonHand(s, H, 'schlaf_h', 7.5);
+  const r = await ohneVorschau(s, { schlaf_h: 5.2, schritte: 8200 });
+  assert.deepEqual(r.state.tage[H], { datum: H, schlaf_h: 7.5, schritte: 8200, herkunft: { schlaf_h: 'manuell', schritte: 'auto' } });
+  assert.deepEqual(r.protokoll[0].geschuetzt, [{ feld: 'schlaf_h', wert: 7.5, import: 5.2 }]);
+  // mit Vorschau dasselbe
+  const v = verarbeite(s, leseImport(tag(H, { schlaf_h: 5.2 })).eintraege, { auto: true });
+  assert.equal(v.posten[0].art, 'gleich');
+  assert.equal(v.state.tage[H].schlaf_h, 7.5);
+});
+
+test('Ein automatisch übernommener und danach korrigierter Wert ist geschützt; auto darf auto ersetzen', async () => {
+  let s = (await ohneVorschau(stand(), { schritte: 4000, kcal: 1500 })).state;
+  setzeVonHand(s, H, 'schritte', 6000);
+  s = (await ohneVorschau(s, { schritte: 5000, kcal: 2100 })).state;
+  assert.deepEqual([s.tage[H].schritte, s.tage[H].kcal], [6000, 2100]);
+});
+
+test('Der Schutz gilt für alle Felder des Typs tag, auch Bauchumfang, 0 und nein', () => {
+  const alt = {}; const neu = {};
+  for (const [feld, [typ, min, max]] of Object.entries(FELDER.tag)) {
+    [alt[feld], neu[feld]] = typ === 'bool' ? [false, true] : typ === 'text' ? ['alt', 'neu'] : typ === 'uhrzeit' ? ['23:00', '22:00'] : [min, max];
+  }
+  const s = stand();
+  s.messungen.push({ id: 'm', datum: H, quelle: 'Maßband', bauch_cm: alt.bauch_cm });
+  for (const f of Object.keys(alt)) if (f !== 'bauch_cm') setzeVonHand(s, H, f, alt[f]);
+  merkeHerkunft(s, H, 'bauch_cm', 'manuell');
+  const eintraege = [{ typ: 'tag', datum: H, index: 0, ...neu }];
+  const v = verarbeite(s, eintraege, { auto: true });
+  assert.deepEqual(v.state, s);
+  assert.deepEqual(v.posten[0].geschuetzt.map((x) => x.feld).sort(), Object.keys(FELDER.tag).sort());
+  // Claude darf nach der Vorschau alles überschreiben
+  const c = verarbeite(s, eintraege).state;
+  for (const f of Object.keys(neu)) assert.equal(f === 'bauch_cm' ? c.messungen.find((m) => m.id === 'm').bauch_cm : c.tage[H][f], neu[f], f);
+  // … und der von dir bestätigte Wert bleibt danach vor dem Kurzbefehl geschützt
+  assert.equal(verarbeite(c, [{ typ: 'tag', datum: H, index: 0, schlaf_h: 3 }], { auto: true }).state.tage[H].schlaf_h, neu.schlaf_h);
+});
+
+test('Feld geleert: Der Auto-Import darf es wieder füllen', async () => {
+  const s = stand();
+  setzeVonHand(s, H, 'schlaf_h', 7.5);
+  setzeVonHand(s, H, 'schlaf_h', null);
+  assert.deepEqual(s.tage[H], { datum: H });
+  assert.equal((await ohneVorschau(s, { schlaf_h: 6.1 })).state.tage[H].schlaf_h, 6.1);
+});
+
+test('Claude ändert einen auto-Wert: nicht mehr „auto“; die Herkunft steht nicht in den Tageswerten', async () => {
+  let s = (await ohneVorschau(stand(), { schritte: 4000, kcal: 1500 })).state;
+  s = verarbeite(s, leseImport(tag(H, { schritte: 4500 })).eintraege).state;
+  assert.deepEqual(s.tage[H].herkunft, { kcal: 'auto' });
+  assert.equal('herkunft' in tagWerte(s, H), false);
+});
+
+test('Geschütztes Eiweiß: Die Markierung „ungenau“ bleibt unberührt', () => {
+  const s = stand();
+  setzeVonHand(s, H, 'eiweiss_g', 150);
+  s.tage[H].ungenau = true;
+  assert.equal(verarbeite(s, leseImport(tag(H, { eiweiss_g: 120 })).eintraege, { auto: true }).state.tage[H].ungenau, true);
 });

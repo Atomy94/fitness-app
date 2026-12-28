@@ -7,7 +7,7 @@ import { berlinIso } from './satzzeit.js';
 import { istDatum, de, plusTage, WT_KURZ, WT_LANG } from './datum.js';
 import { parseZahl, fmt, runde } from './zahl.js';
 import { ZIEL_INFO, setzeZiel } from './ziele.js';
-import { neueId } from './state.js';
+import { neueId, merkeHerkunft } from './state.js';
 import { KATEGORIEN, neuesRezept } from './rezepte.js';
 import { alsAuswahl, parseMenge, neuesLebensmittel, pruefeVollstaendig, findeLebensmittel, mischePortionen, barcodeLesen, WERTE_100G } from './lebensmittel.js';
 import { REGIONEN } from './check.js';
@@ -454,6 +454,7 @@ function messungFinden(state, datum, quelle) {
 /**
  * Wendet geprüfte Einträge auf eine KOPIE des Stands an.
  * optionen.ersetzen: { [index]: false } überspringt das Ersetzen eines vorhandenen Trainings.
+ * optionen.auto: Einträge aus einer import-auto-Datei. Von Hand gesetzte Tagesfelder bleiben (posten[].geschuetzt nennt sie).
  * optionen.jetzt: Zeitpunkt für neue Essenseinträge (Startwert: jetzt).
  * fehler: erst mit dem Stand erkennbar (z. B. unbekannter Name in einer Mahlzeit). Dann ist state unverändert: nichts übernehmen.
  * Ergebnis: { state: neuer Stand, fehler: [Text], posten: [{ index, typ, datum, titel, art, felder, rueckfrage }] }
@@ -474,16 +475,30 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       const vorhanden = !!state.tage[e.datum];
       const tag = state.tage[e.datum] || (state.tage[e.datum] = { datum: e.datum });
       const felder = Object.keys(FELDER.tag).filter((f) => f !== 'bauch_cm');
+      const herkunft = tag.herkunft || {};
+      const q = { ...e };
+      if (optionen.auto) {
+        const mass = messungFinden(state, e.datum, 'Maßband') || {};
+        for (const feld of Object.keys(FELDER.tag)) {
+          const wert = (feld === 'bauch_cm' ? mass : tag)[feld];
+          if (q[feld] === undefined || herkunft[feld] !== 'manuell' || leer(wert)) continue;
+          if (!gleich(wert, q[feld])) (p.geschuetzt ||= []).push({ feld, wert, import: q[feld] });
+          delete q[feld];
+        }
+      }
       // Ein neuer Eiweißwert ersetzt einen als ungenau markierten: Markierung fällt weg.
-      const korrigiert = tag.ungenau === true && e.ungenau === undefined && e.eiweiss_g !== undefined && e.eiweiss_g !== tag.eiweiss_g;
-      p.felder = mische(tag, korrigiert ? { ...e, ungenau: false } : e, felder);
-      if (e.bauch_cm !== undefined) {
+      const korrigiert = tag.ungenau === true && q.ungenau === undefined && q.eiweiss_g !== undefined && q.eiweiss_g !== tag.eiweiss_g;
+      p.felder = mische(tag, korrigiert ? { ...q, ungenau: false } : q, felder);
+      if (q.bauch_cm !== undefined) {
         let m = messungFinden(state, e.datum, 'Maßband');
         if (!m) { m = { id: neueId(), datum: e.datum, quelle: 'Maßband' }; state.messungen.push(m); }
-        p.felder.push(...mische(m, e, ['bauch_cm']));
+        p.felder.push(...mische(m, q, ['bauch_cm']));
       }
+      // Bestätigte Werte von Claude: „auto“ stimmt dann nicht mehr; „manuell“ bleibt, damit der Schutz weiter gilt.
+      if (optionen.auto) for (const feld of Object.keys(FELDER.tag)) { if (q[feld] !== undefined) merkeHerkunft(state, e.datum, feld, 'auto'); }
+      else for (const { feld } of p.felder) if (herkunft[feld] === 'auto') merkeHerkunft(state, e.datum, feld, null);
       p.art = !vorhanden ? 'neu' : p.felder.length ? 'aenderung' : 'gleich';
-      if (p.art !== 'gleich' && WERTE_100G.some(([f]) => e[f] !== undefined) && quelleAm(state, e.datum) === 'app') p.felder.push({ feld: 'hinweis', alt: null, neu: 'Für diesen Tag zählen deine eigenen Einträge in der App. Die importierten Nährwerte werden getrennt gespeichert.' });
+      if (p.art !== 'gleich' && WERTE_100G.some(([f]) => q[f] !== undefined) && quelleAm(state, e.datum) === 'app') p.felder.push({ feld: 'hinweis', alt: null, neu: 'Für diesen Tag zählen deine eigenen Einträge in der App. Die importierten Nährwerte werden getrennt gespeichert.' });
     } else if (e.typ === 'training') {
       p.titel = `Training ${e.einheit}, ${de(e.datum)}`;
       const i = state.trainings.findIndex((t) => t.typ === 'kraft' && t.datum === e.datum && t.einheit === e.einheit);
@@ -517,6 +532,7 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       const vorhanden = !!m;
       if (!m) { m = { id: neueId(), datum: e.datum, quelle: e.quelle || '' }; state.messungen.push(m); }
       p.felder = mische(m, e, Object.keys(FELDER.messung).filter((f) => f !== 'quelle'));
+      if (m.quelle === 'Maßband' && p.felder.some((x) => x.feld === 'bauch_cm') && state.tage[e.datum]?.herkunft?.bauch_cm === 'auto') merkeHerkunft(state, e.datum, 'bauch_cm', null);
       p.art = !vorhanden ? 'neu' : p.felder.length ? 'aenderung' : 'gleich';
     } else if (e.typ === 'ziel') {
       const info = ZIEL_INFO[e.schluessel];

@@ -91,7 +91,7 @@ export function abgleichen({ stumm = true } = {}) {
       if (e.geaendert) {
         // Auf den JETZT aktuellen Stand anwenden: Eingaben während des Abgleichs bleiben erhalten.
         let stand = S.state;
-        for (const p of uebernommen) stand = verarbeite(stand, p.eintraege).state;
+        for (const p of uebernommen) stand = verarbeite(stand, p.eintraege, { auto: true }).state;
         S.state = stand;
         await speichernStill();
       }

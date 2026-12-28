@@ -329,6 +329,7 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 5. **Alle anderen Dateien** in `eingang/` (z. B. von Claude) bleiben unverändert und werden einzeln mit Vorschau behandelt.
 6. **`null` bedeutet weiterhin „nicht ändern“.** `"gewicht_kg": null` löscht ein von Hand eingetragenes Gewicht nicht.
 7. **Leere Werte (ab 1.38.1)** machen die Datei nicht ungültig. Hat eine ältere Auto-Datei desselben Datums im Eingang für ein leeres Feld einen Wert, gilt dieser (mit Hinweis in der Vorschau). Diese ältere Datei wandert erst zusammen mit der neuesten nach `erledigt/`.
+8. **Von Hand gesetzte Werte bleiben (ab 1.38.2).** Ein Tagesfeld, das der Nutzer in der App eingetragen oder geändert hat, überschreibt eine `import-auto-`-Datei nicht, mit und ohne Vorschau. Die übrigen Felder werden übernommen. Leert der Nutzer das Feld in der App, darf der nächste Auto-Import es wieder füllen. Dateien mit anderem Namen und eingefügte Blöcke dürfen nach der Vorschau weiterhin überschreiben.
 
 **Einstellung „Auto-Importe ohne Vorschau übernehmen“** (Standard: aus, unter Mehr → Claude-Verbindung): Ist sie an, wird die neueste gültige Auto-Datei je Datum direkt übernommen und nach `erledigt/` verschoben. Unter „Claude-Verbindung“ steht, was übernommen wurde (Datum, alter → neuer Wert). Das gilt **nur** für Tageswerte aus `import-auto-`-Dateien; für alle anderen Importe bleibt die Vorschau mit „Übernehmen“ Pflicht.
 

@@ -125,6 +125,24 @@ export function tagVon(state, datum, anlegen = false) {
   return t || null;
 }
 
+/** Merkt die Herkunft eines Tagesfelds: 'manuell' (in der App gesetzt), 'auto' (import-auto-Datei) oder null (unbekannt/frei). */
+export function merkeHerkunft(state, datum, feld, herkunft) {
+  const tag = tagVon(state, datum, !!herkunft);
+  if (!tag) return;
+  if (herkunft) { (tag.herkunft ||= {})[feld] = herkunft; return; }
+  if (!tag.herkunft) return;
+  delete tag.herkunft[feld];
+  if (!Object.keys(tag.herkunft).length) delete tag.herkunft;
+}
+
+/** Tageswert von Hand setzen: import-auto-Dateien überschreiben ihn danach nicht mehr. Leeren gibt das Feld wieder frei. */
+export function setzeVonHand(state, datum, feld, wert) {
+  const tag = tagVon(state, datum, true);
+  const leer = wert === null || wert === undefined || wert === '';
+  if (leer) delete tag[feld]; else tag[feld] = wert;
+  merkeHerkunft(state, datum, feld, leer ? null : 'manuell');
+}
+
 export function trainingsAm(state, datum) {
   return state.trainings.filter((t) => t.datum === datum);
 }

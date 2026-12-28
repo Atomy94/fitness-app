@@ -10,7 +10,7 @@ import { symbol, kachel, uebungsArt } from './symbole.js';
 import { tagBewertung } from '../core/bewertung.js';
 import { einheitText } from './tag.js';
 import { minimalAktiv, planTag, planAuswahl } from '../core/ziele.js';
-import { neueId, uebungsSchluessel, uebungsName, tagVon } from '../core/state.js';
+import { neueId, uebungsSchluessel, uebungsName, setzeVonHand } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
 import { uebungsVerlaeufe, vergleich, variante, zuletztSchwer, ergaenzePlanUebung, rekord, markiereRekorde, steigerungHinweis } from '../core/kraft.js';
 import { urlaubHeute, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
@@ -868,7 +868,7 @@ function cardioScreen(artArg, datumArg) {
       if (f.notiz) t.notiz = f.notiz;
       S.state.trainings.push(t);
       const p = planTag(S.state.einstellungen, f.datum);
-      if (/fu(ß|ss)ball/i.test(f.art) && p && p.typ === 'fussball') { tagVon(S.state, f.datum, true).fussball = true; speichern('tage'); }
+      if (/fu(ß|ss)ball/i.test(f.art) && p && p.typ === 'fussball') { setzeVonHand(S.state, f.datum, 'fussball', true); speichern('tage'); }
       speichern('trainings');
       meldung(`${f.art} gespeichert`);
       location.hash = f.datum === heuteIso() ? '#heute' : `#tag/${f.datum}`;

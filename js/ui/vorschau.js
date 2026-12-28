@@ -9,12 +9,16 @@ const ART_TEXT = { neu: 'neu', aenderung: 'wird geändert', ersetzt: 'wird erset
 const ART_STATUS = { neu: 'gruen', aenderung: 'gelb', ersetzt: 'gelb', gleich: 'grau', uebersprungen: 'grau' };
 export const wertText = (v) => (v === null || v === undefined ? '–' : v === true ? 'ja' : v === false ? 'nein' : typeof v === 'number' ? fmt(v, 2) : String(v));
 
+/** Zeile für einen Wert, den eine Auto-Datei nicht überschreibt. */
+export const geschuetztZeile = (x) => h('div', { class: 'klein' }, `${FELD_NAMEN[x.feld] || x.feld}: ${wertText(x.wert)} bleibt (von Hand eingetragen), ${wertText(x.import)} aus dem Import wird nicht übernommen`);
+
 /**
  * ergebnis: Rückgabe von leseImport(). ersetzen: { [index]: false } für abgewählte Trainings.
+ * auto: Datei aus dem Kurzbefehl (import-auto-…), von Hand gesetzte Werte bleiben dann stehen.
  * onWahl(): neu zeichnen · onUebernehmen(neuerStand, anzahl) · onAbbrechen()
  */
-export function vorschauKarte({ ergebnis: r, ersetzen, state, titel = '', abbrechenText = 'Abbrechen', onWahl, onUebernehmen, onAbbrechen }) {
-  const erg = r.ok ? verarbeite(state, r.eintraege, { ersetzen }) : null;
+export function vorschauKarte({ ergebnis: r, ersetzen, state, auto = false, titel = '', abbrechenText = 'Abbrechen', onWahl, onUebernehmen, onAbbrechen }) {
+  const erg = r.ok ? verarbeite(state, r.eintraege, { ersetzen, auto }) : null;
   const fehler = r.ok ? erg.fehler : r.fehler;
   if (fehler.length) {
     return h('section', { class: 'karte' }, h('h2', null, `${titel ? titel + ': ' : ''}abgelehnt – nichts wurde gespeichert`),
@@ -27,6 +31,7 @@ export function vorschauKarte({ ergebnis: r, ersetzen, state, titel = '', abbrec
     posten.map((p) => h('div', { class: 'vorschau-posten' },
       h('div', { class: 'zeile' }, h('b', { class: 'wachs' }, p.titel), h('span', { class: `marke s-${ART_STATUS[p.art]}` }, ART_TEXT[p.art])),
       p.felder.map((x) => h('div', { class: 'diff' }, `${FELD_NAMEN[x.feld] || x.feld}: `, x.alt === null || x.alt === undefined ? null : [h('s', null, wertText(x.alt)), ' → '], h('b', null, wertText(x.neu)))),
+      (p.geschuetzt || []).map(geschuetztZeile),
       p.rueckfrage ? (() => {
         const haken = h('input', { type: 'checkbox', onchange: () => { ersetzen[p.index] = haken.checked; onWahl(); } });
         haken.checked = ersetzen[p.index] !== false;

@@ -8,14 +8,13 @@ import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
 import { nacht, dauerText } from '../core/schlaf.js';
-import { tagVon, neueId } from '../core/state.js';
+import { neueId, merkeHerkunft, setzeVonHand } from '../core/state.js';
+import { FELD_NAMEN } from '../core/import.js';
 import { fmt } from '../core/zahl.js';
 import { deMitTag, plusTage, WT_LANG, wochentag, istDatum } from '../core/datum.js';
 
 function setzeFeld(datum, feld, wert) {
-  const tag = tagVon(S.state, datum, true);
-  if (wert === null || wert === undefined || wert === '') delete tag[feld];
-  else tag[feld] = wert;
+  setzeVonHand(S.state, datum, feld, wert);
   speichern('tage');
 }
 
@@ -31,7 +30,8 @@ function setzeBauch(datum, wert) {
     if (!m) { m = { id: neueId(), datum, quelle: 'Maßband' }; S.state.messungen.push(m); }
     m.bauch_cm = wert;
   }
-  speichern('messungen');
+  merkeHerkunft(S.state, datum, 'bauch_cm', wert === null ? null : 'manuell');
+  speichern('messungen', 'tage');
 }
 
 /** Die 8 Nährwerte eines Tages zum Eintragen (gleiche Reihenfolge wie die Anzeige). Speichert sofort. */
@@ -77,8 +77,8 @@ export function tagFormular(datum, { voll = false, onChange = () => {} } = {}) {
   return h('div', null, teile);
 }
 
-const wertZeile = (name, wert, status, zusatz) => h('li', null,
-  h('span', { class: 'wachs' }, name, zusatz ? h('div', { class: 'klein' }, zusatz) : null),
+const wertZeile = (name, wert, status, zusatz, auto) => h('li', null,
+  h('span', { class: 'wachs' }, name, auto ? [' ', h('span', { class: 'marke neutral' }, 'auto')] : null, zusatz ? h('div', { class: 'klein' }, zusatz) : null),
   h('span', { class: status ? `wert-s s-${status}` : 'fett' }, wert),
 );
 
@@ -87,13 +87,13 @@ export function einheitText(t) {
   return `${t.art}${t.dauer_min ? ` · ${t.dauer_min} Min.` : ''}${kmText(t) ? ` · ${kmText(t)}` : ''}`;
 }
 
-/** Schlaf der Nacht zu diesem Tag in einer Zeile. */
+/** Schlaf der Nacht zu diesem Tag: Dauer und die übrigen Werte (stehen klein darunter, sonst bleibt für den Namen kein Platz). */
 function schlafText(datum) {
   const n = nacht(S.state, datum);
-  if (!n) return '–';
-  const teile = [n.stunden !== null ? dauerText(n.stunden) : null, n.einschlafen || n.aufwachen ? `${n.einschlafen || '?'}–${n.aufwachen || '?'}` : null,
+  if (!n) return { dauer: '–', rest: '' };
+  const teile = [n.einschlafen || n.aufwachen ? `${n.einschlafen || '?'}–${n.aufwachen || '?'}` : null,
     n.ruhepuls !== null ? `Puls ${fmt(n.ruhepuls)}` : null, n.hrv !== null ? `HRV ${fmt(n.hrv)}` : null, n.qualitaet ? `Qualität ${n.qualitaet}/5` : null];
-  return teile.filter(Boolean).join(' · ');
+  return { dauer: n.stunden !== null ? dauerText(n.stunden) : '–', rest: teile.filter(Boolean).join(' · ') };
 }
 
 /** Die drei Bereiche eines Tages mit allen Einzelwerten. */
@@ -104,17 +104,26 @@ export function bereicheDetail(datum) {
   const kopf = (buchstabe, name, status, stern) => h('h2', null, h('span', { class: 'zeile' }, punkt(status, buchstabe, stern), h('span', { class: 'wachs' }, name), marke(status)));
   const g = (v, einheit, stellen = 0) => (v === null || v === undefined ? '–' : `${fmt(v, stellen)} ${einheit}`);
 
+  // Herkunft der Tagesfelder; bei den Nährwerten nur, wenn die importierten Werte zählen
+  const herkunft = (S.state.tage[datum] || {}).herkunft || {};
+  const importZaehlt = quelleAm(S.state, datum) === 'import';
+  const auto = (feld) => herkunft[feld] === 'auto';
+  const schlafDa = ['schlaf_h', 'einschlafen', 'aufwachen', 'ruhepuls', 'hrv_ms', 'schlaf_qualitaet'].filter((f) => (S.state.tage[datum] || {})[f] !== undefined);
+  const schlafAuto = schlafDa.filter(auto);
+  const schlaf = schlafText(datum);
+  const bauch = bauchAm(datum);
+
   const mind = (feld) => ((t.mindestens || []).includes(feld) ? 'mind. ' : '');
 
   const ernaehrung = h('section', { class: 'karte' }, kopf('E', 'Ernährung', b.ernaehrung),
     h('ul', { class: 'liste' },
-      wertZeile('Kalorien', mind('kcal') + g(t.kcal, 'kcal'), b.kcal, `grün ${fmt(k.min)}–${fmt(k.max)} · Ziel ${fmt(k.ziel)}${k.art === 'fussball' ? ' (Fußballtag)' : k.art === 'minimal' ? ' (Minimalversion)' : k.art === 'urlaub' ? ' (Urlaub)' : ''}`),
+      wertZeile('Kalorien', mind('kcal') + g(t.kcal, 'kcal'), b.kcal, `grün ${fmt(k.min)}–${fmt(k.max)} · Ziel ${fmt(k.ziel)}${k.art === 'fussball' ? ' (Fußballtag)' : k.art === 'minimal' ? ' (Minimalversion)' : k.art === 'urlaub' ? ' (Urlaub)' : ''}`, importZaehlt && auto('kcal')),
       // Alle 8 Nährwerte in fester Reihenfolge; nur Kalorien und Eiweiß bestimmen den Bereich
       naehrwerte(b).filter((n) => n.feld !== 'kcal').map((n) => wertZeile(n.name, mind(n.feld) + g(n.wert, n.einheit, n.stellen), n.status || undefined,
         n.feld === 'eiweiss_g'
           ? `grün ab ${fmt(b.ziele.eiweiss.min)} g · Ziel ${fmt(b.ziele.eiweiss.ziel)} g · Obergrenze ${fmt(b.ziele.eiweissMax)} g${n.hinweis ? ' · ' + n.hinweis : ''}${t.ungenau ? ' · Werte ungenau (eher 5–15 g mehr)' : ''}`
-          : n.status ? `${n.ziel} · ohne Einfluss auf den Bereich` : 'kein Ziel')),
-      wertZeile('Kreatin', t.kreatin === true ? 'ja' : t.kreatin === false ? 'nein' : '–', b.kreatin, 'ohne Einfluss auf den Bereich'),
+          : n.status ? `${n.ziel} · ohne Einfluss auf den Bereich` : 'kein Ziel', importZaehlt && auto(n.feld))),
+      wertZeile('Kreatin', t.kreatin === true ? 'ja' : t.kreatin === false ? 'nein' : '–', b.kreatin, 'ohne Einfluss auf den Bereich', auto('kreatin')),
     ),
     h('a', { class: 'knopf schmal breit abstand', href: `#essen/${datum}` }, 'Mahlzeiten ansehen'),
   );
@@ -133,16 +142,17 @@ export function bereicheDetail(datum) {
 
   const sz = b.ziele.schritte;
   const schritte = h('section', { class: 'karte' }, kopf('S', 'Schritte', b.schritte),
-    h('ul', { class: 'liste' }, wertZeile('Schritte', fmt(t.schritte), b.schritte, `Ziel ${fmt(sz.ziel)}${b.minimal ? ' (Minimalversion)' : b.urlaub ? ' (Urlaub)' : ''} · gelb ab ${fmt((sz.ziel * sz.gelbPct) / 100)}`)),
+    h('ul', { class: 'liste' }, wertZeile('Schritte', fmt(t.schritte), b.schritte, `Ziel ${fmt(sz.ziel)}${b.minimal ? ' (Minimalversion)' : b.urlaub ? ' (Urlaub)' : ''} · gelb ab ${fmt((sz.ziel * sz.gelbPct) / 100)}`, auto('schritte'))),
     b.schritteErsetzt ? h('p', { class: 'klein abstand' }, 'Fußball ersetzt Schritte') : null,
   );
 
   const sonstiges = h('section', { class: 'karte' }, h('h2', null, 'Ohne Wertung'),
     h('ul', { class: 'liste' },
-      wertZeile('Gewicht', g(t.gewicht_kg, 'kg', 1)),
-      wertZeile('Schlaf (Nacht zu diesem Tag)', schlafText(datum)),
-      wertZeile('Stress', t.stress === undefined ? '–' : `${t.stress}/10`),
-      t.notiz ? h('li', null, h('span', { class: 'wachs' }, t.notiz)) : null,
+      wertZeile('Gewicht', g(t.gewicht_kg, 'kg', 1), null, null, auto('gewicht_kg')),
+      bauch && typeof bauch.bauch_cm === 'number' ? wertZeile('Bauchumfang', g(bauch.bauch_cm, 'cm', 1), null, null, auto('bauch_cm')) : null,
+      wertZeile('Schlaf (Nacht zu diesem Tag)', schlaf.dauer, null, [schlaf.rest, schlafAuto.length && schlafAuto.length < schlafDa.length ? `auto: ${schlafAuto.map((f) => FELD_NAMEN[f]).join(', ')}` : ''].filter(Boolean).join(' · ') || null, schlafDa.length > 0 && schlafAuto.length === schlafDa.length),
+      wertZeile('Stress', t.stress === undefined ? '–' : `${t.stress}/10`, null, null, auto('stress')),
+      t.notiz ? wertZeile('Notiz', '', null, t.notiz, auto('notiz')) : null,
     ),
   );
   return [ernaehrung, training, schritte, sonstiges];

@@ -158,11 +158,11 @@ export const setzeTagQuelle = (state, datum, quelle) => { (state.tage[datum] ||=
 export function tagWerte(state, datum) {
   const tag = (state.tage || {})[datum] || {};
   if (quelleAm(state, datum) === 'import') {
-    const { ernaehrung_quelle, ...rest } = tag;
+    const { ernaehrung_quelle, herkunft, ...rest } = tag; // herkunft ist nur für Import und Tagesansicht da
     return WERT_FELDER.some((f) => typeof tag[f] === 'number') ? { ...rest, ernaehrung_quelle: 'import' } : rest;
   }
   const liste = eintraegeAm(state, datum);
-  const { ungenau, ernaehrung_quelle, ...rest } = tag; // "ungenau" betrifft nur die importierten Werte
+  const { ungenau, ernaehrung_quelle, herkunft, ...rest } = tag; // "ungenau" betrifft nur die importierten Werte
   for (const f of WERT_FELDER) delete rest[f];
   const s = summe(liste);
   return { ...rest, datum, ...s.werte, ...(s.mindestens.length ? { mindestens: s.mindestens } : {}), ...(liste.length ? { ernaehrung_quelle: 'app' } : {}) };

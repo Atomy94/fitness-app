@@ -152,11 +152,12 @@ export async function verarbeiteEingang({ box, state, bekannt = [], autoOhneVors
     if (ueberholt.length) protokoll.push({ art: 'uebersprungen', datum, anzahl: ueberholt.length, dateien: ueberholt.map((e) => e.name) });
 
     if (autoOhneVorschau) {
-      const ergebnis = verarbeite(stand, neueste.ergebnis.eintraege);
+      const ergebnis = verarbeite(stand, neueste.ergebnis.eintraege, { auto: true });
+      const geschuetzt = ergebnis.posten.flatMap((p) => p.geschuetzt || []);
       const felder = ergebnis.posten.flatMap((p) => p.felder);
       if (felder.length) { stand = ergebnis.state; geaendert = true; }
       await verschiebe(neueste);
-      protokoll.push({ art: felder.length ? 'uebernommen' : 'unveraendert', datum, datei: neueste.name, felder, eintraege: neueste.ergebnis.eintraege });
+      protokoll.push({ art: felder.length ? 'uebernommen' : 'unveraendert', datum, datei: neueste.name, felder, ...(geschuetzt.length ? { geschuetzt } : {}), eintraege: neueste.ergebnis.eintraege });
     }
   }
 
