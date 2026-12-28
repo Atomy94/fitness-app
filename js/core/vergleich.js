@@ -8,17 +8,18 @@ import { plusTage } from './datum.js';
 const mittel = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
 const stellen = Object.fromEntries(WERTE_100G.map(([f]) => [f, f === 'kcal' ? 0 : f === 'salz_g' ? 2 : 1]));
 
-/** Uhrzeiten der Einträge: { zeiten: [{ zeit: 'HH:MM', anzahl }], nachgetragen } – nachgetragen = an einem anderen Tag erfasst. */
+/** Uhrzeiten der Einträge: { zeiten: [{ zeit: 'HH:MM', anzahl }], nachgetragen (an einem anderen Tag erfasst), vonClaude (importiert) } */
 export function eintragZeiten(eintraege, datum) {
   const zeiten = new Map();
-  let nachgetragen = 0;
+  let nachgetragen = 0, vonClaude = 0;
   for (const e of eintraege) {
+    if (e.quelle === 'Claude') { vonClaude++; continue; }
     const [tag, zeit] = String(e.erstellt || '').split('T');
     if (tag !== datum || !zeit) { nachgetragen++; continue; }
     const hm = zeit.slice(0, 5);
     zeiten.set(hm, (zeiten.get(hm) || 0) + 1);
   }
-  return { zeiten: [...zeiten].sort(([a], [b]) => (a < b ? -1 : 1)).map(([zeit, anzahl]) => ({ zeit, anzahl })), nachgetragen };
+  return { zeiten: [...zeiten].sort(([a], [b]) => (a < b ? -1 : 1)).map(([zeit, anzahl]) => ({ zeit, anzahl })), nachgetragen, vonClaude };
 }
 
 /** Ein Tag: { datum, quelle, anzahl, zeiten, nachgetragen, hatYazio, felder: { kcal: { yazio, app, diff, mindestens } } }; diff = App − Yazio */

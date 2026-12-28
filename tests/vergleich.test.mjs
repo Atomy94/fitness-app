@@ -84,6 +84,6 @@ test('Vergleich: Differenz je Tag, „mind.“ und heute zählen nicht im Durchs
 
 test('Uhrzeiten: gleiche Minute zusammen, Nachgetragenes getrennt', () => {
   const s = basis();
-  assert.deepEqual(eintragZeiten(s.essen[MO], MO), { zeiten: [{ zeit: '07:12', anzahl: 2 }], nachgetragen: 0 });
-  assert.deepEqual(eintragZeiten(s.essen[DI], DI), { zeiten: [], nachgetragen: 1 });
+  assert.deepEqual(eintragZeiten(s.essen[MO], MO), { zeiten: [{ zeit: '07:12', anzahl: 2 }], nachgetragen: 0, vonClaude: 0 });
+  assert.deepEqual(eintragZeiten(s.essen[DI], DI), { zeiten: [], nachgetragen: 1, vonClaude: 0 });
 });

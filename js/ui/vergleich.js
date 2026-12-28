@@ -32,6 +32,7 @@ const wert = (n, st) => (n === null ? '–' : fmt(n, st));
 const zeitenText = (t) => [
   t.zeiten.map((z) => `${z.zeit}${z.anzahl > 1 ? ` (${z.anzahl}×)` : ''}`).join(', '),
   t.nachgetragen ? `${t.nachgetragen} an einem anderen Tag eingetragen` : '',
+  t.vonClaude ? `${t.vonClaude} von Claude importiert` : '',
 ].filter(Boolean).join(' · ');
 const anzahlText = (n) => (n ? `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}` : 'keine Einträge');
 

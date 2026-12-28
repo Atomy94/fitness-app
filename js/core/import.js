@@ -2,13 +2,14 @@
 // Ablauf: leseImport(text) prüft → verarbeite(state, eintraege) liefert Vorschau UND neuen Stand.
 // Gespeichert wird erst, wenn die App den neuen Stand nach "Übernehmen" übernimmt.
 
-import { quelleAm } from './essen.js';
+import { quelleAm, findeNachName, einheitVon, neuerEintrag, trageEin, eintraegeAm, mengeText, MAHLZEITEN } from './essen.js';
+import { berlinIso } from './satzzeit.js';
 import { istDatum, de, plusTage, WT_KURZ, WT_LANG } from './datum.js';
 import { parseZahl, fmt, runde } from './zahl.js';
 import { ZIEL_INFO, setzeZiel } from './ziele.js';
 import { neueId } from './state.js';
 import { KATEGORIEN, neuesRezept } from './rezepte.js';
-import { neuesLebensmittel, pruefeVollstaendig, findeLebensmittel, mischePortionen, barcodeLesen, WERTE_100G } from './lebensmittel.js';
+import { alsAuswahl, parseMenge, neuesLebensmittel, pruefeVollstaendig, findeLebensmittel, mischePortionen, barcodeLesen, WERTE_100G } from './lebensmittel.js';
 import { REGIONEN } from './check.js';
 import { CARDIO_QUELLEN } from './cardio.js';
 import { MODUS_ARTEN, modusEintragen, modusFehler, modusTitel, zeitraumText } from './modus.js';
@@ -56,6 +57,8 @@ export const FELDER = {
     name: ['text*'], marke: ['text'], barcode: ['barcode'], portionen: ['portionen'],
     ...Object.fromEntries(WERTE_100G.map(([feld, , , , max]) => [feld, Z(0, max)])),
   },
+  // ab 1.38: gegessene Mahlzeit; Einträge werden über den Namen einem Lebensmittel oder Rezept zugeordnet
+  mahlzeit: { mahlzeit: ['mahlzeitname*'], eintraege: ['essenliste*'] },
   // Einheit des Trainingsplans (z. B. "Kraft A"): ersetzt die Übungsliste dieser Einheit komplett.
   einheit: { name: ['text*'], uebungen: ['planuebungen*'] },
   // Ein Wochentag des Wochenplans. "wahl": mehrere Einheiten zur Auswahl (die App fragt beim Start).
@@ -82,10 +85,11 @@ export const FELD_NAMEN = {
   wert: 'Wert', wert_text: 'Wert (Text)', norm_min: 'Norm ab', norm_max: 'Norm bis', name: 'Name',
   kategorie: 'Kategorie', bezug: 'Nährwerte gelten', portion: 'Portion', zutaten: 'Zutaten',
   marke: 'Marke', barcode: 'Barcode', portionen: 'Portionen', topf_g: 'Ganzer Topf (g)', portion_g: 'Portion (g)',
+  essen: 'Eintrag', neuesLebensmittel: 'Neues Lebensmittel', mahlzeit: 'Mahlzeit', eintraege: 'Einträge',
   plantag: 'Plan', modus: 'Modus', von: 'Von', bis: 'Bis', hinweis: 'Achtung', wochentag: 'Wochentag', minuten: 'Minuten', wahl: 'Auswahl', gueltig_ab: 'Gültig ab', text: 'Anzeigetext',
 };
 
-const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', lebensmittel: 'Lebensmittel', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus' };
+const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', lebensmittel: 'Lebensmittel', mahlzeit: 'Mahlzeit', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus' };
 const MESSWERTE = new Set(['schlaf_h', 'schlaf_tief_min', 'schlaf_rem_min', 'schlaf_leicht_min', 'schlaf_wach_min', 'einschlafen', 'aufwachen', 'ruhepuls', 'hrv_ms']);
 const CHECK_FELDER = ['check_muskelkater', 'check_schlaf', 'check_energie', 'check_regionen', 'check_vorschlag', 'check_angenommen', 'ersetzt'];
 const OHNE_DATUM = ['ziel', 'rezept', 'lebensmittel', 'einheit', 'plantag', 'modus'];
@@ -193,6 +197,12 @@ function pruefeWert(spec, wert, wo, fehler) {
     });
     return aus;
   }
+  if (typ === 'mahlzeitname') {
+    const m = MAHLZEITEN.find((x) => x.toLowerCase() === String(wert).trim().toLowerCase());
+    if (!m) { fehler.push(`${wo}: unbekannte Mahlzeit ${JSON.stringify(wert)}. Erlaubt: ${MAHLZEITEN.join(', ')}.`); return undefined; }
+    return m;
+  }
+  if (typ === 'essenliste') return pruefeEssen(wert, wo, fehler);
   if (typ === 'kategorie') {
     const k = KATEGORIEN.find((x) => x.toLowerCase() === String(wert).trim().toLowerCase());
     if (!k) { fehler.push(`${wo}: unbekannte Kategorie ${JSON.stringify(wert)}. Erlaubt: ${KATEGORIEN.join(', ')}.`); return undefined; }
@@ -229,6 +239,70 @@ function pruefeWert(spec, wert, wo, fehler) {
     return aus;
   }
   return undefined;
+}
+
+/** Einträge einer Mahlzeit: name, marke, Menge als gramm oder menge + einheit, freiwillig eigene Werte pro 100 g. */
+function pruefeEssen(wert, wo, fehler) {
+  if (!Array.isArray(wert) || !wert.length) { fehler.push(`${wo}: muss eine Liste mit mindestens einem Eintrag sein.`); return undefined; }
+  const aus = [];
+  wert.forEach((roh, i) => {
+    const w = `${wo}[${i + 1}]`;
+    if (!roh || typeof roh !== 'object' || typeof roh.name !== 'string' || !roh.name.trim()) { fehler.push(`${w}: jeder Eintrag braucht einen "name".`); return; }
+    const da = (f) => roh[f] !== undefined && roh[f] !== null;
+    const x = { name: roh.name.trim(), werte: {} };
+    if (typeof roh.marke === 'string' && roh.marke.trim()) x.marke = roh.marke.trim();
+    if (da('gramm') === da('menge')) { fehler.push(`${w} („${x.name}“): genau eine Mengenangabe nötig, "gramm" oder "menge" mit "einheit".`); return; }
+    if (da('gramm')) {
+      const g = pruefeWert(Z(0.1, 20000), roh.gramm, `${w}.gramm`, fehler);
+      if (g === undefined) return;
+      Object.assign(x, { menge: g, einheit: 'g' });
+    } else {
+      const m = parseMenge(roh.menge);
+      if (m === null || m > 20000) { fehler.push(`${w}.menge: muss eine Zahl oder ein Bruch wie "1/6" sein (ist: ${JSON.stringify(roh.menge)}).`); return; }
+      if (typeof roh.einheit !== 'string' || !roh.einheit.trim()) { fehler.push(`${w}: zu "menge" gehört eine "einheit" (z. B. "Stück", "Topf", "Portion").`); return; }
+      Object.assign(x, { menge: m, einheit: roh.einheit.trim() });
+    }
+    for (const [feld, , , , max] of WERTE_100G) if (da(feld)) {
+      const v = pruefeWert(Z(0, max), roh[feld], `${w}.${feld} (pro 100 g)`, fehler);
+      if (v !== undefined) x.werte[feld] = v;
+    }
+    aus.push(x);
+  });
+  return aus;
+}
+
+/** Trägt eine Mahlzeit ein (state ist die Kopie). Schon vorhandene gleiche Einträge kommen nicht doppelt dazu. */
+function mahlzeitEintragen(state, e, p, fehler, jetzt) {
+  const hinweis = (neu) => p.felder.push({ feld: 'hinweis', alt: null, neu });
+  p.titel = `${e.mahlzeit}, ${de(e.datum)}`;
+  const vorher = quelleAm(state, e.datum);
+  const vorhandene = [...eintraegeAm(state, e.datum, e.mahlzeit)];
+  const neue = [];
+  for (const x of e.eintraege) {
+    const wo = `${p.titel}, „${x.name}“`;
+    let f = findeNachName(state, x.name, x.marke);
+    const eigene = Object.keys(x.werte).length > 0;
+    if (f.mehrere) { fehler.push(`${wo}: gibt es mehrmals. Bitte die Marke angeben (${f.mehrere.map((l) => l.marke).join(', ')}).`); continue; }
+    if (!f.x && eigene) {
+      const l = neuesLebensmittel({ name: x.name, marke: x.marke || '', quelle: 'Claude', ...x.werte });
+      (state.lebensmittel ||= []).push(l);
+      f = { art: 'lebensmittel', x: l };
+      p.felder.push({ feld: 'neuesLebensmittel', alt: null, neu: `${l.name}${l.marke ? ` (${l.marke})` : ''}, ${typeof l.kcal === 'number' ? `${fmt(l.kcal)} kcal pro 100 g` : 'kcal unbekannt'}${l.unvollstaendig ? ', unvollständig' : ''}` });
+    } else if (f.x && eigene) hinweis(`„${x.name}“ gibt es schon. Es gelten die gespeicherten Nährwerte.`);
+    if (!f.x) { fehler.push(`${wo}: kein Lebensmittel oder Rezept mit diesem Namen.${f.aehnlich.length ? ` Ähnlich: ${f.aehnlich.join(', ')}.` : ''} Lege es zuerst an oder gib die Nährwerte pro 100 g mit.`); continue; }
+    const auswahl = alsAuswahl(f.x, f.art);
+    const einheit = einheitVon(auswahl, x.einheit);
+    const eintrag = einheit && neuerEintrag(auswahl, x.menge, einheit, e.mahlzeit, jetzt);
+    if (!eintrag) { fehler.push(`${wo}: ${x.einheit === 'g' ? 'hat kein bekanntes Gewicht, Gramm lassen sich nicht umrechnen' : `kennt die Einheit „${x.einheit}“ nicht`}. Möglich: ${auswahl.einheiten.map((y) => y.name).join(', ')}.`); continue; }
+    const i = vorhandene.findIndex((v) => v.art === eintrag.art && v.ref === eintrag.ref && (eintrag.gramm === null || v.gramm === null ? v.einheit === eintrag.einheit && v.menge === eintrag.menge : Math.abs(v.gramm - eintrag.gramm) < 0.05));
+    if (i >= 0) { vorhandene.splice(i, 1); hinweis(`${eintrag.name}, ${mengeText(eintrag, fmt)} steht dort schon und wird nicht doppelt eingetragen.`); continue; }
+    neue.push({ ...eintrag, quelle: 'Claude' });
+    p.felder.push({ feld: 'essen', alt: null, neu: `${eintrag.name}, ${mengeText(eintrag, fmt)} · ${typeof eintrag.werte.kcal === 'number' ? `${fmt(eintrag.werte.kcal)} kcal` : 'kcal unbekannt'}` });
+  }
+  if (!neue.length) { p.art = 'gleich'; return; }
+  trageEin(state, e.datum, neue);
+  const tag = state.tage[e.datum];
+  if (vorher === 'import' && quelleAm(state, e.datum) === 'app' && tag && WERTE_100G.some(([f]) => typeof tag[f] === 'number')) hinweis('Ab jetzt zählen für diesen Tag deine Einträge statt der Yazio-Werte. Umschalten geht unter „Essen“.');
 }
 
 function pruefeUebungen(wert, wo, fehler) {
@@ -360,15 +434,19 @@ function messungFinden(state, datum, quelle) {
 /**
  * Wendet geprüfte Einträge auf eine KOPIE des Stands an.
  * optionen.ersetzen: { [index]: false } überspringt das Ersetzen eines vorhandenen Trainings.
- * Ergebnis: { state: neuer Stand, posten: [{ index, typ, datum, titel, art, felder, rueckfrage }] }
+ * optionen.jetzt: Zeitpunkt für neue Essenseinträge (Startwert: jetzt).
+ * fehler: erst mit dem Stand erkennbar (z. B. unbekannter Name in einer Mahlzeit). Dann ist state unverändert: nichts übernehmen.
+ * Ergebnis: { state: neuer Stand, fehler: [Text], posten: [{ index, typ, datum, titel, art, felder, rueckfrage }] }
  * art: 'neu' | 'aenderung' | 'ersetzt' | 'gleich' | 'uebersprungen'
  */
 export function verarbeite(stateAlt, eintraege, optionen = {}) {
   const state = structuredClone(stateAlt);
   const ersetzen = optionen.ersetzen || {};
   const posten = [];
+  const fehler = [];
 
-  for (const e of eintraege) {
+  // Mahlzeiten zuletzt: Sie dürfen Lebensmittel und Rezepte aus demselben Block benutzen
+  for (const e of [...eintraege.filter((x) => x.typ !== 'mahlzeit'), ...eintraege.filter((x) => x.typ === 'mahlzeit')]) {
     const p = { index: e.index, typ: e.typ, datum: e.datum || e.gueltig_ab, titel: '', art: 'neu', felder: [], rueckfrage: false };
 
     if (e.typ === 'tag') {
@@ -449,6 +527,8 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       pruefeVollstaendig(l);
       p.art = !vorhanden ? 'neu' : p.felder.length ? 'aenderung' : 'gleich';
       if (doppelt) p.felder.push({ feld: 'hinweis', alt: null, neu: `Diesen Barcode hat schon „${doppelt.name}“.` });
+    } else if (e.typ === 'mahlzeit') {
+      mahlzeitEintragen(state, e, p, fehler, optionen.jetzt || berlinIso(Date.now()));
     } else if (e.typ === 'einheit') {
       p.titel = `Trainingsplan: Einheit „${e.name}“`;
       const plan = state.einstellungen.plan;
@@ -512,5 +592,6 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
     }
     posten.push(p);
   }
-  return { state, posten };
+  posten.sort((a, b) => a.index - b.index);
+  return { state: fehler.length ? stateAlt : state, posten, fehler };
 }

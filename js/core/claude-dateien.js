@@ -10,9 +10,9 @@ import { wochenWertung, tagBewertung } from './bewertung.js';
 import { tagWertung, wochenProzent } from './wertung.js';
 import { SAMMLUNGEN } from './state.js';
 import { KATEGORIEN, NAEHRWERTE } from './rezepte.js';
-import { alleTage, quelleWahl } from './essen.js';
+import { alleTage, quelleWahl, quelleAm, eintraegeAm, summe, mengeText, MAHLZEITEN } from './essen.js';
 import { WERTE_100G, fehlendeWerte } from './lebensmittel.js';
-import { fmt } from './zahl.js';
+import { fmt, runde } from './zahl.js';
 import { de, montag, plusTage, kw, WT_LANG } from './datum.js';
 import { modusAm, modusListe, modusTitel, zeitraumText } from './modus.js';
 import { bandReihe } from './band.js';
@@ -36,7 +36,7 @@ function referenzGewicht(state, heuteIso) {
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
 export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', lebensmittel: '/lebensmittel.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 16;
+export const LIESMICH_VERSION = 17;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -61,6 +61,23 @@ function wochenUebersicht(state, heuteIso, maxWochen) {
 }
 
 /** Daten für Claude. tageZahl = 0 bedeutet: alle Tage und Trainings. */
+/** Mahlzeiten eines Tages für Claude; {} ohne Einträge. Steht neben den Tageswerten, egal welche Quelle zählt. */
+function essenFuerClaude(state, datum) {
+  const alle = eintraegeAm(state, datum);
+  if (!alle.length) return {};
+  const s = summe(alle);
+  const tag = state.tage[datum] || {};
+  const yazio = Object.fromEntries(WERTE_100G.filter(([f]) => typeof tag[f] === 'number').map(([f]) => [f, tag[f]]));
+  return {
+    mahlzeiten: Object.fromEntries(MAHLZEITEN.map((m) => [m, eintraegeAm(state, datum, m).map((e) => ({
+      name: e.name, ...(e.marke ? { marke: e.marke } : {}), gramm: e.gramm === null ? null : runde(e.gramm, 1), ...(e.einheit === 'g' ? {} : { menge: mengeText({ ...e, gramm: null }, fmt) }),
+      kcal: typeof e.werte.kcal === 'number' ? Math.round(e.werte.kcal) : null, eiweiss_g: typeof e.werte.eiweiss_g === 'number' ? runde(e.werte.eiweiss_g, 1) : null,
+    }))]).filter(([, l]) => l.length)),
+    app_tagessumme: { ...s.werte, ...(s.mindestens.length ? { mindestens: s.mindestens } : {}) },
+    ...(quelleAm(state, datum) === 'app' && Object.keys(yazio).length ? { yazio_tageswerte: yazio } : {}),
+  };
+}
+
 export function exportDaten(state, heuteIso, tageZahl) {
   const ab = tageZahl ? plusTage(heuteIso, -(tageZahl - 1)) : '0000-00-00';
   const e = state.einstellungen;
@@ -85,7 +102,7 @@ export function exportDaten(state, heuteIso, tageZahl) {
     tage: alleTage(state).filter((t) => t.datum >= ab).map((t) => {
       const b = tagBewertung(state, t.datum, heuteIso);
       const w = tagWertung(state, t.datum, heuteIso);
-      return { ...t, ...(b.schritteErsetzt ? { schritte_ersetzt_durch_fussball: true } : {}), status: { ernaehrung: b.ernaehrung, training: b.training, schritte: b.schritte }, wertung_pct: w.prozent === null ? null : Math.round(w.prozent) };
+      return { ...t, ...essenFuerClaude(state, t.datum), ...(b.schritteErsetzt ? { schritte_ersetzt_durch_fussball: true } : {}), status: { ernaehrung: b.ernaehrung, training: b.training, schritte: b.schritte }, wertung_pct: w.prozent === null ? null : Math.round(w.prozent) };
     }),
     trainings: state.trainings.filter((t) => t.datum >= ab).sort(nachDatum).map(ohneId),
     messungen: [...state.messungen].sort(nachDatum).map(ohneId),
@@ -101,6 +118,17 @@ export function exportText(state, heuteIso, tageZahl) {
   daten.rezepte = (state.rezepte || []).map(ohneId);
   daten.lebensmittel = (state.lebensmittel || []).map(ohneId);
   return `FITNESS-EXPORT v1 (aus der Fitness-App, ${de(heuteIso)})\n${JSON.stringify(daten)}`;
+}
+
+/** Abschnitt „Essen heute“ in lesbarer Form; leer ohne Einträge. */
+function essenZeilen(state, datum) {
+  const alle = eintraegeAm(state, datum);
+  if (!alle.length) return [];
+  const s = summe(alle);
+  const kurz = (w) => `${typeof w.kcal === 'number' ? fmt(w.kcal) : '–'} kcal, ${typeof w.eiweiss_g === 'number' ? fmt(w.eiweiss_g, 1) : '–'} g Eiweiß`;
+  return ['## Essen heute (Einträge in der App)', '',
+    ...MAHLZEITEN.flatMap((m) => eintraegeAm(state, datum, m).map((e) => `- ${m}: ${e.name}${e.marke ? ` (${e.marke})` : ''}, ${mengeText(e, fmt)}: ${kurz(e.werte)}`)),
+    `- **Summe:** ${WERTE_100G.map(([f, name, einheit, st]) => `${name.replace('davon ', '')} ${s.mindestens.includes(f) ? 'mind. ' : ''}${typeof s.werte[f] === 'number' ? `${fmt(s.werte[f], st)} ${einheit}` : 'unbekannt'}`).join(' · ')}`, ''];
 }
 
 export function standDatei(state, heuteIso, zeitText, version) {
@@ -127,6 +155,7 @@ export function standDatei(state, heuteIso, zeitText, version) {
     `- Gewicht: ${z(t.gewicht_kg, ' kg')}${u && u.referenz !== null ? ` · Referenz vor dem Urlaub ${z(u.referenz, ' kg')}, Ø im Urlaub ${z(u.gewichtSchnitt, ' kg')}` : ''}`,
     `- Schlaf letzte Nacht: ${z(t.schlaf_h, ' Std.')}${t.ruhepuls ? ` · Ruhepuls ${t.ruhepuls}` : ''}${t.hrv_ms ? ` · HRV ${fmt(t.hrv_ms)} ms` : ''} · Stress: ${t.stress ? `${t.stress}/10` : '–'}`,
     '',
+    ...essenZeilen(state, heuteIso),
     `## Laufende Woche (KW ${kw(heuteIso)})`,
     '',
     `- Ernährung ${w.ernaehrung.x} von 7 Tagen · Training ${w.training.x} von ${w.training.von} Plantagen · Schritte ${w.schritte.x} von 7 Tagen`,
@@ -229,6 +258,7 @@ FITNESS-IMPORT v1
     { "typ": "blutwert", "datum": "2026-11-12", "name": "Ferritin", "wert": 250, "einheit": "ng/ml", "norm_min": 30, "norm_max": 400 },
     { "typ": "rezept", "name": "Linsensuppe", "kategorie": "Mittagessen", "bezug": "100g", "kcal": 85, "eiweiss_g": 5.2, "zutaten": [ { "name": "Rote Linsen", "menge": "300 g" } ] },
     { "typ": "lebensmittel", "name": "Banane", "marke": "", "kcal": 89, "fett_g": 0.3, "ges_fett_g": 0.1, "kh_g": 20, "zucker_g": 17, "ballaststoffe_g": 2, "eiweiss_g": 1.1, "salz_g": 0, "portionen": [ { "name": "1 Stück", "gramm": 120 } ] },
+    { "typ": "mahlzeit", "datum": "2026-12-21", "mahlzeit": "Abendessen", "eintraege": [ { "name": "Linsensuppe", "gramm": 400 }, { "name": "Banane", "menge": 1, "einheit": "Stück" } ] },
     { "typ": "einheit", "name": "Kraft A", "uebungen": [ { "name": "Liegestütze", "saetze": 3, "wdh": "8-12", "kg": 0, "pause_sek": 60, "notiz": "2 Wdh. Reserve", "schwer": { "name": "Liegestütze Füße erhöht", "wdh": "6-10", "notiz": "Füße auf einem Stuhl" } }, { "name": "Seitstütz", "saetze": 2, "sek": 40, "pause_sek": 30 } ] },
     { "typ": "plantag", "wochentag": "Sa", "art": "bonus", "einheit": "Kraft C", "text": "Kraft C oder Studio (Bonus)", "wahl": [ { "text": "Alleine", "einheit": "Kraft C" }, { "text": "Im Studio", "einheit": "Studio" } ], "gueltig_ab": "2026-11-21" },
     { "typ": "modus", "art": "urlaub", "von": "2026-12-31", "bis": "2027-01-09", "name": "Reise" }
@@ -254,6 +284,7 @@ Der Nutzer sieht beim nächsten Öffnen der App eine Vorschau (alter Wert → ne
 - **blutwert**: name, wert, wert_text, einheit, norm_min, norm_max
 - **rezept**: name, kategorie (${KATEGORIEN.join(' / ')}), bezug („portion“ oder „100g“), portion, zutaten [ { name, menge } ], kcal, eiweiss_g, kh_g, fett_g, ges_fett_g, zucker_g, ballaststoffe_g, salz_g, notiz. Ab 1.34 optional: topf_g (Gewicht des fertigen Topfs in g, damit „1/6 Topf“ berechnet werden kann) und portion_g (Gewicht einer Portion in g). Gleicher Name ergänzt das vorhandene Rezept.
 - **lebensmittel** (ab 1.34, kein Datum): name (Pflicht), marke, barcode (Text aus 8–14 Ziffern), dazu die 8 Nährwerte **pro 100 g**: kcal, fett_g, ges_fett_g, kh_g, zucker_g, ballaststoffe_g, eiweiss_g, salz_g; portionen [ { name (z. B. „1 Stück“, „1 Dose“, „1 Scheibe“), gramm } ]. Gleicher Name **und** gleiche Marke ergänzen den vorhandenen Eintrag (Portionen mit gleichem Namen werden aktualisiert, andere bleiben); sonst entsteht ein neuer. Fehlt einer der 8 Werte, gilt das Lebensmittel als unvollständig. Übliche Durchschnittswerte für Grundlebensmittel (z. B. Banane, Reis roh) sind erlaubt; bei Markenprodukten nur Werte von der Packung. Sieh vorher in lebensmittel.md nach, was es schon gibt.
+- **mahlzeit** (ab 1.38): datum, mahlzeit (Pflicht: ${MAHLZEITEN.join(' / ')}) und eintraege [ { name, marke, gramm } ]. Statt gramm geht menge mit einheit: { "name": "Chili", "menge": "1/6", "einheit": "Topf" } (Einheiten: Portionen des Lebensmittels, „Topf“ und „Portion“ bei Rezepten mit Gewicht). Der Name muss zu einem Eintrag in \`lebensmittel.md\` oder \`rezepte.md\` passen (Groß-/Kleinschreibung egal; bei gleichem Namen mit mehreren Marken marke angeben; Lebensmittel gehen vor Rezepten). **Unbekannter Name = die ganze Datei wird abgelehnt.** Ausweg: das Lebensmittel im selben Block als Typ lebensmittel mitliefern oder die 8 Nährwerte **pro 100 g** direkt am Eintrag angeben (kcal, fett_g …), dann legt die App es neu an. Einträge kommen zu den vorhandenen dazu; genau gleiche (gleiches Lebensmittel, gleiche Menge, gleiche Mahlzeit) werden nicht doppelt eingetragen. Löschen und Ändern geht nur in der App.
 - **einheit** (Trainingsplan, kein Datum): name (z. B. „Kraft A“) und uebungen [ { name, saetze, wdh (Zahl oder Text wie „8-12“), kg (Startgewicht), sek (bei Halteübungen statt wdh), pause_sek (vorgeschriebene Pause nach jedem Satz), notiz, band (ab 1.26: Bandstärke zum Start, z. B. "schwarz"), schwer } ]. \`schwer\` ist optional die anspruchsvollere Version derselben Übung: { name (Pflicht), wdh, kg, sek, saetze, pause_sek, notiz }; was dort fehlt, übernimmt die App von der einfachen Version. Der Nutzer wählt vor dem Training per Knopf zwischen einfacher und anspruchsvoller Version. **Ersetzt die komplette Übungsliste** dieser Einheit; die Reihenfolge zählt (in der Minimalversion werden nur die ersten Übungen gemacht). Den aktuellen Plan findest du in \`stand.md\` unter \`einheiten_plan\`. Nur auf ausdrücklichen Wunsch des Nutzers ändern.
 - **plantag** (Wochenplan, kein Datum): wochentag (Pflicht: 1–7 oder Mo…So), art (kraft = Pflicht, bonus, laufband, fussball, frei), einheit (bei kraft/bonus), minuten (bei laufband), text (Anzeigetext), wahl [ { text, einheit } ] (2–4 Möglichkeiten: die App fragt beim Start, welche Einheit es wird; leere Liste entfernt die Auswahl), gueltig_ab (ab diesem Datum; frühere Tage werden weiter nach dem alten Plan bewertet). Nur gelieferte Felder ändern sich. Einheiten, auf die verwiesen wird, müssen im Plan vorhanden sein oder im selben Block als \`einheit\` davor stehen. Nur auf ausdrücklichen Wunsch des Nutzers ändern.
 - **modus** (ab 1.22, kein Datum): art (Pflicht: urlaub, minimal oder normal), von (Pflicht, JJJJ-MM-TT, inklusive), bis (inklusive; bei urlaub Pflicht, bei minimal leer = bis auf Weiteres), name (optional, z. B. Reiseziel). Setzt den Modus für diesen Zeitraum. Liegt dort schon ein anderer Modus, wird er an dieser Stelle unterbrochen bzw. gekürzt (die Vorschau zeigt das). art "normal" beendet oder entfernt einen Modus im angegebenen Zeitraum (z. B. Urlaub früher beendet: { "typ": "modus", "art": "normal", "von": "2027-01-06", "bis": "2027-01-09" }). Zwei Modi im selben Block dürfen sich nicht überschneiden. Nur auf Wunsch des Nutzers.
@@ -263,7 +294,7 @@ ${ziele}
 
 ## Bewertung in der App (zum Verständnis)
 
-Drei Bereiche werden getrennt bewertet: Ernährung (Kalorien-Korridor und Eiweiß), Training (nur an Plantagen), Schritte. Es gibt bewusst keinen Gesamtwert. Hauptkennzahl ist der Bauchumfang, beim Gewicht zählt der 7-Tage-Schnitt. Tageswerte der Ernährung kommen aus dem Import (Yazio) oder, ab 1.35, aus den Einträgen in der App. In stand.md steht je Tag die Quelle der 8 Nährwerte: "ernaehrung_quelle": "import" oder "app" (aus App-Einträgen berechnet). Welche zählt, stellt der Nutzer in der App ein ("ernaehrungsquelle_heute": auto, import oder app); "mindestens" nennt Felder, bei denen einem Eintrag der Wert fehlt (die Summe ist dann eine Untergrenze). Ein Import vom Typ tag wird für App-Tage weiter gespeichert, aber nicht mit den App-Werten vermischt. In der Testphase nutzt der Nutzer Yazio und App parallel: Yazio-Tageswerte bitte weiter als Typ tag importieren, auch für Tage mit App-Einträgen.
+Drei Bereiche werden getrennt bewertet: Ernährung (Kalorien-Korridor und Eiweiß), Training (nur an Plantagen), Schritte. Es gibt bewusst keinen Gesamtwert. Hauptkennzahl ist der Bauchumfang, beim Gewicht zählt der 7-Tage-Schnitt. Tageswerte der Ernährung kommen aus dem Import (Yazio) oder, ab 1.35, aus den Einträgen in der App. In stand.md steht je Tag die Quelle der 8 Nährwerte: "ernaehrung_quelle": "import" oder "app" (aus App-Einträgen berechnet). Welche zählt, stellt der Nutzer in der App ein ("ernaehrungsquelle_heute": auto, import oder app); "mindestens" nennt Felder, bei denen einem Eintrag der Wert fehlt (die Summe ist dann eine Untergrenze). Ein Import vom Typ tag wird für App-Tage weiter gespeichert, aber nicht mit den App-Werten vermischt. **Mahlzeiten (ab 1.38):** Tage mit Einträgen haben in stand.md zusätzlich "mahlzeiten" (je Mahlzeit name, gramm, bei Portionen auch menge, kcal, eiweiss_g), "app_tagessumme" (Summe der 8 Werte aus den Einträgen) und, wenn die App zählt und Yazio-Werte vorliegen, "yazio_tageswerte" zum Vergleich. Screenshots brauchst du für diese Tage nicht. In der Testphase nutzt der Nutzer Yazio und App parallel: Yazio-Tageswerte bitte weiter als Typ tag importieren, auch für Tage mit App-Einträgen.
 
 **Nährwerte (ab 1.24):** Die App zeigt alle 8 Werte (kcal, Fett, gesättigte Fette, Kohlenhydrate, Zucker, Ballaststoffe, Eiweiß, Salz) und liefert im Check-in den Wochenschnitt aller 8. Den Bereich Ernährung bestimmen weiterhin nur Kalorien und Eiweiß (Untergrenze). Eigene Farben ohne Einfluss: Fett grün zwischen fett_min und fett_max, Salz grün bis salz_max, gelb bis salz_gelb_max, Eiweiß über eiweiss_max gelb („über Obergrenze“). Eine Quark-Tagesgrenze gibt es nicht mehr.
 

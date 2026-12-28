@@ -29,7 +29,7 @@ Der Block darf in Code-Zäunen (```) stehen und Leerzeilen davor haben.
 
 - `gewicht_kg` (bei `tag` und `messung`) wird beim Import auf eine Nachkommastelle gerundet (ab 1.16.1).
 
-1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `rezept`, `lebensmittel` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum; bei `modus`: `art` und `von` statt `datum`). Alles andere ist optional.
+1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `mahlzeit`: `mahlzeit` und `eintraege`; bei `rezept`, `lebensmittel` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum; bei `modus`: `art` und `von` statt `datum`). Alles andere ist optional.
 2. **Nur vorhandene Felder werden übernommen.** Fehlende Felder lassen vorhandene Werte unverändert.
 3. **`null` bedeutet „nicht ändern“.** Ein Wert lässt sich per Import nicht löschen (das geht in der App).
 4. **Datum** immer als `JJJJ-MM-TT`. Ein Datum, das es nicht gibt, ist ein Fehler.
@@ -206,6 +206,27 @@ Gleicher Name: Das vorhandene Rezept wird ergänzt bzw. überschrieben (nur die 
 - Fehlt einer der 8 Werte, setzt die App selbst `unvollstaendig: true`.
 - Hat ein anderes Lebensmittel schon denselben Barcode, zeigt die Vorschau einen Hinweis.
 
+### `mahlzeit` – gegessene Mahlzeit (ab App-Version 1.38)
+
+```json
+{ "typ": "mahlzeit", "datum": "2026-12-21", "mahlzeit": "Abendessen", "eintraege": [ { "name": "Linsensuppe", "gramm": 400 }, { "name": "Chili", "menge": "1/6", "einheit": "Topf" }, { "name": "Reis gekocht", "gramm": 200, "kcal": 130, "eiweiss_g": 2.7 } ] }
+```
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `mahlzeit` | Text, Pflicht | `Frühstück`, `Mittagessen`, `Abendessen` oder `Snacks` |
+| `eintraege` | Liste, Pflicht, mindestens 1 | je Eintrag die Felder darunter |
+| … `name` | Text, Pflicht | Name eines Lebensmittels oder Rezepts (Groß-/Kleinschreibung egal; Lebensmittel gehen vor Rezepten) |
+| … `marke` | Text | nötig, wenn es den Namen mit mehreren Marken gibt |
+| … `gramm` | Zahl (0,1–20.000) | Menge in Gramm |
+| … `menge` + `einheit` | Zahl oder Text („1/6“, „1,5“) + Text | statt `gramm`: Portion des Lebensmittels („Stück“), bei Rezepten „Portion“ oder „Topf“ (braucht `topf_g`) |
+| … `kcal`, `fett_g`, `ges_fett_g`, `kh_g`, `zucker_g`, `ballaststoffe_g`, `eiweiss_g`, `salz_g` | Zahl | **pro 100 g**; ein unbekannter Name wird damit als neues Lebensmittel angelegt (Quelle „Claude“). Gibt es den Namen schon, gelten die gespeicherten Werte |
+
+- **Unbekannter Name ohne Nährwerte, mehrdeutiger Name oder unpassende Einheit:** Die Vorschau zeigt den Fehler (mit ähnlichen Namen), und nichts aus dem ganzen Block wird gespeichert.
+- Lebensmittel und Rezepte aus demselben Block sind nutzbar, die Reihenfolge ist egal.
+- Die Einträge kommen zu den vorhandenen dazu. Genau gleiche (gleiches Lebensmittel, gleiche Menge, gleiche Mahlzeit) werden nicht doppelt eingetragen. Ändern und Löschen geht nur in der App.
+- Hat der Tag schon Yazio-Werte und zählt durch den Import die App, steht das in der Vorschau.
+
 ### `einheit` – Einheit des Trainingsplans (ab App-Version 1.3, **ohne `datum`**)
 
 ```
@@ -314,5 +335,5 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 ## Gegenrichtung
 
 - **Wochen-Check-in → „Für Claude kopieren“:** Text mit allen Wochenwerten plus eine Zeile `JSON:` mit kompaktem JSON der Woche.
-- **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), je Tag `ernaehrung_quelle` (`"app"` seit 1.35, `"import"` seit 1.37), `ernaehrungsquelle_heute` (`auto`/`import`/`app`) und `mindestens` (Felder mit unvollständigen Angaben, die Summe ist eine Untergrenze), `rezepte.md`, `lebensmittel.md` (ab 1.34), `sicherung/fitness-sicherung.json`.
+- **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), je Tag `ernaehrung_quelle` (`"app"` seit 1.35, `"import"` seit 1.37), `ernaehrungsquelle_heute` (`auto`/`import`/`app`) und `mindestens` (Felder mit unvollständigen Angaben, die Summe ist eine Untergrenze), ab 1.38 an Tagen mit Einträgen `mahlzeiten` (je Mahlzeit `name`, `marke`, `gramm`, bei Portionen `menge`, `kcal`, `eiweiss_g`), `app_tagessumme` (die 8 Werte aus den Einträgen) und, wenn die App zählt, `yazio_tageswerte`; dazu der Abschnitt „Essen heute“, `rezepte.md`, `lebensmittel.md` (ab 1.34), `sicherung/fitness-sicherung.json`.
 - **Mehr → Daten → Export:** Block `FITNESS-EXPORT v1` mit Zielen, Plan, Wochenwertungen, Tagen, Trainings, Messungen und Blutwerten. Die Feldnamen der Tage entsprechen dem Import.

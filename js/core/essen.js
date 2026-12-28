@@ -3,7 +3,7 @@
 // Die Werte werden beim Eintragen festgehalten: Ändert sich später das Lebensmittel, bleiben alte Tage gleich.
 // Die Tageswerte aus Yazio (state.tage) werden NIE überschrieben: tagWerte() legt die App-Werte nur beim Lesen darüber.
 
-import { alsAuswahl, berechne, WERT_FELDER } from './lebensmittel.js';
+import { alsAuswahl, berechne, suche, einheitName, WERT_FELDER } from './lebensmittel.js';
 import { runde } from './zahl.js';
 import { plusTage } from './datum.js';
 
@@ -41,6 +41,26 @@ export function auswahlVon(state, e) {
   if (proGramm && e.einheit !== 'g') einheiten.unshift({ name: e.einheit, gramm: e.gramm / e.menge });
   return { art: e.art, id: e.ref, name: e.name, marke: e.marke || '', bezug: proGramm ? '100g' : 'portion', einheiten, werte: Object.fromEntries(Object.entries(e.werte).map(([f, v]) => [f, v / teiler])) };
 }
+
+const glatt = (t) => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * Lebensmittel oder Rezept über den Namen (Groß-/Kleinschreibung egal), z. B. aus einem Import.
+ * Ergebnis: { art, x } · { mehrere: [Lebensmittel] } bei gleichem Namen mit verschiedenen Marken · { aehnlich: [Namen] } ohne Treffer.
+ */
+export function findeNachName(state, name, marke = undefined) {
+  const n = glatt(name), alle = state.lebensmittel || [];
+  const treffer = marke ? alle.filter((l) => glatt(l.name) === n && glatt(l.marke) === glatt(marke)) : alle.filter((l) => glatt(l.name) === n || (l.marke && glatt(`${l.name} ${l.marke}`) === n));
+  const x = treffer.length > 1 ? treffer.find((l) => !l.marke) : treffer[0];
+  if (x) return { art: 'lebensmittel', x };
+  if (treffer.length) return { mehrere: treffer };
+  const rezept = !marke && (state.rezepte || []).find((r) => glatt(r.name) === n);
+  if (rezept) return { art: 'rezept', x: rezept };
+  return { aehnlich: suche([...alle, ...(state.rezepte || [])], name).slice(0, 3).map((l) => (l.marke ? `${l.name} (${l.marke})` : l.name)) };
+}
+
+/** Einheit einer Auswahl über ihren Namen ("topf", "1 Stück" → "Stück"); null, wenn es sie nicht gibt. */
+export const einheitVon = (auswahl, text) => (auswahl.einheiten.find((e) => glatt(e.name) === glatt(einheitName(text))) || {}).name || null;
 
 /** Neuer Eintrag aus einer Auswahl; null bei ungültiger Menge oder Einheit. */
 export function neuerEintrag(auswahl, menge, einheit, mahlzeit, erstellt) {

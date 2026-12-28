@@ -14,12 +14,14 @@ export const wertText = (v) => (v === null || v === undefined ? '–' : v === tr
  * onWahl(): neu zeichnen · onUebernehmen(neuerStand, anzahl) · onAbbrechen()
  */
 export function vorschauKarte({ ergebnis: r, ersetzen, state, titel = '', abbrechenText = 'Abbrechen', onWahl, onUebernehmen, onAbbrechen }) {
-  if (!r.ok) {
+  const erg = r.ok ? verarbeite(state, r.eintraege, { ersetzen }) : null;
+  const fehler = r.ok ? erg.fehler : r.fehler;
+  if (fehler.length) {
     return h('section', { class: 'karte' }, h('h2', null, `${titel ? titel + ': ' : ''}abgelehnt – nichts wurde gespeichert`),
-      h('ul', { class: 'aufzaehlung' }, r.fehler.map((t) => h('li', null, t))),
+      h('ul', { class: 'aufzaehlung' }, fehler.map((t) => h('li', null, t))),
       h('button', { type: 'button', class: 'knopf breit abstand', onclick: onAbbrechen }, abbrechenText));
   }
-  const { state: neuerStand, posten } = verarbeite(state, r.eintraege, { ersetzen });
+  const { state: neuerStand, posten } = erg;
   const wirksam = posten.filter((p) => p.art !== 'gleich' && p.art !== 'uebersprungen').length;
   return h('section', { class: 'karte' }, h('h2', null, `${titel ? titel + ' · ' : 'Vorschau: '}${posten.length} ${posten.length === 1 ? 'Eintrag' : 'Einträge'}, ${wirksam} mit Änderungen`),
     posten.map((p) => h('div', { class: 'vorschau-posten' },
