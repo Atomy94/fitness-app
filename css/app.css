@@ -34,7 +34,7 @@
   --r-karte: 22px; --r-haupt: 28px; --r-knopf: 24px; --r-feld: 14px; --r-klein: 8px; --r-pille: 999px;
 
   /* Schrift (Systemschrift) */
-  --t-zahl: 44px; --t-titel: 34px; --t-karte: 20px; --t-text-l: 17px; --t-text: 16px; --t-text-s: 15px;
+  --t-zahl: 44px; --t-titel: 34px; --t-gross: 26px; --t-karte: 20px; --t-text-l: 17px; --t-text: 16px; --t-text-s: 15px;
   --t-label: 13px; --t-klein: 12px; --t-mini: 11px;
   --schrift: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --schrift-code: ui-monospace, Menlo, monospace;
@@ -86,6 +86,7 @@ body[data-schein="rot"] { --schein: var(--rot); }
 #kopf h1 { font-size: var(--t-titel); font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #kopf-text { flex: 1; min-width: 0; }
 #ueber { font-size: var(--t-label); font-weight: 600; color: var(--text2); }
+#kopf-rechts { flex: none; align-self: flex-end; padding-bottom: var(--a2); }
 /* Unterseiten: kleiner Titel, bleibt beim Scrollen mit dem Zurück-Knopf stehen */
 #kopf.unterseite { position: sticky; top: 0; z-index: 5; background: var(--glas-dicht); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe); }
 #kopf.unterseite h1 { font-size: var(--t-karte); }
@@ -261,6 +262,7 @@ details > summary { cursor: pointer; min-height: var(--tipp); display: flex; ali
 .s-gruen { --s: var(--gruen); --sb: var(--gruen-bg); }
 .s-gelb { --s: var(--gelb); --sb: var(--gelb-bg); }
 .s-rot { --s: var(--rot); --sb: var(--rot-bg); }
+.s-blau { --s: var(--blau); --sb: transparent; }
 .s-grau { --s: var(--grau); --sb: var(--grau-bg); }
 .s-leer, .s-offen { --s: var(--inaktiv); --sb: transparent; }
 .punkt { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--s); color: var(--auf-hell); font-size: var(--t-mini); font-weight: 700; line-height: 1; flex: none; position: relative; }
@@ -272,17 +274,16 @@ details > summary { cursor: pointer; min-height: var(--tipp); display: flex; ali
 .s-leer.wert-s, .s-offen.wert-s { color: var(--text2); }
 
 /* ---------- Heute ---------- */
-.ringe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--a2); text-align: center; }
-.ring svg { width: 100%; max-width: 150px; height: auto; }
-.ring .bahn { stroke: var(--bahn); }
-.ring .bogen { stroke: var(--s, var(--grau)); transition: stroke-dashoffset var(--tempo); }
-.ring .zahl { font-size: calc(var(--t-karte) * 1.3); font-weight: 700; fill: var(--text); }
-.ring .unter { font-size: var(--t-text-s); fill: var(--text2); }
-.ring > .fett { font-size: var(--t-label); }
-.liste.naehr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--a4); }
-.liste.naehr > li { min-height: 40px; gap: var(--a2); font-size: var(--t-label); }
-.liste.naehr > li:nth-last-child(2) { border-bottom: 0; }
-.liste.naehr .punkt { width: 12px; height: 12px; }
+.karte.antippbar { display: block; width: 100%; cursor: pointer; text-align: left; }
+.karte.halb { display: flex; flex-direction: column; min-width: 0; }
+.halb .liste { margin-top: var(--a1); }
+.halb-unten { display: grid; gap: var(--a2); margin-top: auto; padding-top: var(--a3); }
+.grosszahl { font-size: var(--t-gross); font-weight: 700; line-height: 1.2; }
+.warntext { color: var(--gelb); }
+.karte.gewicht { display: flex; align-items: center; gap: var(--a4); }
+.karte.gewicht > .wachs { flex: 1; min-width: 0; }
+.funke { width: 120px; height: 48px; flex: none; }
+.funke path { fill: none; stroke: var(--akzent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .modusbanner .sym { width: 20px; height: 20px; flex: none; }
 .vorschlag { margin-top: var(--a3); padding: var(--a3); border-radius: var(--r-feld); background: var(--feld); }
 .vorschlag .unr { color: var(--text2); }

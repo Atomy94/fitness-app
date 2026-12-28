@@ -49,22 +49,6 @@ export function punkt(status, buchstabe, stern = false) {
 
 export const marke = (status, text) => h('span', { class: `marke s-${status}` }, text || STATUS_TEXT[status]);
 
-/** Fortschrittsring. */
-export function ring({ wert, ziel, status, titel, einheit, stellen = 0 }) {
-  const r = 52;
-  const umfang = 2 * Math.PI * r;
-  const anteil = wert === null || wert === undefined || !ziel ? 0 : Math.min(1, wert / ziel);
-  return h('div', { class: `ring s-${status}` },
-    s('svg', { viewBox: '0 0 130 130', role: 'img', 'aria-label': `${titel}: ${fmt(wert, stellen)} von ${fmt(ziel)} ${einheit}` },
-      s('circle', { class: 'bahn', cx: 65, cy: 65, r, fill: 'none', 'stroke-width': 12 }),
-      s('circle', { class: 'bogen', cx: 65, cy: 65, r, fill: 'none', 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-dasharray': umfang, 'stroke-dashoffset': umfang * (1 - anteil), transform: 'rotate(-90 65 65)' }),
-      s('text', { class: 'zahl', x: 65, y: 66, 'text-anchor': 'middle' }, fmt(wert, stellen)),
-      s('text', { class: 'unter', x: 65, y: 85, 'text-anchor': 'middle' }, `von ${fmt(ziel)} ${einheit}`.trim()),
-    ),
-    h('div', { class: 'fett' }, titel),
-  );
-}
-
 /**
  * Zahlenfeld mit Komma-Eingabe. onChange(zahl | null) wird nur bei gültiger Eingabe aufgerufen.
  */

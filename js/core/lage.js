@@ -18,6 +18,7 @@ export function tagesLage(kcal, z) {
  */
 export function laufendeFarbe(n) {
   if (!n.status || n.status === 'leer') return 'grau';
+  if (n.zuWenig) return 'blau'; // Kalorien unter dem grünen Bereich: läuft noch
   if (n.feld === 'eiweiss_g') return n.hinweis ? 'gelb' : 'blau';
   if (n.feld === 'ballaststoffe_g' && n.status === 'rot') return 'gelb';
   return n.status;
@@ -33,4 +34,21 @@ export function naehrZiel(feld, z) {
     ballaststoffe_g: { wert: z.ballaststoffe.min, text: `ab ${fmt(z.ballaststoffe.min)}` },
     salz_g: { wert: z.salz.max, text: `bis ${fmt(z.salz.max, 1)}` },
   }[feld] || null;
+}
+
+/** Große Zahl der Hauptkarte: kcal übrig bis zum TAGESZIEL (nicht bis zur Obergrenze), darüber "+X" in Gelb bzw. Rot. */
+export function kcalRest(kcal, z) {
+  const gegessen = kcal ?? null;
+  if (gegessen === null) return { zahl: fmt(z.ziel), text: `kcal übrig · 0 von ${fmt(z.ziel)}`, status: null };
+  const rest = z.ziel - gegessen;
+  const vonZiel = `${fmt(gegessen)} von ${fmt(z.ziel)}`;
+  if (rest >= 0) return { zahl: fmt(rest), text: `kcal übrig · ${vonZiel}`, status: null };
+  return { zahl: `+${fmt(-rest)}`, text: `kcal drüber · ${vonZiel}`, status: gegessen > z.gelbMax ? 'rot' : 'gelb' };
+}
+
+/** Farbstatus der drei Bereiche für HEUTE: Was noch zu schaffen ist, ist "offen" statt "verfehlt". Zu viele Kalorien bleiben sichtbar. */
+export function laufendeBereiche(b) {
+  const zuViel = b.tag.kcal > b.ziele.kcal.max;
+  const offen = (s) => (s === 'gruen' || s === 'grau' || s === 'leer' ? s : 'offen');
+  return { ernaehrung: zuViel ? b.ernaehrung : offen(b.ernaehrung), training: b.training === 'rot' ? 'offen' : b.training, schritte: offen(b.schritte) };
 }

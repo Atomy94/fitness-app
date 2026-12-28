@@ -58,6 +58,7 @@ function zeichne() {
   titel.textContent = ergebnis.titel;
   ueber.textContent = ergebnis.ueber || ''; // kleine Zeile über dem Titel (z. B. Datum)
   ueber.hidden = !ergebnis.ueber;
+  document.getElementById('kopf-rechts').replaceChildren(...(ergebnis.rechts ? [ergebnis.rechts] : [])); // z. B. Status-Pille
   const bekannt = SCREENS[name] ? name : 'heute';
   const nav = navigation([bekannt, ...arg], ergebnis.zurueck, herkunft);
   zurueckZiel = nav.zurueck;

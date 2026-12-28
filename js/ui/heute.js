@@ -1,11 +1,14 @@
-// Bildschirm "Heute": Ringe, Schritte, Plan, die drei Bereiche und die Schnelleingabe.
+// Bildschirm "Heute". Reihenfolge (mit dem Nutzer abgestimmt): Modus → Hauptkarte → Training | Schritte → fällige Hinweise
+// → „Für heute noch“ → Gewicht → Schnelleingabe → Tageswertung → Schlaf. Status-Pille rechts im Kopf.
 
-import { setzeSchein } from './bausteine.js';
-import { tagesLage } from '../core/lage.js';
+import { setzeSchein, halbring, kennzahl, statusPille, sheet, funke } from './bausteine.js';
+import { essenEintragen } from './essen.js';
+import { tagesLage, laufendeFarbe, laufendeBereiche, naehrZiel, kcalRest } from '../core/lage.js';
+import { gewichtKurz } from '../core/gewicht.js';
 import { S, heuteIso, neu, setzeState, wechsleModus, speichern, meldung } from '../store.js';
-import { h, karte, ring, punkt, STATUS_TEXT } from './dom.js';
+import { h, karte, punkt, STATUS_TEXT } from './dom.js';
 import { tagFormular, einheitText } from './tag.js';
-import { symbol, kachel } from './symbole.js';
+import { symbol } from './symbole.js';
 import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { ausHealthData } from '../core/erstimport.js';
 import { fmt } from '../core/zahl.js';
@@ -24,23 +27,25 @@ import { fotos } from '../fotos.js';
 
 const vz = (n, st = 1) => (n === null || n === undefined ? '–' : `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmt(Math.abs(n), st, true)}`);
 
-/** Urlaub: Training ohne Wochenplan – Studio-Zähler, Vorschlag A/B, Hinweis nach einem Studio-Tag. */
+const starten = (einheit) => `#training/start/${encodeURIComponent(einheit)}`;
+const knopf = (text, href, klasse = 'weiss') => h('a', { class: `knopf ${klasse} schmal breit`, href }, text);
+const erledigtListe = (b) => (b.einheiten.length ? h('div', { class: 'liste' }, b.einheiten.map((e) => h('a', { href: `#training/einheit/${e.id}` }, h('span', { class: 'wachs klein' }, einheitText(e)), h('span', { class: 'pfeil' }, '›')))) : null);
+/** Halbe Karte „Training“: oben Text, unten die Knöpfe */
+const trainingHalb = (titel, unter, liste, knoepfe) => h('section', { class: 'karte halb' }, h('h2', null, 'Training'),
+  h('div', { class: 'kartenzahl' }, titel), unter ? h('div', { class: 'klein abstand-s' }, unter) : null, liste, h('div', { class: 'halb-unten' }, knoepfe));
+const fortsetzen = () => knopf('Fortsetzen', `${starten(S.entwurf.einheit)}/${S.entwurf.datum}`, 'haupt');
+
+/** Urlaub: Training ohne Wochenplan – Studio-Zähler, Vorschlag A/B, weitere Einheiten im Fenster. */
 function urlaubTrainingKarte(b, d, u) {
   const vorschlag = urlaubVorschlag(S.state, d);
   const andere = urlaubEinheiten(S.state.einstellungen).filter((n) => n !== vorschlag);
   const heuteKraft = b.einheiten.some((e) => e.typ === 'kraft' && !e.ersetzt);
-  const knoepfe = S.entwurf
-    ? h('a', { class: 'knopf haupt breit', href: `#training/start/${encodeURIComponent(S.entwurf.einheit)}/${S.entwurf.datum}` }, 'Training fortsetzen')
-    : h('div', null,
-      vorschlag ? h('a', { class: 'knopf haupt breit', href: `#training/start/${encodeURIComponent(vorschlag)}` }, `${vorschlag} öffnen (Vorschlag)`) : null,
-      andere.length ? h('div', { class: 'knopfreihe abstand' }, andere.map((n) => h('a', { class: 'knopf schmal', href: `#training/start/${encodeURIComponent(n)}` }, n))) : null,
-      h('a', { class: 'knopf schmal breit abstand', href: `#training/cardio/Spaziergang/${d}` }, 'Spaziergang eintragen'));
-  return karte('Training im Urlaub',
-    h('div', { class: 'ukopf' }, kachel('Krafttraining'), h('div', { class: 'wachs' }, h('p', { class: 'fett' }, studioText(u)), h('div', { class: 'klein' }, 'Kein Wochenplan: Jeder Tag mit Krafteinheit ist grün, alle anderen grau.'))),
-    b.einheiten.length ? h('div', { class: 'liste' }, b.einheiten.map((e) => h('a', { href: `#training/einheit/${e.id}` }, h('span', { class: 'wachs' }, `✓ ${einheitText(e)}`), h('span', { class: 'pfeil' }, '›')))) : null,
-    !heuteKraft && gesternStudio(S.state, d) ? h('div', { class: 'hinweis warn abstand' }, 'Gestern Studio – heute lieber Spaziergang.') : null,
-    !heuteKraft ? h('div', { class: 'abstand' }, knoepfe) : null,
-  );
+  const waehlen = () => sheet({ titel: 'Training im Urlaub', inhalt: [
+    h('p', { class: 'klein abstand-u' }, 'Kein Wochenplan: Jeder Tag mit Krafteinheit ist grün, alle anderen grau.'),
+    [vorschlag, ...andere].filter(Boolean).map((n) => h('a', { class: `knopf breit abstand-u${n === vorschlag ? ' haupt' : ''}`, href: starten(n) }, n === vorschlag ? `${n} (Vorschlag)` : n)),
+    h('a', { class: 'knopf breit', href: `#training/cardio/Spaziergang/${d}` }, 'Spaziergang eintragen')] });
+  return trainingHalb(heuteKraft ? 'Erledigt ✓' : vorschlag || 'Frei', [studioText(u), !heuteKraft && gesternStudio(S.state, d) ? h('div', { class: 'warntext' }, 'Gestern Studio – heute lieber Spaziergang.') : null], erledigtListe(b),
+    S.entwurf ? fortsetzen() : heuteKraft ? null : [vorschlag ? knopf('Starten', starten(vorschlag)) : null, h('button', { type: 'button', class: 'knopf schmal breit', onclick: waehlen }, 'Andere …')]);
 }
 
 /** Urlaub: Gewicht und Bauchumfang gegen die Referenz vor dem Urlaub (grün innerhalb der erlaubten Abweichung). */
@@ -152,51 +157,101 @@ function vorschlagKarte(b) {
   );
 }
 
+/** Geplantes Training des Tages. Bei zwei Einheiten zur Auswahl (z. B. Samstag) je ein Knopf. */
 function planKarte(b, d) {
   const p = b.plan;
   const mk = S.state.einstellungen.minimalKraft || { minuten: 20, uebungen: 3 };
-  let text = 'Ruhetag – kein Trainingsziel';
-  let knopf = null;
+  const erledigt = b.training === 'gruen' || b.training === 'gelb';
+  let titel = 'Ruhetag';
+  let unter = b.einheiten.length ? null : 'kein Trainingsziel';
+  let knoepfe = null;
   if (p) {
-    text = p.text || p.einheit || '';
+    titel = p.text || p.einheit || '';
+    unter = null;
     if (p.typ === 'kraft' || p.typ === 'bonus') {
-      if (b.minimal && p.typ === 'kraft') text += ` – Minimalversion: ${mk.minuten} Min., die ersten ${mk.uebungen} Übungen`;
       const auswahl = planAuswahl(p);
-      if (S.entwurf) knopf = h('a', { class: 'knopf haupt breit', href: `#training/start/${encodeURIComponent(S.entwurf.einheit)}/${S.entwurf.datum}` }, 'Training fortsetzen');
-      else if (auswahl.length > 1) {
-        // Mehrere Einheiten zur Auswahl (z. B. Samstag: alleine oder im Studio): erst fragen
-        knopf = h('div', null, h('p', { class: 'klein abstand-u' }, 'Wie trainierst du heute?'),
-          h('div', { class: 'knopfreihe' }, auswahl.map((w) => h('a', { class: 'knopf haupt', href: `#training/start/${encodeURIComponent(w.einheit)}` }, w.text))));
-      } else knopf = h('a', { class: 'knopf haupt breit', href: `#training/start/${encodeURIComponent(p.einheit)}` }, `${p.einheit} öffnen`);
+      if (b.minimal && p.typ === 'kraft') unter = `Minimalversion: ${mk.minuten} Min., erste ${mk.uebungen} Übungen`;
+      if (auswahl.length > 1) {
+        if (!erledigt) unter = 'Wie trainierst du heute?';
+        knoepfe = auswahl.map((w) => knopf(w.text, starten(w.einheit)));
+      } else knoepfe = knopf('Starten', starten(p.einheit));
     } else if (p.typ === 'laufband') {
-      if (b.minimal) text += ' (Minimalversion: ohne Wertung)';
-      knopf = h('a', { class: 'knopf haupt breit', href: `#training/cardio/Laufband/${d}` }, 'Laufband eintragen');
+      if (b.minimal) unter = 'Minimalversion: ohne Wertung';
+      knoepfe = knopf('Eintragen', `#training/cardio/Laufband/${d}`);
     } else if (p.typ === 'fussball') {
-      if (b.tag.fussball === false) text += ` – ausgefallen: Spaziergang ab ${b.ziele.spaziergangMin} Min. zählt als Ersatz`;
-      knopf = b.tag.fussball === false
-        ? h('a', { class: 'knopf haupt breit', href: `#training/cardio/Spaziergang/${d}` }, 'Spaziergang eintragen')
-        : h('a', { class: 'knopf haupt breit', href: `#training/cardio/${encodeURIComponent('Hallenfußball')}/${d}` }, 'Fußball eintragen');
+      const aus = b.tag.fussball === false;
+      titel = aus ? 'Spaziergang' : 'Fußball';
+      unter = aus ? `Fußball ausgefallen: ab ${b.ziele.spaziergangMin} Min. zählt der Spaziergang` : p.text;
+      knoepfe = knopf('Eintragen', `#training/cardio/${aus ? 'Spaziergang' : encodeURIComponent('Hallenfußball')}/${d}`);
     }
   }
-  const erledigt = b.training === 'gruen' || b.training === 'gelb';
-  const bild = !p ? 'ruhe' : p.typ === 'laufband' ? 'Laufband' : p.typ === 'fussball' ? (b.tag.fussball === false ? 'Spaziergang' : 'Fußball') : 'Krafttraining';
-  return karte('Heute laut Plan',
-    h('div', { class: 'ukopf' }, bild === 'ruhe' ? h('span', { class: 'kachel k-kraft' }, symbol('ruhe')) : kachel(bild), h('p', { class: 'fett wachs' }, text)),
-    b.einheiten.length ? h('div', { class: 'liste' }, b.einheiten.map((e) => h('a', { href: `#training/einheit/${e.id}` }, h('span', { class: 'wachs' }, `✓ ${einheitText(e)}`), h('span', { class: 'pfeil' }, '›')))) : null,
-    knopf && !erledigt ? h('div', { class: 'abstand' }, knopf) : null,
-  );
+  // erledigt: grün = geschafft, gelb = verkürzt bzw. ersetzt
+  const fertig = erledigt ? h('div', { class: 'mitte' }, statusPille(b.training, b.training === 'gruen' ? 'Erledigt ✓' : 'Verkürzt ✓')) : null;
+  return trainingHalb(titel, unter, erledigtListe(b), S.entwurf ? fortsetzen() : fertig || knoepfe);
 }
 
-function kopfTeil(d) {
+function schritteKarte(b) {
+  const ziel = b.ziele.schritte.ziel;
+  const n = b.tag.schritte ?? null;
+  const fertig = b.schritte === 'gruen';
+  const status = n === null && !fertig ? 'leer' : fertig ? 'gruen' : 'gelb'; // der Tag läuft noch: nie rot
+  return h('section', { class: 'karte halb' }, h('h2', null, 'Schritte'),
+    h('div', { class: 'grosszahl' }, n === null ? '–' : fmt(n)),
+    h('div', { class: `balken s-${status}` }, h('i', { style: `width:${b.schritteErsetzt ? 100 : Math.min(100, Math.round(((n || 0) / ziel) * 100))}%` })),
+    h('div', { class: 'klein' }, b.schritteErsetzt ? 'Fußball ersetzt Schritte' : fertig ? `Ziel ${fmt(ziel)} · geschafft ✓` : `Ziel ${fmt(ziel)} · noch ${fmt(ziel - (n || 0))}`));
+}
+
+/** Fenster mit allen 8 Nährwerten (feste Reihenfolge, fehlende als „–“). */
+function naehrFenster(b, d) {
+  const fenster = sheet({ titel: 'Nährwerte heute', inhalt: [
+    h('ul', { class: 'liste' }, naehrwerte(b).map((n) => {
+      const farbe = laufendeFarbe(n.feld === 'kcal' ? { ...n, zuWenig: n.wert < b.ziele.kcal.min } : n);
+      return h('li', null, h('span', { class: farbe === 'grau' ? 'punkt ohne' : `punkt s-${farbe}` }),
+        h('span', { class: 'wachs' }, n.name, h('div', { class: 'klein' }, [n.ziel || 'kein Ziel', n.hinweis].filter(Boolean).join(' · '))),
+        h('b', null, n.wert === null ? '–' : `${fmt(n.wert, n.stellen)} ${n.einheit}`));
+    })),
+    b.tag.ungenau ? h('p', { class: 'klein abstand' }, 'Eiweiß ungenau (eher 5–15 g mehr).') : null,
+    h('p', { class: 'klein abstand' }, 'Den Bereich Ernährung bestimmen nur Kalorien und Eiweiß; die anderen Farben sind zur Information.'),
+    h('div', { class: 'knopfreihe abstand' },
+      h('button', { type: 'button', class: 'knopf', onclick: () => { fenster.zu(); essenEintragen({ datum: d }); } }, 'Eintragen'),
+      h('a', { class: 'knopf', href: `#tag/${d}` }, 'Ganzer Tag')),
+  ] });
+}
+
+function hauptKarte(b, d) {
+  const k = b.ziele.kcal;
+  const rest = kcalRest(b.tag.kcal, k);
+  const werte = Object.fromEntries(naehrwerte(b).map((n) => [n.feld, n]));
+  const art = { fussball: ' (Fußballtag)', minimal: ' (Minimalversion)', urlaub: ' (Urlaub)' }[k.art] || '';
+  return h('button', { type: 'button', class: 'karte haupt antippbar', 'aria-label': `${rest.zahl} ${rest.text}. Alle Nährwerte anzeigen`, onclick: () => naehrFenster(b, d) },
+    halbring({ wert: b.tag.kcal ?? null, ziel: k.ziel, status: rest.status || 'gruen', zahl: rest.zahl, zahlStatus: rest.status, unter: rest.text }),
+    h('div', { class: 'klein mitte abstand-s' }, `Grüner Bereich ${fmt(k.min)}–${fmt(k.max)} kcal${art}`),
+    h('div', { class: 'kennzahlen' }, ['eiweiss_g', 'fett_g', 'ballaststoffe_g'].map((f) => kennzahl({ name: werte[f].name, wert: werte[f].wert, ziel: naehrZiel(f, b.ziele).wert, einheit: 'g', farbe: laufendeFarbe(werte[f]) }))));
+}
+
+function gewichtKarte(d) {
+  const g = gewichtKurz(S.state, d);
+  if (!g) return karte('Gewicht', h('p', { class: 'klein' }, 'Noch keine Gewichtswerte. Unten in der Schnelleingabe eintragen.'));
+  return h('a', { class: 'karte gewicht', href: '#fortschritt' },
+    h('div', { class: 'wachs' }, h('div', { class: 'klein fett' }, 'Gewicht Ø 7 Tage'),
+      h('div', null, h('span', { class: 'grosszahl' }, `${fmt(g.wert, 1, true)} kg`), ' ',
+        g.diff === null ? null : h('b', { class: `wert-s s-${g.diff < 0 ? 'gruen' : g.diff > 0 ? 'gelb' : 'leer'}` }, vz(g.diff))),
+      h('div', { class: 'klein' }, g.diff === null ? 'noch kein Vergleich' : 'zur Vorwoche')),
+    funke(g.punkte.map((p) => ({ x: p.datum, y: p.wert })), 'Verlauf der letzten 4 Wochen'));
+}
+
+/** Inhalt über und unter der Schnelleingabe; pille = Status-Pille für den Kopf */
+function teileHeute(d) {
   const st = S.state;
   const b = tagBewertung(st, d, heuteIso());
   const t = b.tag;
-  const teile = [];
+  const oben = [];
+  const teile = []; // fällige Hinweise, stehen unter Training und Schritte
 
   if (S.modus === 'demo') {
-    teile.push(h('a', { class: 'hinweis info', href: '#mehr/daten' }, 'Testdaten-Modus', h('small', null, 'Du siehst erfundene Werte. Deine echten Daten sind unberührt. Beenden unter Mehr → Daten.')));
+    oben.push(h('a', { class: 'hinweis info', href: '#mehr/daten' }, 'Testdaten-Modus', h('small', null, 'Erfundene Werte, deine echten Daten sind unberührt. Tippen zum Beenden.')));
   } else if (!st.einstellungen.eingerichtet) {
-    teile.push(willkommen());
+    oben.push(willkommen());
   }
 
   // Regel: nach 15 Uhr und unter 2.000 Schritten → Laufband am Abend ist Pflicht.
@@ -204,10 +259,14 @@ function kopfTeil(d) {
   const bereit = S.modus === 'demo' || st.einstellungen.eingerichtet;
   const u = urlaubHeute(st, d);
   if (u) {
-    teile.push(h('a', { class: 'hinweis info modusbanner', href: '#mehr/modus/heute' }, h('span', { class: 'zeile' }, symbol('koffer'), h('b', { class: 'wachs' }, `${modusTitel(u.modus)} · Tag ${u.tag} von ${u.tage} · Ziel: halten`), h('span', { class: 'pfeil' }, '›')), h('small', null, `${studioText(u)} · Ziele im Urlaub: ${fmt(b.ziele.kcal.min)}–${fmt(b.ziele.kcal.max)} kcal, Eiweiß ab ${fmt(b.ziele.eiweiss.min)} g, ${fmt(b.ziele.schritte.ziel)} Schritte`), h('small', null, 'Tippen zum Ändern oder Beenden')));
+    oben.push(h('a', { class: 'hinweis ruhig modusbanner', href: '#mehr/modus/heute' }, h('span', { class: 'zeile' }, symbol('koffer'), h('b', { class: 'wachs' }, `${modusTitel(u.modus)} · Tag ${u.tag} von ${u.tage} · Ziel: halten`), h('span', { class: 'pfeil' }, '›')), h('small', null, `${studioText(u)} · Ziele im Urlaub: ${fmt(b.ziele.kcal.min)}–${fmt(b.ziele.kcal.max)} kcal, Eiweiß ab ${fmt(b.ziele.eiweiss.min)} g, ${fmt(b.ziele.schritte.ziel)} Schritte`)));
+  }
+  if (b.minimal) {
+    const m = modusAm(st.einstellungen, d);
+    oben.push(h('a', { class: 'hinweis ruhig modusbanner', href: '#mehr/modus/heute' }, h('span', { class: 'zeile' }, h('b', { class: 'wachs' }, `Minimalversion aktiv (${m ? zeitraumText(m) : ''})`), h('span', { class: 'pfeil' }, '›')), h('small', null, 'Erfolg heißt jetzt: Gewicht und Bauchumfang halten.')));
   }
   const zurueck = rueckkehr(st, d);
-  if (zurueck) teile.push(rueckkehrKarte(zurueck));
+  if (zurueck) oben.push(rueckkehrKarte(zurueck));
   if (bereit && !u && stundeBerlin() >= 15 && (t.schritte ?? 0) < b.ziele.schritte.pflichtGrenze && !hatLaufband) {
     teile.push(h('div', { class: 'hinweis warn' }, 'Laufband heute Abend: Pflicht',
       h('small', null, t.schritte === undefined ? `Noch keine Schritte eingetragen (Grenze: ${fmt(b.ziele.schritte.pflichtGrenze)} bis 15 Uhr).` : `Erst ${fmt(t.schritte)} Schritte (Grenze: ${fmt(b.ziele.schritte.pflichtGrenze)} bis 15 Uhr).`)));
@@ -243,63 +302,36 @@ function kopfTeil(d) {
   if (S.modus === 'echt' && S.eingang.length) {
     teile.push(h('a', { class: 'hinweis info', href: '#cloud' }, `Claude hat ${S.eingang.length} ${S.eingang.length === 1 ? 'Datei' : 'Dateien'} abgelegt`, h('small', null, 'Tippe hier, um die Vorschau zu sehen und zu übernehmen.')));
   }
-  if (b.minimal) {
-    const m = modusAm(st.einstellungen, d);
-    teile.push(h('a', { class: 'hinweis ruhig modusbanner', href: '#mehr/modus/heute' }, h('span', { class: 'zeile' }, h('b', { class: 'wachs' }, `Minimalversion aktiv (${m ? zeitraumText(m) : ''})`), h('span', { class: 'pfeil' }, '›')), h('small', null, 'Erfolg heißt jetzt: Gewicht und Bauchumfang halten.'), h('small', null, 'Tippen zum Ändern oder Beenden')));
-  }
   const ls = st.einstellungen.letzteSicherung;
   const hatDaten = Object.keys(st.tage).length > 0;
   if (S.modus === 'echt' && hatDaten && (!ls || diffTage(ls, d) > 7)) {
     teile.push(h('a', { class: 'hinweis info', href: '#mehr/daten' }, ls ? `Letzte Sicherung vor ${diffTage(ls, d)} Tagen` : 'Noch keine Sicherung erstellt', h('small', null, 'Tippe hier, um jetzt eine Sicherung zu erstellen.')));
   }
 
-  setzeSchein(tagesLage(t.kcal, b.ziele.kcal).status);
-  const k = b.ziele.kcal;
-  const sz = b.ziele.schritte;
-  teile.push(h('section', { class: 'karte' },
-    h('div', { class: 'ringe' },
-      ring({ wert: t.kcal ?? null, ziel: k.ziel, status: b.kcal, titel: 'Kalorien', einheit: 'kcal' }),
-      ring({ wert: t.eiweiss_g ?? null, ziel: b.ziele.eiweiss.ziel, status: b.eiweiss, titel: 'Eiweiß', einheit: 'g' }),
-      ring({ wert: t.schritte ?? null, ziel: sz.ziel, status: b.schritte, titel: 'Schritte', einheit: '' }),
-    ),
-    h('p', { class: 'klein abstand mitte' },
-      t.kcal === undefined ? 'Werte kommen aus Yazio (Claude-Import). ' : `Grüner Bereich: ${fmt(k.min)}–${fmt(k.max)} kcal${k.art === 'fussball' ? ' (Fußballtag)' : k.art === 'urlaub' ? ' (Urlaub)' : ''}. `,
-      t.ungenau ? 'Eiweiß ungenau. ' : null,
-      h('a', { href: `#tag/${d}` }, 'Nachtragen'),
-    ),
-  ));
-
-  // Alle 8 Nährwerte in fester Reihenfolge (fehlende als „–“). Farbe nur zur Info; den Bereich bestimmen Kalorien und Eiweiß.
-  teile.push(karte('Nährwerte heute',
-    h('ul', { class: 'liste naehr' }, naehrwerte(b).map((n) => h('li', null,
-      n.status ? punkt(n.status, '') : h('span', { class: 'punkt ohne' }),
-      h('span', { class: 'wachs' }, n.name, n.hinweis ? h('div', { class: 'klein' }, n.hinweis) : null),
-      h('b', null, n.wert === null ? '–' : `${fmt(n.wert, n.stellen)} ${n.einheit}`)))),
-    h('p', { class: 'klein abstand' }, 'Den Bereich Ernährung bestimmen nur Kalorien und Eiweiß; die anderen Farben sind zur Information.'),
-  ));
+  const lage = tagesLage(t.kcal, b.ziele.kcal);
+  setzeSchein(lage.status);
+  oben.push(hauptKarte(b, d), h('div', { class: 'karten2' }, u ? urlaubTrainingKarte(b, d, u) : planKarte(b, d), schritteKarte(b)), ...teile);
+  const vorschlag = bereit ? vorschlagKarte(b) : null;
+  if (vorschlag) oben.push(vorschlag);
+  oben.push(gewichtKarte(d));
+  if (u) oben.push(haltenKarte(u));
 
   // Tageswertung: groß die Prozentzahl, darunter immer die drei Bereiche einzeln (Punkt = Farbstatus des Bereichs)
   const w = tagWertung(st, d, heuteIso());
-  teile.push(karte('Tageswertung',
-    wertungBlock({ prozent: w.prozent, bereiche: w.bereiche, schwelle: w.schwelle, vorlaeufig: w.vorlaeufig && w.gewertet, status: { ernaehrung: b.ernaehrung, training: b.training, schritte: b.schritte }, leerText: 'noch keine Ernährungsdaten', href: `#tag/${d}` }),
+  const lb = laufendeBereiche(b); // der Tag läuft noch: Unfertiges ist offen, nicht verfehlt
+  const unten = [karte('Tageswertung',
+    wertungBlock({ prozent: w.prozent, bereiche: w.bereiche, schwelle: w.schwelle, vorlaeufig: w.vorlaeufig && w.gewertet, laufend: true, status: lb, leerText: 'noch keine Ernährungsdaten', href: `#tag/${d}` }),
     streakZeile(d),
-    h('p', { class: 'klein abstand' }, `${STATUS_TEXT[b.ernaehrung] === 'keine Daten' ? 'Ernährung: noch keine Daten' : `Ernährung ${STATUS_TEXT[b.ernaehrung]}`} · Training ${STATUS_TEXT[b.training]}${b.zusatz ? ' ★' : ''} · Schritte ${STATUS_TEXT[b.schritte]}`),
-  ));
-
-  const vorschlag = bereit ? vorschlagKarte(b) : null;
-  if (vorschlag) teile.push(vorschlag);
-  teile.push(u ? urlaubTrainingKarte(b, d, u) : planKarte(b, d));
-  if (u) teile.push(haltenKarte(u));
-  teile.push(schlafKarte(d));
-  return teile;
+    h('p', { class: 'klein abstand' }, `${STATUS_TEXT[lb.ernaehrung] === 'keine Daten' ? 'Ernährung: noch keine Daten' : `Ernährung ${STATUS_TEXT[lb.ernaehrung]}`} · Training ${STATUS_TEXT[lb.training]}${b.zusatz ? ' ★' : ''} · Schritte ${STATUS_TEXT[lb.schritte]}`),
+  ), schlafKarte(d)];
+  return { oben, unten, pille: statusPille(lage.status, lage.text) };
 }
 
 export function heuteScreen() {
   const d = heuteIso();
-  const kopf = h('div');
-  const formular = h('div');
-  const zeichneKopf = () => kopf.replaceChildren(...kopfTeil(d));
-  zeichneKopf();
-  formular.replaceChildren(tagFormular(d, { onChange: zeichneKopf }));
-  return { titel: 'Heute', ueber: tagLang(d), knoten: h('div', null, kopf, formular) };
+  const oben = h('div'), unten = h('div'), rechts = h('div');
+  // Das Formular bleibt beim Tippen stehen; nur der Inhalt darüber und darunter wird neu gezeichnet.
+  const zeichne = () => { const x = teileHeute(d); oben.replaceChildren(...x.oben); unten.replaceChildren(...x.unten); rechts.replaceChildren(x.pille); };
+  zeichne();
+  return { titel: 'Heute', ueber: tagLang(d), rechts, knoten: h('div', null, oben, tagFormular(d, { onChange: zeichne }), unten) };
 }

@@ -18,8 +18,9 @@ const BEREICHE = [['ernaehrung', 'E', 'Ernährung'], ['training', 'T', 'Training
  * status:    optional die Farbstatus der Bereiche für die Punkte (Tagesansicht)
  * unter:     Text unter der großen Zahl (z. B. "vorläufig", "3 gewertete Tage")
  */
-export function wertungBlock({ prozent, bereiche, schwelle, vorlaeufig = false, unter = '', status = null, leerText = 'nicht gewertet', href = null }) {
-  const gesamt = wertungStatus(prozent, schwelle);
+export function wertungBlock({ prozent, bereiche, schwelle, vorlaeufig = false, unter = '', status = null, leerText = 'nicht gewertet', href = null, laufend = false }) {
+  // laufend: Der heutige Tag ist noch nicht vorbei, deshalb unter der Grenze neutral statt gelb/rot
+  const gesamt = laufend && prozent < schwelle ? 'grau' : wertungStatus(prozent, schwelle);
   const zeile = ([name, buchstabe, titel]) => {
     const roh = bereiche[name];
     const wert = roh && typeof roh === 'object' ? roh.prozent : roh;

@@ -3,6 +3,7 @@
 
 import { h, s } from './dom.js';
 import { fmt } from '../core/zahl.js';
+import { diffTage } from '../core/datum.js';
 
 const anteil = (wert, ziel) => (!wert || !ziel ? 0 : Math.max(0, Math.min(1, wert / ziel)));
 
@@ -72,3 +73,12 @@ export function setzeSchein(status) {
 /** Umschalter innerhalb eines Reiters: teile = [[adresse, name]], aktiv = adresse */
 export const umschalter = (teile, aktiv) => h('nav', { class: 'umschalter', 'aria-label': 'Bereich' },
   teile.map(([adresse, name]) => h('a', { href: `#${adresse}`, class: adresse === aktiv ? 'an' : '', 'aria-current': adresse === aktiv ? 'page' : null }, name)));
+
+/** Kleine Verlaufslinie ohne Achsen. punkte: [{ x: 'JJJJ-MM-TT', y }] */
+export function funke(punkte, label) {
+  if (punkte.length < 2) return null;
+  const ys = punkte.map((p) => p.y), lo = Math.min(...ys), hi = Math.max(...ys);
+  const tage = diffTage(punkte[0].x, punkte.at(-1).x) || 1;
+  const weg = punkte.map((p, i) => `${i ? 'L' : 'M'}${(3 + (diffTage(punkte[0].x, p.x) / tage) * 114).toFixed(1)} ${(hi === lo ? 24 : 5 + ((hi - p.y) / (hi - lo)) * 38).toFixed(1)}`).join(' ');
+  return s('svg', { class: 'funke', viewBox: '0 0 120 48', role: 'img', 'aria-label': label }, s('path', { d: weg }));
+}
