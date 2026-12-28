@@ -107,6 +107,8 @@ let toastZeit = null;
 export function toast(text) {
   const el = document.getElementById('toast');
   el.textContent = text;
+  // als Popover liegt der Hinweis auch über einem offenen Fenster (<dialog>)
+  if (el.showPopover) { el.popover = 'manual'; if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); }
   el.classList.add('an');
   clearTimeout(toastZeit);
   toastZeit = setTimeout(() => el.classList.remove('an'), 2600);
@@ -132,13 +134,14 @@ export async function kopiere(text) {
  * Liniendiagramm über die Zeit.
  * serien: [{ name, klasse: 'c1'|'c2'|'c3'|'cg'|'ct', punkte: [{ x: 'JJJJ-MM-TT', y }], linie, punkteZeigen, strich, dick, hohl }]
  * hLinien: [{ y, text }] (Ziellinien)
+ * baender: [{ von, bis }] Zielbereiche als blasse Flächen (null = bis zum Rand)
  * xMarken: [{ x, text }] eigene Beschriftung der X-Achse (z. B. Kalenderwochen) statt Datumsangaben
  * Punkt mit vorlaeufig: true → hohl gezeichnet, die Linie dorthin gestrichelt (laufende Woche).
  * Serie mit form: 'quadrat' | 'raute' → andere Punktform, damit Linien auch ohne Farbe unterscheidbar sind.
  * Serie mit stufen: true → Treppenlinie (z. B. Bandstärke). Punkt mit text → Beschriftung über dem Punkt.
  * yTexte: [{ y, text }] eigene Beschriftung der Y-Achse (z. B. Bandnamen) statt Zahlen.
  */
-export function diagramm({ serien, hLinien = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null }) {
+export function diagramm({ serien, hLinien = [], baender = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null }) {
   const alle = serien.flatMap((se) => se.punkte).filter((p) => p.y !== null && p.y !== undefined);
   if (!alle.length) return h('p', { class: 'leer' }, 'Noch keine Daten');
   const B = 340, L = yTexte ? 54 : 36, R = 10, O = yTexte ? 16 : 10, U = 22;
@@ -156,6 +159,10 @@ export function diagramm({ serien, hLinien = [], hoehe = 190, yMin = null, yMax 
   const py = (y) => O + (1 - (y - lo) / (hi - lo)) * (hoehe - O - U);
 
   const svg = s('svg', { viewBox: `0 0 ${B} ${hoehe}`, role: 'img' });
+  for (const b of baender) {
+    const oben = py(Math.min(hi, b.bis ?? hi)), unten = py(Math.max(lo, b.von ?? lo));
+    if (unten > oben) svg.append(s('rect', { class: 'zielband', x: L, y: oben, width: B - L - R, height: unten - oben, rx: 4 }));
+  }
   if (yTexte) {
     for (const m of yTexte) svg.append(s('line', { class: 'gitter', x1: L, x2: B - R, y1: py(m.y), y2: py(m.y) }), s('text', { x: L - 5, y: py(m.y) + 3, 'text-anchor': 'end' }, m.text));
   } else for (let i = 0; i <= 4; i++) {

@@ -2,6 +2,7 @@
 
 import { S, neu, setzeState, speichern, meldung } from '../store.js';
 import { h, karte, textFeld, kopiere } from './dom.js';
+import { bestaetige, melde } from './bausteine.js';
 import { vorschauKarte, wertText } from './vorschau.js';
 import { FELD_NAMEN } from '../core/import.js';
 import { deKurz } from '../core/datum.js';
@@ -61,7 +62,7 @@ function einrichten() {
         form.code = ''; // ein Code ist nach einem Versuch verbraucht
         form.beschaeftigt = false;
         neu();
-        if (fehler) setTimeout(() => alert(fehler), 50);
+        if (fehler) melde(fehler);
       } }, 'Verbinden'),
       h('button', { type: 'button', class: 'knopf schmal breit abstand', onclick: async () => {
         await anmeldungVerwerfen(); form.url = ''; form.code = '';
@@ -83,7 +84,7 @@ function eingangKarten() {
       ergebnis: e.ergebnis, ersetzen: e.ersetzen, state: S.state, titel: e.name,
       abbrechenText: 'Verwerfen',
       onWahl: neu,
-      onAbbrechen: () => { if (confirm(`„${e.name}“ verwerfen? Die Datei wird in den Ordner „erledigt“ verschoben, nichts wird gespeichert.`)) weg('Verworfen'); },
+      onAbbrechen: async () => { if (await bestaetige(`„${e.name}“ verwerfen? Die Datei wird in den Ordner „erledigt“ verschoben, nichts wird gespeichert.`, 'Verwerfen')) weg('Verworfen'); },
       onUebernehmen: async (neuerStand, anzahl) => {
         await setzeState(neuerStand);
         await weg(`${anzahl} ${anzahl === 1 ? 'Eintrag' : 'Einträge'} übernommen`);
@@ -143,7 +144,7 @@ function verbunden() {
       h('button', { type: 'button', class: 'knopf breit abstand', onclick: async () => meldung((await kopiere(SATZ_FUER_CLAUDE)) ? 'Kopiert' : 'Kopieren nicht möglich') }, 'Satz kopieren'),
     ),
     h('button', { type: 'button', class: 'knopf gefahr breit', onclick: async () => {
-      if (!confirm('Verbindung zur Dropbox trennen? Die Dateien in der Dropbox bleiben erhalten, deine Daten in der App auch.')) return;
+      if (!await bestaetige('Verbindung zur Dropbox trennen? Die Dateien in der Dropbox bleiben erhalten, deine Daten in der App auch.', 'Trennen')) return;
       await trennen(); meldung('Verbindung getrennt'); neu();
     } }, 'Verbindung trennen'),
   ];

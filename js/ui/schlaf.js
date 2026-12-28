@@ -67,7 +67,7 @@ function nachtKopf(n) {
 function dauerDiagramm(bis, anzahl, hoehe) {
   const v = schlafVerlauf(S.state, bis, anzahl);
   const bedarf = schlafBedarf(S.state, bis);
-  return diagramm({ hoehe, stellen: 1, einheit: 'Std.', hLinien: bedarf ? [{ y: bedarf, text: `Bedarf ${fmt(bedarf, 1)}` }] : [], serien: [
+  return diagramm({ hoehe, stellen: 1, einheit: 'Std.', baender: bedarf ? [{ von: bedarf, bis: null }] : [], hLinien: bedarf ? [{ y: bedarf, text: `Bedarf ${fmt(bedarf, 1)}` }] : [], serien: [
     { name: 'Nächte', klasse: 'cg', punkte: v.punkte.map((p) => ({ x: p.datum, y: p.stunden })), linie: false, radius: 3 },
     { name: '7-Tage-Schnitt', klasse: 'c1', punkte: v.schnitt7.map((p) => ({ x: p.datum, y: p.wert })), punkteZeigen: false, dick: 3 },
   ] });

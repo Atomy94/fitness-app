@@ -3,6 +3,7 @@
 
 import { S, heuteIso, neu, beiVerlassen } from '../store.js';
 import { h, karte, datumFeld, toast } from './dom.js';
+import { bestaetige } from './bausteine.js';
 import { fmt } from '../core/zahl.js';
 import { de, deMitTag } from '../core/datum.js';
 import { ANSICHTEN, ansichtName, fotoTermine, termineMitAnsicht, vergleichStart, fotoAm, messwerteAm, fotoUhrzeit, tageszeit, tageszeitHinweis } from '../core/fotos.js';
@@ -66,7 +67,7 @@ function zeigeGross(foto) {
     bild(foto.id, { alt: `${ansichtName(foto.ansicht)} am ${de(foto.datum)}` }),
     datumAendern([foto.id], foto.datum, 'Datum dieses Fotos ändern', () => schliessen()),
     h('button', { type: 'button', class: 'knopf schmal gefahr abstand', onclick: async () => {
-      if (!confirm(`Foto „${ansichtName(foto.ansicht)}“ vom ${de(foto.datum)} löschen?${istVerbunden() ? ' Es wird auch aus der Dropbox entfernt.' : ''}`)) return;
+      if (!await bestaetige(`Foto „${ansichtName(foto.ansicht)}“ vom ${de(foto.datum)} löschen?${istVerbunden() ? ' Es wird auch aus der Dropbox entfernt.' : ''}`, 'Löschen')) return;
       await fotoLoeschen(foto.id);
       schliessen();
       toast('Foto gelöscht');

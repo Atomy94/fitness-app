@@ -4,6 +4,7 @@ import { S, heuteIso, neu } from '../store.js';
 import { h, karte, punkt, marke, diagramm, STATUS_ZEICHEN } from './dom.js';
 import { tagBewertung, wochenWertung } from '../core/bewertung.js';
 import { tagWertung, wochenProzent, wochenVerlauf, streak } from '../core/wertung.js';
+import { zielWert } from '../core/ziele.js';
 import { symbol } from './symbole.js';
 import { urlaubAktiv } from '../core/ziele.js';
 import { urlaubHeute, studioText } from '../core/urlaub.js';
@@ -62,7 +63,7 @@ function verlauf(heuteD) {
   const punkte = (feld) => wochen.map((w) => ({ x: w.montag, y: w[feld], vorlaeufig: w.vorlaeufig }));
   const laufend = wochen.find((w) => w.vorlaeufig);
   return diagramm({
-    yMin: 0, yMax: 100, hoehe: 210,
+    yMin: 0, yMax: 100, hoehe: 210, baender: [{ von: zielWert(S.state.ziele, 'wertung_guter_tag', heuteD), bis: null }],
     xMarken: wochen.map((w) => ({ x: w.montag, text: `KW ${kw(w.montag)}` })),
     einheit: '%: Wochenwertung gesamt; je Bereich der Anteil grüner Tage',
     hinweis: laufend ? `Gestrichelt und hohl: laufende Woche, vorläufig (bisher ${laufend.tage} ${laufend.tage === 1 ? 'Tag' : 'Tage'}).` : '',

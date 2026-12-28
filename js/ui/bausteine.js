@@ -50,18 +50,38 @@ export function listenZeile({ titel, unter = null, rechts = null, href = null, o
 /** Gestrichelter Knopf „+ hinzufügen“. */
 export const plusKnopf = (text, onclick) => h('button', { type: 'button', class: 'plusknopf', onclick }, `+ ${text}`);
 
-/** Fenster von unten. Schließt über ✕, Tippen daneben, Esc oder Bildschirmwechsel. Rückgabe: { zu } */
-export function sheet({ titel, inhalt, beimSchliessen = null }) {
+/** Fenster von unten. Schließt über ✕, Tippen daneben (nicht mit fest: true), Esc oder Bildschirmwechsel. Rückgabe: { zu } */
+export function sheet({ titel, inhalt, beimSchliessen = null, fest = false }) {
   const d = h('dialog', { class: 'sheet', 'aria-label': titel });
   const zu = () => { if (d.contains(document.activeElement)) document.activeElement.blur(); d.close(); }; // blur: laufende Eingabe noch übernehmen
   d.append(h('div', { class: 'sheet-kopf' }, h('h2', null, titel), h('button', { type: 'button', class: 'sheet-zu', 'aria-label': 'Schließen', onclick: zu }, '✕')), h('div', null, inhalt));
-  d.addEventListener('click', (e) => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) zu(); });
+  d.addEventListener('click', (e) => { if (!fest && e.target === d && e.clientY < d.getBoundingClientRect().top) zu(); });
   window.addEventListener('hashchange', zu);
   d.addEventListener('cancel', (e) => { e.preventDefault(); zu(); });
   d.addEventListener('close', () => { window.removeEventListener('hashchange', zu); d.remove(); if (beimSchliessen) beimSchliessen(); });
   document.body.append(d);
   d.showModal();
   return { zu };
+}
+
+/** Rückfrage im eigenen Fenster statt confirm(). „Frage? Rest“ → Frage wird der Titel. Rückgabe: Promise<boolean> */
+export function bestaetige(text, ja, gefahr = /löschen|verwerfen|entfernen|ersetzen|trennen|wiederherstellen/i.test(ja)) {
+  return new Promise((fertig) => {
+    let antwort = false;
+    const [, titel, rest] = text.match(/^([^?]{1,70}\?)\s*([\s\S]*)$/) || [null, 'Bitte bestätigen', text];
+    const f = sheet({ titel, beimSchliessen: () => fertig(antwort), inhalt: [
+      rest ? h('p', { class: 'frage' }, rest) : null,
+      h('div', { class: 'knopfreihe' },
+        h('button', { type: 'button', class: 'knopf gross', onclick: () => f.zu() }, 'Abbrechen'),
+        h('button', { type: 'button', class: `knopf gross ${gefahr ? 'gefahr' : 'haupt'}`, onclick: () => { antwort = true; f.zu(); } }, ja))] });
+  });
+}
+
+/** Meldung im eigenen Fenster statt alert(). */
+export function melde(text) {
+  return new Promise((fertig) => {
+    const f = sheet({ titel: 'Hinweis', beimSchliessen: () => fertig(), inhalt: [h('p', { class: 'frage' }, text), h('button', { type: 'button', class: 'knopf haupt gross breit', onclick: () => f.zu() }, 'OK')] });
+  });
 }
 
 /** Farbe des Lichtscheins hinter dem Kopf: 'gruen' | 'gelb' | 'rot', sonst dezent. */

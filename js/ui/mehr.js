@@ -2,6 +2,7 @@
 
 import { S, heuteIso, neu, speichern, setzeState, wechsleModus, demoZuruecksetzen, allesLoeschen, meldung } from '../store.js';
 import { h, karte, zahlFeld, textFeld, datumFeld, diagramm, kopiere, marke } from './dom.js';
+import { bestaetige, melde, plusKnopf, sheet } from './bausteine.js';
 import { importiereHealthData, dateiKnopf } from './heute.js';
 import { VERSION } from '../version.js';
 import { wochenWerte, checkinZeilen, checkinText } from '../core/checkin.js';
@@ -32,19 +33,19 @@ function modusKarte(e, d, sichere) {
   const st = S.state;
   const heute = modusAm(e, d);
   const liste = modusListe(e);
-  const uebernehme = (neuerModus) => {
+  const uebernehme = async (neuerModus) => {
     const f = modusFehler(neuerModus);
     if (f) { meldung(f); return; }
     const { modi, betroffen } = modusEintragen(e.modi, neuerModus);
-    if (betroffen.length && !confirm(`Dieser Zeitraum überschneidet sich mit: ${betroffen.map((x) => `${modusTitel(x.alt)} (${zeitraumText(x.alt)})`).join(', ')}. Dort wird der neue Modus eingesetzt und der andere unterbrochen bzw. gekürzt. Fortfahren?`)) return;
+    if (betroffen.length && !await bestaetige(`Dieser Zeitraum überschneidet sich mit: ${betroffen.map((x) => `${modusTitel(x.alt)} (${zeitraumText(x.alt)})`).join(', ')}. Dort wird der neue Modus eingesetzt und der andere unterbrochen bzw. gekürzt. Fortfahren?`, 'Fortfahren')) return;
     e.modi = modi;
     Object.assign(modusForm, { von: '', bis: '', name: '' });
     sichere();
   };
-  const beenden = (m, o) => {
+  const beenden = async (m, o) => {
     const frage = o.bis === null ? `${modusTitel(m)} (${zeitraumText(m)}) entfernen? Die Tage werden dann wie normale Tage bewertet.`
       : `${modusTitel(m)} beenden? Letzter Tag: ${de(o.bis)}. Ab ${de(plusTage(o.bis, 1))} gilt wieder „Normal“.`;
-    if (!confirm(frage)) return;
+    if (!await bestaetige(frage, 'Bestätigen')) return;
     e.modi = o.bis === null ? e.modi.filter((x) => x !== m) : modusBeenden(e.modi, m, o.bis);
     beendenOffen = null;
     sichere();
@@ -65,7 +66,7 @@ function modusKarte(e, d, sichere) {
         offen(m) ? h('div', { class: 'ganz' },
           beendenOptionen(m, d).map((o) => h('button', { type: 'button', class: `knopf breit abstand-u${o.wahl === 'gestern' ? ' haupt' : ''}`, onclick: () => beenden(m, o) }, o.text)),
           h('button', { type: 'button', class: 'knopf schmal breit', onclick: () => { beendenOffen = null; neu(); } }, 'Abbrechen')) : null,
-        !laeuft && m.von <= d ? h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Zeitraum löschen', onclick: () => { if (confirm(`${modusTitel(m)} (${zeitraumText(m)}) löschen? Die Tage werden danach wie normale Tage bewertet.`)) { e.modi = e.modi.filter((x) => x !== m); sichere(); } } }, '✕') : null,
+        !laeuft && m.von <= d ? h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Zeitraum löschen', onclick: async () => { if (await bestaetige(`${modusTitel(m)} (${zeitraumText(m)}) löschen? Die Tage werden danach wie normale Tage bewertet.`, 'Löschen')) { e.modi = e.modi.filter((x) => x !== m); sichere(); } } }, '✕') : null,
       );
     })) : h('p', { class: 'klein abstand' }, 'Noch kein Zeitraum eingetragen.'),
     h('h3', { class: 'abstand' }, 'Zeitraum eintragen'),
@@ -198,7 +199,7 @@ function gesundheitScreen() {
   });
 
   const neuB = { datum: d };
-  const eingabe = h('section', { class: 'karte' }, h('details', null, h('summary', null, '+ Blutwert eintragen'),
+  const eingabe = plusKnopf('Blutwert eintragen', () => { const fenster = sheet({ titel: 'Blutwert eintragen', inhalt: [
     textFeld({ label: 'Name (z. B. Ferritin)', wert: '', onChange: (v) => { neuB.name = v; } }),
     datumFeld({ label: 'Datum', wert: d, onChange: (v) => { neuB.datum = v; } }),
     h('div', { class: 'raster2' },
@@ -213,9 +214,9 @@ function gesundheitScreen() {
       const b = { id: neueId(), datum: neuB.datum, name: neuB.name, wert: neuB.wert, einheit: neuB.einheit || '' };
       if (typeof neuB.norm_min === 'number') b.norm_min = neuB.norm_min;
       if (typeof neuB.norm_max === 'number') b.norm_max = neuB.norm_max;
-      st.blutwerte.push(b); speichern('blutwerte'); meldung('Blutwert gespeichert'); neu();
+      st.blutwerte.push(b); speichern('blutwerte'); meldung('Blutwert gespeichert'); fenster.zu(); neu();
     } }, 'Speichern'),
-  ));
+  ] }); });
 
   const wertKarte = (name) => {
     const liste = gruppen.get(name).sort((a, b) => (a.datum < b.datum ? 1 : -1));
@@ -229,12 +230,13 @@ function gesundheitScreen() {
           l === 'hoch' ? h('span', { class: 'marke s-rot' }, '↑ über der Norm') : l === 'niedrig' ? h('span', { class: 'marke s-rot' }, '↓ unter der Norm') : l === 'normal' ? h('span', { class: 'marke s-gruen' }, 'in der Norm') : null),
       ),
       mitZahl.length > 1 ? h('div', { class: 'abstand' }, diagramm({ hoehe: 150, stellen: 1,
+        baender: typeof b.norm_max === 'number' || typeof b.norm_min === 'number' ? [{ von: b.norm_min ?? null, bis: b.norm_max ?? null }] : [],
         hLinien: [typeof b.norm_max === 'number' ? { y: b.norm_max, text: 'Norm bis' } : null, typeof b.norm_min === 'number' ? { y: b.norm_min, text: 'Norm ab' } : null].filter(Boolean),
         serien: [{ klasse: 'c1', radius: 4, punkte: mitZahl.map((x) => ({ x: x.datum, y: x.wert })) }] })) : null,
       h('details', null, h('summary', { class: 'klein' }, `${liste.length} ${liste.length === 1 ? 'Messung' : 'Messungen'}`),
         h('ul', { class: 'liste' }, liste.map((x) => h('li', null,
           h('span', { class: 'wachs' }, `${de(x.datum)}: ${typeof x.wert === 'number' ? fmt(x.wert, 2) : x.wert_text || '–'} ${x.einheit || ''}`, lage(x) === 'hoch' || lage(x) === 'niedrig' ? ' ⚠' : ''),
-          h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Löschen', onclick: () => { if (confirm('Diesen Blutwert löschen?')) { st.blutwerte = st.blutwerte.filter((y) => y !== x); speichern('blutwerte'); neu(); } } }, '✕'))))),
+          h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Löschen', onclick: async () => { if (await bestaetige('Diesen Blutwert löschen?', 'Löschen')) { st.blutwerte = st.blutwerte.filter((y) => y !== x); speichern('blutwerte'); neu(); } } }, '✕'))))),
     );
   };
 
@@ -243,11 +245,11 @@ function gesundheitScreen() {
   const supplements = karte('Supplements',
     sup.length ? h('ul', { class: 'liste' }, sup.map((x) => h('li', null,
       h('span', { class: 'wachs' }, h('b', null, x.name), x.info ? h('div', { class: 'klein' }, x.info) : null),
-      h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Löschen', onclick: () => { if (confirm(`„${x.name}“ entfernen?`)) { st.einstellungen.supplements = sup.filter((y) => y !== x); speichern('einstellungen'); neu(); } } }, '✕')))) : h('p', { class: 'leer' }, 'Keine Supplements eingetragen'),
-    h('details', null, h('summary', null, '+ Supplement hinzufügen'),
+      h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Löschen', onclick: async () => { if (await bestaetige(`„${x.name}“ entfernen?`, 'Entfernen')) { st.einstellungen.supplements = sup.filter((y) => y !== x); speichern('einstellungen'); neu(); } } }, '✕')))) : h('p', { class: 'leer' }, 'Keine Supplements eingetragen'),
+    plusKnopf('Supplement hinzufügen', () => { const fenster = sheet({ titel: 'Supplement hinzufügen', inhalt: [
       textFeld({ label: 'Name', wert: '', onChange: (v) => { neuS.name = v; } }),
       textFeld({ label: 'Dosis / Hinweis', wert: '', onChange: (v) => { neuS.info = v; } }),
-      h('button', { type: 'button', class: 'knopf haupt breit', onclick: () => { blur(); if (!neuS.name) return; st.einstellungen.supplements = [...sup, { name: neuS.name, info: neuS.info || '' }]; speichern('einstellungen'); neu(); } }, 'Hinzufügen')),
+      h('button', { type: 'button', class: 'knopf haupt breit', onclick: () => { blur(); if (!neuS.name) return; st.einstellungen.supplements = [...sup, { name: neuS.name, info: neuS.info || '' }]; speichern('einstellungen'); fenster.zu(); neu(); } }, 'Hinzufügen')] }); }),
   );
 
   return { titel: 'Gesundheit', zurueck, knoten: h('div', null,
@@ -286,7 +288,7 @@ function zielZeile(schluessel, d) {
       } }, 'Speichern'),
       h('p', { class: 'klein abstand' }, 'Bisherige Werte:'),
       h('ul', { class: 'liste' }, verlauf.map((z) => h('li', null, h('span', { class: 'wachs' }, `ab ${de(z.gueltig_ab)}`), h('b', null, `${fmt(z.wert, 1)} ${info.einheit}`),
-        verlauf.length > 1 ? h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Eintrag löschen', onclick: () => { if (confirm('Diesen Eintrag löschen?')) { st.ziele = st.ziele.filter((x) => x !== z); speichern('ziele'); neu(); } } }, '✕') : null))),
+        verlauf.length > 1 ? h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Eintrag löschen', onclick: async () => { if (await bestaetige('Diesen Eintrag löschen?', 'Löschen')) { st.ziele = st.ziele.filter((x) => x !== z); speichern('ziele'); neu(); } } }, '✕') : null))),
     ) : null,
   );
 }
@@ -315,7 +317,7 @@ function einstellungenScreen() {
   const snackZeile = (s, i) => h('div', { class: 'gruppe' },
     h('div', { class: 'zeile' },
       h('div', { class: 'wachs' }, textFeld({ platzhalter: 'Snack (mit Menge)', wert: s.name, onChange: (v) => { s.name = v; speichern('einstellungen'); } })),
-      h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Snack löschen', onclick: () => { if (confirm(`„${s.name || 'Snack'}“ aus der Liste entfernen?`)) { snackListe.splice(i, 1); sichere(); } } }, '✕'),
+      h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Snack löschen', onclick: async () => { if (await bestaetige(`„${s.name || 'Snack'}“ aus der Liste entfernen?`, 'Entfernen')) { snackListe.splice(i, 1); sichere(); } } }, '✕'),
     ),
     h('div', { class: 'planfelder spalten3' },
       zahlFeld({ label: 'kcal', wert: s.kcal ?? null, min: 0, max: 5000, onChange: (v) => { s.kcal = v ?? 0; speichern('einstellungen'); } }),
@@ -413,7 +415,7 @@ function planScreen() {
     h('div', { class: 'zeile' },
       h('div', { class: 'wachs' }, textFeld({ platzhalter: 'Übung', wert: u.name, onChange: (v) => { u.name = v || u.name; sichere(false); } })),
       h('button', { type: 'button', class: 'knopf schmal', 'aria-label': 'Nach oben', disabled: i === 0, onclick: () => { [liste[i - 1], liste[i]] = [liste[i], liste[i - 1]]; sichere(); } }, '↑'),
-      h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Übung löschen', onclick: () => { if (confirm(`„${u.name}“ aus ${name} entfernen?`)) { liste.splice(i, 1); sichere(); } } }, '✕'),
+      h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Übung löschen', onclick: async () => { if (await bestaetige(`„${u.name}“ aus ${name} entfernen?`, 'Entfernen')) { liste.splice(i, 1); sichere(); } } }, '✕'),
     ),
     h('div', { class: 'planfelder' },
       zahlFeld({ label: 'Sätze', wert: u.saetze, ganz: true, min: 1, max: 20, onChange: (v) => { if (v) { u.saetze = v; sichere(false); } } }),
@@ -429,7 +431,7 @@ function planScreen() {
       ? h('div', { class: 'variante' },
         h('div', { class: 'zeile' },
           h('b', { class: 'wachs klein' }, '↑ Anspruchsvollere Version'),
-          h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Anspruchsvollere Version entfernen', onclick: () => { if (confirm('Anspruchsvollere Version entfernen?')) { delete u.schwer; sichere(); } } }, '✕'),
+          h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Anspruchsvollere Version entfernen', onclick: async () => { if (await bestaetige('Anspruchsvollere Version entfernen?', 'Entfernen')) { delete u.schwer; sichere(); } } }, '✕'),
         ),
         textFeld({ platzhalter: 'Name der anspruchsvolleren Übung', wert: u.schwer.name, onChange: (v) => { u.schwer.name = v; sichere(false); } }),
         h('div', { class: 'planfelder spalten3' },
@@ -492,10 +494,10 @@ async function sicherungErstellen() {
 
 async function wiederherstellen(datei) {
   let s;
-  try { s = JSON.parse(await datei.text()); } catch { alert('Die Datei ist kein gültiges JSON.'); return; }
-  if (!s || s.format !== 'fitness-sicherung' || !s.daten || typeof s.daten.tage !== 'object') { alert('Das ist keine Sicherungsdatei dieser App.'); return; }
+  try { s = JSON.parse(await datei.text()); } catch { await melde('Die Datei ist kein gültiges JSON.'); return; }
+  if (!s || s.format !== 'fitness-sicherung' || !s.daten || typeof s.daten.tage !== 'object') { await melde('Das ist keine Sicherungsdatei dieser App.'); return; }
   const tage = Object.keys(s.daten.tage || {}).length;
-  if (!confirm(`Sicherung vom ${de(String(s.erstellt).slice(0, 10))} mit ${tage} Tagen und ${(s.daten.trainings || []).length} Einheiten wiederherstellen?\n\nAlle aktuellen Daten in der App werden dadurch ersetzt.`)) return;
+  if (!await bestaetige(`Sicherung vom ${de(String(s.erstellt).slice(0, 10))} mit ${tage} Tagen und ${(s.daten.trainings || []).length} Einheiten wiederherstellen?\n\nAlle aktuellen Daten in der App werden dadurch ersetzt.`, 'Wiederherstellen')) return;
   await setzeState(s.daten);
   meldung('Sicherung wiederhergestellt');
   neu();
@@ -526,7 +528,7 @@ function datenScreen() {
     karte('Erstbefüllung',
       h('p', { class: 'klein' }, 'Übernimmt Profil, Ziele, Plan, Tageslog, Trainings, Messwerte und Blutwerte aus health-data.json. Ersetzt alle vorhandenen Daten.'),
       h('div', { class: 'abstand' }, dateiKnopf('health-data.json importieren …', async (datei) => {
-        if (Object.keys(st.tage).length && !confirm('Alle vorhandenen Daten werden durch den Inhalt der Datei ersetzt. Fortfahren?')) return;
+        if (Object.keys(st.tage).length && !await bestaetige('Alle vorhandenen Daten werden durch den Inhalt der Datei ersetzt. Fortfahren?', 'Ersetzen')) return;
         if (await importiereHealthData(datei)) location.hash = '#heute';
       }, 'knopf breit')),
     ),
@@ -537,8 +539,8 @@ function datenScreen() {
     ),
     karte('Gefahrenbereich',
       h('button', { type: 'button', class: 'knopf gefahr breit', onclick: async () => {
-        if (!confirm(demo ? 'Alle Testdaten löschen?' : 'Wirklich ALLE deine Daten in der App löschen? Das lässt sich nur mit einer Sicherung rückgängig machen.')) return;
-        if (!demo && !confirm('Letzte Rückfrage: Alle Daten endgültig löschen?')) return;
+        if (!await bestaetige(demo ? 'Alle Testdaten löschen?' : 'Wirklich ALLE deine Daten in der App löschen? Das lässt sich nur mit einer Sicherung rückgängig machen.', 'Löschen')) return;
+        if (!demo && !await bestaetige('Letzte Rückfrage: Alle Daten endgültig löschen?', 'Endgültig löschen')) return;
         await allesLoeschen(); meldung('Daten gelöscht'); location.hash = '#heute'; neu();
       } }, demo ? 'Testdaten löschen' : 'Alle Daten löschen'),
     ),

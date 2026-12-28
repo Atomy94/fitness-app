@@ -3,6 +3,7 @@
 
 import { S, heuteIso, neu, speichern, speichereEntwurf, beiVerlassen, meldung } from '../store.js';
 import { h, karte, zahlFeld, textFeld, datumFeld, diagramm, wahl as wahlFeld, STATUS_TEXT } from './dom.js';
+import { bestaetige, sheet, halbring } from './bausteine.js';
 import { nacht, schlafBedarf, schlafNote, dauerText } from '../core/schlaf.js';
 import { FRAGEN, REGIONEN, checkGrenzen, checkStufe, fragtRegionen, checkText, wendeVorschlagAn, checkFelder, checkZeile } from '../core/check.js';
 import { symbol, kachel, uebungsArt } from './symbole.js';
@@ -17,6 +18,7 @@ import { modusTitel } from '../core/modus.js';
 import { bandReihe, bandStufe, bandSteigerung, bandVorbelegung, istBandUebung, bandVerlauf } from '../core/band.js';
 import { CARDIO_QUELLEN, kmText, pulsText, cardioStatistik, pulsVerlauf, istFussball } from '../core/cardio.js';
 import { pausenSignal } from '../core/signal.js';
+import { haltenStand, haltenZeiten, haltenErgebnis, jeSeite } from '../core/halten.js';
 import { wachhalter } from '../core/wach.js';
 import { zeitBeiHaken, zeitZurueck, pauseBeginnt, pauseLaenger, pauseEndet, uebungenZumSpeichern, zeitAuswertung, berlinIso, dauerText as zeitText } from '../core/satzzeit.js';
 
@@ -262,7 +264,7 @@ function entwurfUebung(planUebung, datum, schwer) {
   const hinweis = bs ? bs.text : l ? steigerungHinweis(u, l.uebung.saetze) : '';
   return {
     band,
-    name: u.name, zeit, planNotiz: u.notiz || '', ziel: zielText(u),
+    name: u.name, zeit, sekZiel: u.sek || null, planNotiz: u.notiz || '', ziel: zielText(u),
     satzZiel: satzZielText(u), kgZiel: u.kg ? `${fmt(u.kg, 1)} kg` : '',
     basis: planUebung.name, schwer: u.name !== planUebung.name, hatSchwer: !!(planUebung.schwer && planUebung.schwer.name),
     letzte: letzteZeile(u.name, datum),
@@ -350,11 +352,11 @@ function checkKarte(einheit, datum, liste, erg) {
 }
 
 /** Summe 3: Krafteinheit durch Spaziergang oder Laufband ersetzt. Zählt wie verkürzt (gelb, 50 %). */
-function ersetzeDurch(art, einheit, datum, check) {
+async function ersetzeDurch(art, einheit, datum, check) {
   const t = { id: neueId(), typ: 'kraft', datum, einheit, dauer_min: null, verkuerzt: true, ersetzt: true, uebungen: [], notiz: `Durch ${art} ersetzt (Check vor dem Training)`, ...check };
   const i = S.state.trainings.findIndex((x) => x.typ === 'kraft' && x.datum === datum && x.einheit === einheit);
   if (i >= 0) {
-    if (!confirm(`Für ${de(datum)} gibt es schon eine Einheit „${einheit}“. Ersetzen?`)) return;
+    if (!await bestaetige(`Für ${de(datum)} gibt es schon eine Einheit „${einheit}“. Ersetzen?`, 'Ersetzen')) return;
     t.id = S.state.trainings[i].id;
     S.state.trainings[i] = t;
   } else S.state.trainings.push(t);
@@ -461,13 +463,14 @@ function signalAbbrechen() {
   for (const o of geplanteToene) { try { o.stop(); } catch { /* schon beendet */ } }
   geplanteToene = [];
 }
-function signalPlanen(endeMs) {
+/** Töne vor jedem der angegebenen Zeitpunkte (Pausenende bzw. Beginn und Ziel beim Halten). */
+function signalPlanen(...enden) {
   signalAbbrechen();
-  if (!audio || !endeMs) return;
+  if (!audio || !enden[0]) return;
   const plane = () => {
     signalAbbrechen();
     try {
-      geplanteToene = pausenSignal((endeMs - Date.now()) / 1000).map((x) => piep(x.in, x.dauer, x.lang ? 1047 : 880));
+      geplanteToene = enden.flatMap((ende) => pausenSignal((ende - Date.now()) / 1000)).map((x) => piep(x.in, x.dauer, x.lang ? 1047 : 880));
     } catch { /* ignorieren */ }
   };
   if (audio.state === 'running') plane();
@@ -491,12 +494,54 @@ function ton(anzahl = 2) {
   } catch { /* ignorieren */ }
 }
 
+/**
+ * Halte-Timer im Fenster: 5 Sekunden Vorlauf, dann herunterzählen; nach dem Ziel läuft er weiter hoch.
+ * Übungen je Seite (Seitstütz): zwei Durchgänge, eingetragen wird die kürzere Seite. fertig(sek, beginnMs)
+ */
+function haltenFenster({ u, nr, ziel, fertig }) {
+  const beide = jeSeite(u);
+  const seiten = [];
+  let tipp = 0, beginn = 0, takt = null;
+  const feld = h('div', { class: 'halten' });
+  const gross = (text, onclick, klasse = 'haupt') => h('button', { type: 'button', class: `knopf ${klasse} gross breit`, onclick }, text);
+  const speichere = () => { const sek = haltenErgebnis(seiten); fenster.zu(); fertig(sek, beginn); };
+  const stopp = () => {
+    const { sek } = haltenStand(tipp, ziel, Date.now());
+    if (sek < 1) return;
+    clearInterval(takt); signalAbbrechen();
+    seiten.push(sek);
+    if (!beide || seiten.length === 2) { speichere(); return; }
+    feld.replaceChildren(halbring({ wert: 1, ziel: 1, zahl: `${sek}`, unter: 'Sekunden, erste Seite' }), h('p', { class: 'frage mitte' }, 'Jetzt die andere Seite.'),
+      gross('Andere Seite starten', los), gross('Nur eine Seite speichern', speichere, 'abstand'));
+  };
+  const anzeige = h('div');
+  const fertigKnopf = gross('Fertig', stopp);
+  function zeige() {
+    const x = haltenStand(tipp, ziel, Date.now());
+    fertigKnopf.disabled = x.sek < 1;
+    anzeige.replaceChildren(halbring({ wert: x.anteil, ziel: 1, status: x.phase === 'halten' ? 'blau' : 'gruen', zahl: x.zahl,
+      unter: x.phase === 'bereit' ? 'In Position gehen' : x.phase === 'halten' ? `Sekunden · ${x.sek} von ${ziel} gehalten` : `Ziel erreicht · ${x.sek} Sekunden` }));
+  }
+  function los() {
+    tonBereit();
+    tipp = Date.now();
+    const z = haltenZeiten(tipp, ziel);
+    if (!beginn) beginn = z.beginn;
+    signalPlanen(z.beginn, z.ziel);
+    clearInterval(takt); takt = setInterval(zeige, 100);
+    zeige();
+    feld.replaceChildren(beide ? h('p', { class: 'klein mitte' }, `Seite ${seiten.length + 1} von 2`) : '', anzeige, fertigKnopf);
+  }
+  const fenster = sheet({ titel: `${u.name} · Satz ${nr}`, fest: true, inhalt: feld, beimSchliessen: () => { clearInterval(takt); signalAbbrechen(); } });
+  los();
+}
+
 /** Reine Trainingszeit: angehaltene Zeit zählt nicht mit. */
 const laufzeit = (en) => (en.angehaltenSeit || Date.now()) - en.startMs - (en.angehaltenMs || 0);
 
 const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-function beende(nurBestaetigte) {
+async function beende(nurBestaetigte) {
   const en = S.entwurf;
   const live = en.datum === heuteIso() && en.dauer_min === null;
   // Live-Training: je Satz Beginn, Dauer und gemessene Pause, je Übung die geplante Pause
@@ -513,7 +558,7 @@ function beende(nurBestaetigte) {
   if (en.check && en.check.check_angenommen && en.check.check_vorschlag !== 'normal' && nurBestaetigte && offen) t.verkuerzt = true;
   const i = S.state.trainings.findIndex((x) => x.typ === 'kraft' && x.datum === t.datum && x.einheit === t.einheit);
   if (i >= 0) {
-    if (!confirm(`Für ${de(t.datum)} gibt es schon eine Einheit „${t.einheit}“. Ersetzen?`)) return;
+    if (!await bestaetige(`Für ${de(t.datum)} gibt es schon eine Einheit „${t.einheit}“. Ersetzen?`, 'Ersetzen')) return;
     t.id = S.state.trainings[i].id;
     S.state.trainings[i] = t;
   } else {
@@ -536,7 +581,7 @@ function startScreen(einheit, datumArg) {
       h('p', null, `${S.entwurf.einheit} vom ${de(S.entwurf.datum)} ist noch nicht abgeschlossen.`),
       h('div', { class: 'knopfreihe abstand' },
         h('a', { class: 'knopf haupt', href: `#training/start/${enc(S.entwurf.einheit)}/${S.entwurf.datum}` }, 'Fortsetzen'),
-        h('button', { type: 'button', class: 'knopf gefahr', onclick: () => { if (confirm('Laufendes Training verwerfen?')) { S.entwurf = null; speichereEntwurf(); neu(); } } }, 'Verwerfen'),
+        h('button', { type: 'button', class: 'knopf gefahr', onclick: async () => { if (await bestaetige('Laufendes Training verwerfen?', 'Verwerfen')) { S.entwurf = null; speichereEntwurf(); neu(); } } }, 'Verwerfen'),
       )) };
   }
   if (!S.entwurf) return vorbereitung(einheit, datum);
@@ -544,14 +589,14 @@ function startScreen(einheit, datumArg) {
   const live = datum === heuteIso();
   const sichern = () => speichereEntwurf();
 
-  const abschliessen = () => {
+  const abschliessen = async () => {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     const bestaetigt = en.uebungen.some((u) => u.saetze.some((x) => x.fertig));
     if (bestaetigt) {
       const offen = en.uebungen.reduce((n, u) => n + u.saetze.filter((x) => !x.fertig).length, 0);
-      if (offen && !confirm(`Training jetzt beenden? ${offen} ${offen === 1 ? 'Satz ist' : 'Sätze sind'} noch nicht bestätigt und ${offen === 1 ? 'wird' : 'werden'} nicht gespeichert.`)) return;
+      if (offen && !await bestaetige(`Training jetzt beenden? ${offen} ${offen === 1 ? 'Satz ist' : 'Sätze sind'} noch nicht bestätigt und ${offen === 1 ? 'wird' : 'werden'} nicht gespeichert.`, 'Beenden')) return;
       beende(true);
-    } else if (confirm('Du hast keinen Satz mit ✓ bestätigt. Alle Sätze so speichern, wie sie eingetragen sind?')) {
+    } else if (await bestaetige('Du hast keinen Satz mit ✓ bestätigt. Alle Sätze so speichern, wie sie eingetragen sind?', 'Speichern')) {
       beende(false);
     }
   };
@@ -574,19 +619,18 @@ function startScreen(einheit, datumArg) {
     sichern(); tick();
   } }, 'Anhalten');
   const zeitBalken = h('i');
-  const satzStand = h('span');
+  const satzStand = h('span', { class: 'klein' });
   const zaehleSaetze = () => {
     const alle = en.uebungen.flatMap((u) => u.saetze);
-    satzStand.textContent = `${alle.filter((x) => x.fertig).length} von ${alle.length} Sätzen`;
+    satzStand.textContent = `${alle.filter((x) => x.fertig).length}/${alle.length} Sätze`;
   };
   zaehleSaetze();
   const timer = h('div', { class: 'timer', 'data-laeuft': '1' },
     h('div', { class: 'zeile' },
-      h('div', { class: 'wachs' }, h('div', { class: 'klein' }, `Einheit (max. ${en.maxMin} Min.)`), zeitEl),
+      h('div', { class: 'wachs' }, h('div', { class: 'klein' }, `Einheit · max. ${en.maxMin} Min.`), h('div', { class: 'zeitzeile' }, zeitEl, satzStand)),
       h('div', { class: 'rechtsb' }, pauseTitel, pauseEl),
     ),
     h('div', { class: 'tbalken' }, zeitBalken),
-    h('div', { class: 'klein rechtsb' }, satzStand),
     h('div', { class: 'knopfreihe' },
       haltKnopf,
       h('button', { type: 'button', class: 'knopf schmal', onclick: abschliessen }, 'Beenden'),
@@ -601,7 +645,7 @@ function startScreen(einheit, datumArg) {
     const jetzt = Date.now();
     const lauf = laufzeit(en);
     const haelt = !!en.angehaltenSeit;
-    zeitEl.textContent = `${mmss(lauf)} / ${en.maxMin}:00${haelt ? ' ⏸' : ''}`;
+    zeitEl.textContent = `${mmss(lauf)}${haelt ? ' ⏸' : ''}`;
     haltKnopf.textContent = haelt ? 'Fortsetzen' : 'Anhalten';
     haltKnopf.classList.toggle('haupt', haelt);
     timer.classList.toggle('angehalten', haelt);
@@ -635,16 +679,29 @@ function startScreen(einheit, datumArg) {
   };
 
   const uebungKarte = (u) => {
+    // Halte-Timer: beendet die Satzpause, trägt danach die gehaltenen Sekunden ein und bestätigt den Satz
+    const halte = (x, i, zeile) => {
+      if (x.fertig) return;
+      if (en.angehaltenSeit) { meldung('Das Training ist angehalten. Tippe zuerst auf „Fortsetzen“.'); return; }
+      if (en.pauseBis) { pauseEndet(en, laufzeit(en)); en.pauseBis = null; en.pauseGemeldet = true; sichern(); tick(); }
+      haltenFenster({ u, nr: i + 1, ziel: x.sek || u.sekZiel || 30, fertig: (sek, beginnMs) => {
+        x.sek = sek;
+        zeile.querySelector('input').value = sek;
+        en.bereitLauf = Math.max(0, laufzeit(en) - (Date.now() - beginnMs)); // Satz beginnt mit dem Halten
+        zeile.querySelector('.ok').click();
+      } });
+    };
     const zeilen = h('div');
     const pips = h('div', { class: 'pips' });
     const zeichnePips = () => { pips.replaceChildren(...u.saetze.map((x) => h('i', { class: x.fertig ? 'an' : '' }))); zaehleSaetze(); };
     const zeichne = () => zeilen.replaceChildren(
-      h('div', { class: `satz ${u.zeit ? 'zeit' : ''}` }, h('span'), u.zeit ? h('span', { class: 'satzkopf' }, 'Sekunden') : [h('span', { class: 'satzkopf' }, u.band ? 'Band' : 'kg'), h('span'), h('span', { class: 'satzkopf' }, 'Wdh.')], h('span')),
+      h('div', { class: `satz ${u.zeit ? 'zeit' : ''} ${u.zeit && live ? 'mit-halt' : ''}` }, h('span'), u.zeit ? h('span', { class: 'satzkopf' }, 'Sekunden') : [h('span', { class: 'satzkopf' }, u.band ? 'Band' : 'kg'), h('span'), h('span', { class: 'satzkopf' }, 'Wdh.')], h('span')),
       ...u.saetze.map((x, i) => {
-        const zeile = h('div', { class: `satz ${u.zeit ? 'zeit' : ''} ${x.fertig ? 'fertig' : ''} ${x.rekord && x.fertig ? 'rekord' : ''}` },
+        const zeile = h('div', { class: `satz ${u.zeit ? 'zeit' : ''} ${u.zeit && live ? 'mit-halt' : ''} ${x.fertig ? 'fertig' : ''} ${x.rekord && x.fertig ? 'rekord' : ''}` },
           h('span', { class: 'nr' }, i + 1),
           u.zeit
-            ? zahlFeld({ wert: x.sek, min: 0, max: 36000, onChange: (v) => { x.sek = v; sichern(); } })
+            ? [zahlFeld({ wert: x.sek, min: 0, max: 36000, onChange: (v) => { x.sek = v; sichern(); } }),
+              live ? h('button', { type: 'button', class: 'halt', 'aria-label': `Halte-Timer für Satz ${i + 1} starten`, onclick: () => halte(x, i, zeile) }, symbol('start')) : null]
             : [u.band ? bandWahl(x, sichern) : zahlFeld({ wert: x.kg, min: 0, max: 1000, onChange: (v) => { x.kg = v ?? 0; sichern(); } }), h('span', { class: 'nr' }, '×'), zahlFeld({ wert: x.wdh, ganz: true, min: 0, max: 10000, onChange: (v) => { x.wdh = v; sichern(); } })],
           h('button', { type: 'button', class: 'ok', 'aria-label': `Satz ${i + 1} bestätigen`, onclick: () => {
             if (!x.fertig && !u.zeit && (x.wdh === null || x.wdh === undefined)) {
@@ -698,8 +755,8 @@ function startScreen(einheit, datumArg) {
         h('button', { type: 'button', class: 'knopf schmal', onclick: () => { if (u.saetze.length > 1) { u.saetze.pop(); sichern(); zeichne(); zeichnePips(); } } }, '− Satz'),
       ),
       textFeld({ platzhalter: /band/i.test(u.name) ? 'Notiz (z. B. Bandstärke)' : 'Notiz (Tempo, Technik …)', wert: u.notiz, onChange: (v) => { u.notiz = v; sichern(); } }),
-      u.hatSchwer ? h('button', { type: 'button', class: 'knopf schmal breit abstand', onclick: () => {
-        if (u.saetze.some((x) => x.fertig) && !confirm('Für diese Übung sind schon Sätze bestätigt. Beim Wechsel der Version gehen sie verloren. Trotzdem wechseln?')) return;
+      u.hatSchwer ? h('button', { type: 'button', class: 'knopf schmal breit abstand', onclick: async () => {
+        if (u.saetze.some((x) => x.fertig) && !await bestaetige('Für diese Übung sind schon Sätze bestätigt. Beim Wechsel der Version gehen sie verloren. Trotzdem wechseln?', 'Wechseln')) return;
         wechsleVersion(u);
       } }, symbol(u.schwer ? 'pfeilRunter' : 'pfeilHoch'), u.schwer ? `Zur einfachen Version: ${u.basis}` : 'Zur anspruchsvolleren Version') : null,
     );
@@ -737,7 +794,7 @@ function startScreen(einheit, datumArg) {
   const verkuerztBox = h('input', { type: 'checkbox', onchange: () => { en.verkuerzt = verkuerztBox.checked; sichern(); } });
   verkuerztBox.checked = !!en.verkuerzt;
 
-  const knoten = h('div', null,
+  const knoten = h('div', { class: 'live' },
     live ? timer : h('div', { class: 'hinweis ruhig' }, `Nachtrag für ${deMitTag(datum)}`),
     en.gekuerzt ? h('div', { class: 'hinweis ruhig' }, `Minimalversion: ${en.maxMin} Min., die ersten ${en.uebungen.length} Übungen.`) : null,
     einheitHinweis(en.einheit),
@@ -748,7 +805,7 @@ function startScreen(einheit, datumArg) {
       h('label', { class: 'hakenzeile' }, verkuerztBox, h('span', { class: 'wachs' }, 'Verkürzt trainiert (zählt gelb)')),
       textFeld({ label: 'Notiz zur Einheit', wert: en.notiz, mehrzeilig: true, onChange: (v) => { en.notiz = v; sichern(); } }),
       h('button', { type: 'button', class: 'knopf haupt breit', onclick: abschliessen }, 'Training beenden und speichern'),
-      h('button', { type: 'button', class: 'knopf gefahr breit abstand', onclick: () => { if (confirm('Training verwerfen? Die Eingaben gehen verloren.')) { S.entwurf = null; speichereEntwurf(); location.hash = '#training'; } } }, 'Verwerfen'),
+      h('button', { type: 'button', class: 'knopf gefahr breit abstand', onclick: async () => { if (await bestaetige('Training verwerfen? Die Eingaben gehen verloren.', 'Verwerfen')) { S.entwurf = null; speichereEntwurf(); location.hash = '#training'; } } }, 'Verwerfen'),
     ),
   );
   if (live) {
@@ -872,8 +929,8 @@ function einheitScreen(id) {
   const t = S.state.trainings.find((x) => x.id === id);
   if (!t) return { titel: 'Einheit', zurueck: 'training', knoten: h('p', { class: 'leer' }, 'Diese Einheit gibt es nicht mehr.') };
   const verlaeufe = t.typ === 'kraft' ? uebungsVerlaeufe(S.state) : [];
-  const loesche = () => {
-    if (!confirm('Diese Einheit endgültig löschen?')) return;
+  const loesche = async () => {
+    if (!await bestaetige('Diese Einheit endgültig löschen?', 'Löschen')) return;
     S.state.trainings = S.state.trainings.filter((x) => x !== t);
     speichern('trainings');
     location.hash = '#training';

@@ -34,7 +34,7 @@
   --r-karte: 22px; --r-haupt: 28px; --r-knopf: 24px; --r-feld: 14px; --r-klein: 8px; --r-pille: 999px;
 
   /* Schrift (Systemschrift) */
-  --t-zahl: 44px; --t-titel: 34px; --t-gross: 26px; --t-karte: 20px; --t-text-l: 17px; --t-text: 16px; --t-text-s: 15px;
+  --t-riesig: 72px; --t-zahl: 44px; --t-titel: 34px; --t-gross: 26px; --t-karte: 20px; --t-text-l: 17px; --t-text: 16px; --t-text-s: 15px;
   --t-label: 13px; --t-klein: 12px; --t-mini: 11px;
   --schrift: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --schrift-code: ui-monospace, Menlo, monospace;
@@ -225,6 +225,7 @@ body[data-schein="rot"] { --schein: var(--rot); }
 .sheet-kopf { display: flex; align-items: center; gap: var(--a2); margin-bottom: var(--a3); }
 .sheet-kopf h2 { flex: 1; font-size: var(--t-karte); font-weight: 700; }
 .sheet-zu { width: var(--tipp); height: var(--tipp); border: 0; border-radius: 50%; background: var(--feld); font-size: var(--t-text); }
+.frage { white-space: pre-line; margin-bottom: var(--a4); }
 @keyframes sheet-auf { from { transform: translateY(100%); } }
 @keyframes einblenden { from { opacity: 0; } }
 
@@ -342,6 +343,7 @@ details > summary { cursor: pointer; min-height: var(--tipp); display: flex; ali
 /* ---------- Diagramme (SVG-Einheiten entsprechen etwa Pixeln) ---------- */
 .diagramm svg { width: 100%; height: auto; display: block; }
 .diagramm .gitter { stroke: var(--raster); stroke-width: 1; }
+.diagramm .zielband { fill: var(--akzent); opacity: .10; }
 .diagramm text { fill: var(--text2); font-size: var(--t-mini); }
 .diagramm text.ptext { fill: var(--text); font-weight: 600; }
 .diagramm .c1 { stroke: var(--c1); fill: var(--c1); }
@@ -415,9 +417,10 @@ details > summary { cursor: pointer; min-height: var(--tipp); display: flex; ali
 .pips i.an { background: var(--gruen); border-color: var(--gruen); }
 
 .timer { position: sticky; top: calc(var(--oben) + var(--kopf-h) + var(--a2)); z-index: 4; background: var(--glas-dicht); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe); border: 1px solid var(--glas-rand); border-radius: var(--r-karte); padding: var(--a3); margin-bottom: var(--a3); box-shadow: var(--schatten); }
-.timer .gross { font-size: var(--t-karte); font-weight: 700; }
-.timer .knopf.schmal { padding: 0 var(--a1); }
+.timer .gross { font-size: var(--t-titel); font-weight: 700; line-height: 1.15; }
+.timer .knopf.schmal { padding: 0 var(--a1); min-height: var(--knopf-h); }
 .timer .knopfreihe { margin-top: var(--a2); }
+.zeitzeile { display: flex; align-items: baseline; gap: var(--a2); white-space: nowrap; }
 .timer.ueber .gross.zeit { color: var(--rot); }
 .timer.angehalten { border-color: var(--gelb); }
 .timer.angehalten .gross.zeit { color: var(--text2); }
@@ -427,15 +430,22 @@ details > summary { cursor: pointer; min-height: var(--tipp); display: flex; ali
 .tbalken i { display: block; height: 100%; width: 0; background: var(--akzent); border-radius: inherit; transition: width .5s linear; }
 .timer.ueber .tbalken i { background: var(--rot); }
 
-.satz { display: grid; grid-template-columns: 24px minmax(0, 1fr) 12px minmax(0, 1fr) 52px; gap: var(--a2); align-items: center; margin-bottom: var(--a2); }
-.satz.zeit { grid-template-columns: 24px minmax(0, 1fr) 52px; }
+.satz { display: grid; grid-template-columns: 20px minmax(0, 1fr) 12px minmax(0, 1fr) 60px; gap: var(--a2); align-items: center; margin-bottom: var(--a2); }
+.satz.zeit { grid-template-columns: 20px minmax(0, 1fr) 60px; }
+.satz.zeit.mit-halt { grid-template-columns: 20px minmax(0, 1fr) 60px 60px; }
 .satz .nr { color: var(--text2); font-size: var(--t-label); text-align: center; }
-.satz input, .satz select { text-align: center; padding: var(--a2) var(--a1); }
-.satz .ok { min-height: var(--knopf-h); border-radius: var(--r-feld); border: 1px solid var(--glas-rand); background: var(--feld); color: var(--text2); padding: 0; }
+.satz input, .satz select { text-align: center; padding: var(--a1); min-height: var(--knopf-gross); font-weight: 700; }
+.satz input { font-size: var(--t-gross); }
+.satz .halt { min-height: var(--knopf-gross); border-radius: var(--r-feld); border: 1px solid var(--blau); background: var(--feld); color: var(--blau); padding: 0; }
+.satz .halt .sym { width: 24px; height: 24px; vertical-align: middle; }
+.satz.fertig .halt { visibility: hidden; }
+.satz .ok { min-height: var(--knopf-gross); border-radius: var(--r-feld); border: 1px solid var(--glas-rand); background: var(--feld); color: var(--text2); padding: 0; }
 .satz .ok .sym { width: 24px; height: 24px; stroke-width: 2.6; vertical-align: middle; }
 .satz.fertig .ok { background: var(--gruen); border-color: var(--gruen); color: var(--auf-hell); }
 .satz.fertig input { background: var(--gruen-bg); }
 .satz.rekord .ok { background: var(--rekord); border-color: var(--rekord); }
+.halten .hzahl { font-size: var(--t-riesig); }
+.halten .halbring { margin-bottom: var(--a4); }
 .satzkopf { font-size: var(--t-mini); color: var(--text2); text-align: center; }
 .rekordzeile { display: flex; align-items: center; gap: var(--a1); font-size: var(--t-label); font-weight: 600; color: var(--rekord); }
 .rekordzeile .sym { width: 15px; height: 15px; }
@@ -489,5 +499,5 @@ pre.block { white-space: pre-wrap; word-break: break-word; font: var(--t-klein)/
 .foto-gross img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 
 /* ---------- Kurzmeldung ---------- */
-#toast { position: fixed; left: 50%; bottom: calc(var(--leiste-unten) + var(--leiste-h) + var(--a3)); transform: translateX(-50%); background: var(--text); color: var(--auf-hell); padding: var(--a3) var(--a4); border-radius: var(--r-pille); font-size: var(--t-text-s); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--tempo); z-index: 10; width: max-content; max-width: 90vw; text-align: center; }
+#toast { position: fixed; inset: auto; left: 50%; margin: 0; border: 0; bottom: calc(var(--leiste-unten) + var(--leiste-h) + var(--a3)); transform: translateX(-50%); background: var(--text); color: var(--auf-hell); padding: var(--a3) var(--a4); border-radius: var(--r-pille); font-size: var(--t-text-s); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--tempo); z-index: 10; width: max-content; max-width: 90vw; text-align: center; }
 #toast.an { opacity: 1; }

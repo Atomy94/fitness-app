@@ -1,7 +1,7 @@
 // Bildschirm "Heute". Reihenfolge (mit dem Nutzer abgestimmt): Modus → Hauptkarte → Training | Schritte → fällige Hinweise
 // → „Für heute noch“ → Gewicht → Schnelleingabe → Tageswertung → Schlaf. Status-Pille rechts im Kopf.
 
-import { setzeSchein, halbring, kennzahl, statusPille, sheet, funke } from './bausteine.js';
+import { setzeSchein, halbring, kennzahl, statusPille, sheet, funke, melde } from './bausteine.js';
 import { essenEintragen } from './essen.js';
 import { tagesLage, laufendeFarbe, laufendeBereiche, naehrZiel, kcalRest } from '../core/lage.js';
 import { gewichtKurz } from '../core/gewicht.js';
@@ -89,10 +89,10 @@ export async function importiereHealthData(datei) {
   try {
     const { state, bericht } = ausHealthData(daten, heuteIso());
     await setzeState(state);
-    alert(`Import abgeschlossen:\n\n• ${bericht.join('\n• ')}`);
+    await melde(`Import abgeschlossen:\n\n• ${bericht.join('\n• ')}`);
     return true;
   } catch (e) {
-    alert(`Import nicht möglich: ${e.message}`);
+    await melde(`Import nicht möglich: ${e.message}`);
     return false;
   }
 }

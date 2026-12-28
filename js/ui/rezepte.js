@@ -3,6 +3,7 @@
 
 import { S, neu, speichern, meldung } from '../store.js';
 import { h, karte, zahlFeld, textFeld } from './dom.js';
+import { bestaetige } from './bausteine.js';
 import { KATEGORIEN, NAEHRWERTE, neuesRezept, fuerMenge } from '../core/rezepte.js';
 import { fmt } from '../core/zahl.js';
 
@@ -93,8 +94,8 @@ function bearbeiten(r) {
       h('div', { class: 'raster2' }, NAEHRWERTE.map(([f, name, einheit]) => zahlFeld({ label: name, einheit, wert: r[f] ?? null, min: 0, max: 15000, onChange: (v) => { if (v === null) delete r[f]; else r[f] = v; sichere(); } }))),
     ),
     h('a', { class: 'knopf haupt breit', href: `#rezepte/${r.id}`, onclick: () => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } }, 'Fertig'),
-    h('button', { type: 'button', class: 'knopf gefahr breit abstand', onclick: () => {
-      if (!confirm(`Rezept „${r.name || 'Ohne Namen'}“ löschen?`)) return;
+    h('button', { type: 'button', class: 'knopf gefahr breit abstand', onclick: async () => {
+      if (!await bestaetige(`Rezept „${r.name || 'Ohne Namen'}“ löschen?`, 'Löschen')) return;
       S.state.rezepte = S.state.rezepte.filter((x) => x !== r); sichere(); meldung('Rezept gelöscht'); location.hash = '#rezepte';
     } }, 'Rezept löschen'),
   );

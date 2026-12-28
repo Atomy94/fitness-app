@@ -2,7 +2,7 @@
 
 import { S, heuteIso, neu, speichern, meldung } from '../store.js';
 import { h, karte, diagramm, zahlFeld, datumFeld } from './dom.js';
-import { listenZeile } from './bausteine.js';
+import { listenZeile, bestaetige, plusKnopf, sheet } from './bausteine.js';
 import { steigerungKarte } from './training.js';
 import { gleitSchnitt, zielpfad } from '../core/bewertung.js';
 import { zielWert, minimalAktiv } from '../core/ziele.js';
@@ -50,7 +50,7 @@ function bauchKarte(d) {
     ),
     abweichung !== null ? h('p', { class: 'abstand' }, h('span', { class: `marke s-${abweichung <= 0.25 ? 'gruen' : abweichung <= 1 ? 'gelb' : 'rot'}` },
       abweichung <= 0.25 ? 'im Zielpfad' : `${fmt(abweichung, 1)} cm über dem Zielpfad`)) : null,
-    h('div', { class: 'abstand' }, diagramm({ stellen: 0,
+    h('div', { class: 'abstand' }, diagramm({ stellen: 0, baender: [{ von: null, bis: ziel }],
       hLinien: [{ y: ziel, text: `Ziel ${fmt(ziel)} cm`, name: 'Ziel' }],
       serien: [
         { name: 'Zielpfad', klasse: 'ct', punkte: [{ x: pfad.von, y: start }, { x: pfad.bis, y: ziel }], strich: '3 4', punkteZeigen: false, dick: 1.5 },
@@ -118,7 +118,7 @@ function kraftKarte() {
 function eingabeKarte(d) {
   const f = { datum: d };
   const feld = (label, name, einheit, extra = {}) => zahlFeld({ label, einheit, wert: null, onChange: (v) => { f[name] = v; }, ...extra });
-  return h('section', { class: 'karte' }, h('details', null, h('summary', null, '+ Messung eintragen'),
+  const oeffnen = () => { const fenster = sheet({ titel: 'Messung eintragen', inhalt: [
     datumFeld({ label: 'Datum', wert: d, onChange: (v) => { f.datum = v; } }),
     h('div', { class: 'raster2' },
       feld('Bauchumfang', 'bauch_cm', 'cm', { min: 30, max: 250 }),
@@ -141,9 +141,11 @@ function eingabeKarte(d) {
       if (!anzahl) { meldung('Bitte mindestens einen Wert eintragen.'); return; }
       speichern('messungen');
       meldung('Messung gespeichert');
+      fenster.zu();
       neu();
     } }, 'Speichern'),
-  ));
+  ] }); };
+  return plusKnopf('Messung eintragen', oeffnen);
 }
 
 function messListe() {
@@ -159,7 +161,7 @@ function messListe() {
     h('ul', { class: 'liste' }, liste.map((m) => h('li', null,
       h('span', { class: 'wachs' }, text(m), h('div', { class: 'klein' }, `${de(m.datum)}${m.quelle ? ' · ' + m.quelle : ''}${m.ungueltig ? ' · ungültig' : ''}`)),
       h('button', { type: 'button', class: 'knopf schmal', onclick: () => { m.ungueltig = !m.ungueltig; speichern('messungen'); neu(); } }, m.ungueltig ? 'gültig' : 'ungültig'),
-      h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Löschen', onclick: () => { if (confirm('Messung löschen?')) { S.state.messungen = S.state.messungen.filter((x) => x !== m); speichern('messungen'); neu(); } } }, '✕'),
+      h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Löschen', onclick: async () => { if (await bestaetige('Messung löschen?', 'Löschen')) { S.state.messungen = S.state.messungen.filter((x) => x !== m); speichern('messungen'); neu(); } } }, '✕'),
     ))),
   ));
 }
