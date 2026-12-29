@@ -344,7 +344,7 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - **Kopf:** Ein Bildschirm liefert `{ titel, ueber, zurueck, knoten }`; `ueber` = kleine Zeile über dem Titel. Mit `zurueck` ist der Kopf klein und bleibt stehen.
 - **Lichtschein:** `setzeSchein(status)`; „Heute“ nutzt `tagesLage()`. Wunsch des Nutzers: Solange der Tag läuft, ist Unfertiges nicht rot; „Knapp“/„Drüber“ nur über dem grünen Kalorienbereich. Bewertung, Kalender und Streak bleiben unverändert.
 - **Übergänge (seit 1.33):** Bildschirmwechsel (`#inhalt.wechsel`) und Fenster auf/zu, 150–250 ms, nur ohne „Bewegung reduzieren“. `sheet().zu()` schließt erst nach 160 ms; das `close`-Ereignis kommt also später als Code direkt nach `zu()` (deshalb in `beimSchliessen` nichts zurücksetzen, was dieser Code gerade gestartet hat). Keine Vibration.
-- **Statusleiste (seit 1.48.1):** iOS 26 zeichnet bei Homescreen-Apps den oberen Rand weich, bis etwa 43 px unter die Statusleiste, auch ohne Scrollen (Datumszeile war unlesbar). Es unterbleibt nur mit Statusleisten-Stil `default` **und** einem echten, fixierten Element oben (`#streifen`: volle Breite, über 10 px hoch, deckende `background-color`, kein `backdrop-filter`, kein Pseudo-Element). Nie wieder `black-translucent`, nichts Schmales fixiert über die obere Mitte legen. Den Stil liest iOS nur beim Hinzufügen zum Homescreen: ältere Installationen (`--oben` > 0) bekommen über `--kopf-oben` mehr Abstand, damit der Inhalt unter dem weichen Bereich beginnt. Alles, was oben beginnt, nimmt `--kopf-oben`, nicht `--oben`. Der Lichtschein läuft oben auf null aus, damit kein Rand entsteht. Im Desktop-Browser ist der iOS-Effekt nicht nachstellbar. Quellen: github.com/rexdotsh/ios-pwa-top-blur, WebKit-Fehler 317153.
+- **Statusleiste (seit 1.48.1):** iOS 26 zeichnet bei Homescreen-Apps den oberen Rand weich, bis etwa 43 px unter die Statusleiste, auch ohne Scrollen (Datumszeile war unlesbar). Es unterbleibt nur mit Statusleisten-Stil `default` **und** einem echten, fixierten Element oben (`#streifen`: volle Breite, über 10 px hoch, deckende `background-color`, kein `backdrop-filter`, kein Pseudo-Element). Nie wieder `black-translucent`, nichts Schmales fixiert über die obere Mitte legen. Den Stil liest iOS nur beim Hinzufügen zum Homescreen: ältere Installationen (`--oben` > 0) bekommen über `--kopf-oben` mehr Abstand, damit der Inhalt unter dem weichen Bereich beginnt. Alles, was oben beginnt, nimmt `--kopf-oben`, nicht `--oben`. Der Lichtschein läuft oben auf null aus, damit kein Rand entsteht. Im Desktop-Browser ist der iOS-Effekt nicht nachstellbar; auf dem iPhone des Nutzers ist das Datum scharf (bestätigt am 29.12.2026). Quellen: github.com/rexdotsh/ios-pwa-top-blur, WebKit-Fehler 317153.
 - **Symbol, Startbild (seit 1.33):** `npm run icons` erzeugt Symbole und Startbilder (`icons/start/`, je iPhone-Größe ein Link in `index.html`, nicht im Offline-Cache). Das neue Symbol erscheint erst nach erneutem Hinzufügen zum Homescreen; das Löschen der alten App löscht aber die Daten auf dem Gerät → vorher sichern.
 - **Entscheidungen für die nächsten Stufen:** Hauptkarte zeigt „kcal übrig“ bis zum **Tagesziel** (`kcal.ziel`, nicht Obergrenze).
 
@@ -362,7 +362,7 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 - **Karte** hängt am `body` (in einer Glaskarte wäre `position: fixed` an diese gebunden) und liegt über dem Finger, am rechten Rand links der Linie. Phasen erscheinen als Zusatzzeile, wenn sie eingeblendet sind.
 - **Die Zeichnung bleibt unverändert**; Linie und Punkte entstehen erst beim Berühren.
 - **VoiceOver:** je Graph ein unsichtbarer Knopf „Alle Werte des Graphen“, der die Datenpunkte als Liste aufklappt. Ausnahme `funke()` (in einem Link; dieselben Werte stehen unter Fortschritt). Dort öffnet Antippen weiter den Link, nur Wischen liest ab.
-- **Auf dem iPhone noch nicht getestet**; Ergebnis des Nutzers hier eintragen.
+- **Auf dem iPhone bestätigt** (Nutzer, 29.12.2026): Wischen funktioniert.
 
 ## Trends (seit 1.40, `#trends`, `js/core/trends.js`, `js/ui/trends.js`)
 
@@ -443,5 +443,4 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 ## Bekannte Grenzen
 
 - iOS: Vibration gibt es in Safari nicht; der Timer-Ton funktioniert nur, solange die App im Vordergrund ist. Ob der Stummschalter des iPhones die Töne unterdrückt, ist auf dem Gerät nicht geprüft (Stand 16.11.2026).
-- Eine gespeicherte Krafteinheit lässt sich nicht satzweise bearbeiten (löschen und neu eintragen oder per Import ersetzen).
 - Einheiten im Plan können in der App bearbeitet, aber nur per Import (`einheit`) neu angelegt werden; umbenennen und löschen geht nicht. Eine zweite Einheit zur Auswahl lässt sich unter Mehr → Trainingsplan und Einheiten je Wochentag einstellen.
