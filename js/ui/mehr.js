@@ -1,4 +1,4 @@
-// Bildschirm "Mehr" mit drei Gruppen: Einstellungen (#mehr/ziele, ereignisse, modus, plan), Daten (import, export,
+// Bildschirm "Mehr" mit drei Gruppen: Einstellungen (#mehr/ziele, ereignisse, modus, plan, darstellung), Daten (import, export,
 // sicherung, vergleich, dazu #cloud), Gesundheit (blutwerte, supplements). Unten: #mehr/info.
 
 import { S, heuteIso, neu, speichern, setzeState, wechsleModus, demoZuruecksetzen, allesLoeschen, meldung } from '../store.js';
@@ -11,6 +11,7 @@ import { leseImport } from '../core/import.js';
 import { vorschauKarte } from './vorschau.js';
 import { ereignisKarte } from './ereignisse.js';
 import { kraftIndexScreen } from './kraftindex.js';
+import { darstellungScreen, darstellungName } from './darstellung.js';
 import { exportText } from '../core/claude-dateien.js';
 import { istVerbunden } from '../cloud.js';
 import { ZIEL_INFO, zielWert, zielVerlauf, setzeZiel } from '../core/ziele.js';
@@ -122,7 +123,8 @@ function menue() {
       ['mehr/ziele', 'Ziele', 'Zielwerte, Grenzen, Zielpfad und Snack-Liste'],
       ['mehr/ereignisse', 'Ereignisse', 'Feiertage, Krankheit und mehr in den Graphen markieren'],
       ['mehr/modus', 'Modus', m ? `Heute: ${modusTitel(m)} (${zeitraumText(m)}) – ändern oder beenden` : 'Heute: Normal – Urlaub oder Minimalversion eintragen'],
-      ['mehr/plan', 'Trainingsplan und Einheiten', 'Wochenplan, Übungen, Bänder, Kraft-Index']),
+      ['mehr/plan', 'Trainingsplan und Einheiten', 'Wochenplan, Übungen, Bänder, Kraft-Index'],
+      ['mehr/darstellung', 'Darstellung', `${darstellungName()} – hell, dunkel oder wie das iPhone`]),
     gruppe('Daten',
       ['mehr/import', 'Import', 'Datenblock von Claude einfügen'],
       ['cloud', 'Abgleich mit Dropbox', istVerbunden() ? 'Verbunden – Claude kann lesen und Einträge ablegen' : 'Einrichten, damit Claude selbst lesen und ablegen kann'],
@@ -547,6 +549,7 @@ export function mehrScreen([sub, von]) {
   if (sub === 'vergleich') return vergleichScreen();
   if (sub === 'kraftindex') return kraftIndexScreen();
   if (sub === 'info') return infoScreen();
+  if (sub === 'darstellung') return darstellungScreen();
   if (sub === 'import') return importScreen();
   if (sub === 'blutwerte') return blutwerteScreen();
   if (sub === 'supplements') return supplementsScreen();

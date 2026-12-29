@@ -35,6 +35,10 @@ globalThis.indexedDB = { open(name) {
   return anfrage;
 } };
 
+document.documentElement = document.createElement('html');
+document.querySelector ||= () => null;
+document.addEventListener ||= () => {};
+await import('../js/thema.js'); // läuft im Browser schon im <head>
 const { S, laden, wechsleModus, verbinde } = await import('../js/store.js');
 const { SCREENS } = await import('../js/ui/bildschirme.js');
 const { teileVon, UMGEZOGEN } = await import('../js/core/navigation.js');
@@ -142,6 +146,7 @@ const FUNKTIONEN = [
   ['Ernährungsquelle', 'mehr/vergleich', zeigt('Ernährungsquelle', 'Automatisch', 'Yazio')],
   ['Blutwerte', 'mehr/blutwerte', oeffnetFenster('Blutwert eintragen')],
   ['Supplements', 'mehr/supplements', oeffnetFenster('Supplement hinzufügen')],
+  ['Darstellung hell/dunkel', 'mehr/darstellung', async (el) => { await tippe(el, 'Hell'); assert.equal(globalThis.thema.lese(), 'hell'); await tippe(el, 'Dunkel'); assert.equal(globalThis.thema.lese(), 'dunkel'); }],
   ['Info', 'mehr/info', zeigt('Version', 'Open Food Facts', 'Kontakt für Open Food Facts', 'Lizenztexte')],
 ];
 
@@ -165,7 +170,7 @@ test('„Mehr“ hat genau drei Gruppen mit der bestätigten Zuordnung', async (
   const { el } = (await zeige('mehr')).knoten;
   const gruppen = el.klasse('karte').map((k) => [text(k.kinder[0]), links(k)]);
   assert.deepEqual(gruppen, [
-    ['Einstellungen', ['mehr/ziele', 'mehr/ereignisse', 'mehr/modus', 'mehr/plan']],
+    ['Einstellungen', ['mehr/ziele', 'mehr/ereignisse', 'mehr/modus', 'mehr/plan', 'mehr/darstellung']],
     ['Daten', ['mehr/import', 'cloud', 'mehr/export', 'mehr/sicherung', 'mehr/vergleich']],
     ['Gesundheit', ['mehr/blutwerte', 'mehr/supplements']]]);
   assert.doesNotMatch(text(el), /Entwickler/);

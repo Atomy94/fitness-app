@@ -95,6 +95,7 @@ Die Eiweißwerte bis 13.11.2026 sind als „Werte ungenau“ markiert.
 - **Lebensmittel:** **Essen → Lebensmittel**. Suchen, anlegen und Mengen berechnen (Gramm, Stück, Brüche wie 1/6).
 - **Rezepte:** **Essen → Rezepte**, sortiert nach Frühstück, Mittagessen, Abendessen und Snacks, mit Mengen und Nährwerten. Neue Rezepte kannst du selbst anlegen oder von Claude als Import-Block bekommen.
 - **Sonntags:** **Fortschritt → Check-in** → **An Claude schicken**: Claude im Teilen-Menü wählen. Ist Claude dort nicht dabei, Menü schließen und den kopierten Text im Chat einfügen.
+- **Hell oder dunkel:** **Mehr → Darstellung**: Dunkel, Hell oder Wie iPhone.
 - **Tagesstand an Claude:** **Heute** → ganz unten **An Claude schicken**.
 
 Das Format für Claude steht in `IMPORT-FORMAT.md`.

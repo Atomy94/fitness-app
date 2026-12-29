@@ -7,8 +7,14 @@ import { tagesLage } from '../js/core/lage.js';
 const css = readFileSync('css/app.css', 'utf8').replace(/\r/g, '');
 const ohneKommentare = css.replace(/\/\*[\s\S]*?\*\//g, '');
 const root = ohneKommentare.match(/:root \{([\s\S]*?)\n\}/)[1];
-const rest = ohneKommentare.replace(root, '');
-const variablen = Object.fromEntries([...root.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+const hellBlock = ohneKommentare.match(/:root\[data-thema="hell"\] \{([\s\S]*?)\n\}/)[1];
+const rest = ohneKommentare.replace(root, '').replace(hellBlock, '');
+const liste = (block) => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+const dunkel = liste(root);
+const THEMEN = { dunkel, hell: { ...dunkel, ...liste(hellBlock) } };
+let variablen = dunkel;
+/** Führt die Prüfung für den dunklen und den hellen Farbsatz aus. */
+const beide = (name, fn) => { for (const [thema, v] of Object.entries(THEMEN)) test(`${name} (${thema})`, () => { variablen = v; try { fn(thema); } finally { variablen = dunkel; } }); };
 
 const wert = (name) => { const v = variablen[name]; const r = v.match(/^var\(--([\w-]+)\)$/); return r ? wert(r[1]) : v; };
 function farbe(text) {
@@ -19,17 +25,19 @@ const ueber = (vorn, hinten) => [0, 1, 2].map((i) => vorn[i] * vorn[3] + hinten[
 const hell = (f) => { const [r, g, b] = f.slice(0, 3).map((x) => { const c = x / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const kontrast = (a, b) => { const [x, y] = [hell(a), hell(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-const bg = farbe(wert('bg'));
-const glas = ueber(farbe(wert('glas')), bg);
-const flaechen = { bg, glas, feldAufGlas: ueber(farbe(wert('feld')), glas), fest: farbe(wert('fest')), fest2: farbe(wert('fest2')) };
+const flaechen = () => {
+  const bg = farbe(wert('bg')), glas = ueber(farbe(wert('glas')), bg);
+  return { bg, glas, feldAufGlas: ueber(farbe(wert('feld')), glas), dicht: ueber(farbe(wert('glas-dicht')), bg), fest: farbe(wert('fest')), fest2: farbe(wert('fest2')) };
+};
 
-test('Text und gedämpfter Text haben überall mindestens 4,5:1 Kontrast', () => {
+beide('Text und gedämpfter Text haben überall mindestens 4,5:1 Kontrast', () => {
   for (const t of ['text', 'text2', 'akzent-hell', 'gruen', 'gelb', 'rot', 'blau', 'flamme', 'rekord']) {
-    for (const [name, f] of Object.entries(flaechen)) assert.ok(kontrast(farbe(wert(t)), f) >= 4.5, `${t} auf ${name}: ${kontrast(farbe(wert(t)), f).toFixed(2)}`);
+    for (const [name, f] of Object.entries(flaechen())) assert.ok(kontrast(farbe(wert(t)), f) >= 4.5, `${t} auf ${name}: ${kontrast(farbe(wert(t)), f).toFixed(2)}`);
   }
 });
 
-test('Gedämpfter Text bleibt auch auf dem Lichtschein lesbar', () => {
+beide('Gedämpfter Text bleibt auch auf dem Lichtschein lesbar', () => {
+  const { bg } = flaechen();
   for (const s of ['gruen', 'gelb', 'rot']) {
     const schein = ueber([...farbe(wert(s)).slice(0, 3), Number(wert('schein-staerke'))], bg);
     const karte = ueber(farbe(wert('glas')), schein);
@@ -39,9 +47,29 @@ test('Gedämpfter Text bleibt auch auf dem Lichtschein lesbar', () => {
   }
 });
 
-test('Text auf farbigen Knöpfen, Punkten und Hinweisen ist lesbar', () => {
-  for (const f of ['akzent', 'gruen', 'gelb', 'rot', 'grau', 'text']) assert.ok(kontrast(farbe(wert('auf-hell')), farbe(wert(f))) >= 4.5, f);
+beide('Text auf farbigen Knöpfen, Punkten und Hinweisen ist lesbar', () => {
+  const { glas } = flaechen();
+  for (const f of ['akzent', 'gruen', 'gelb', 'rot', 'grau', 'text', 'rekord']) assert.ok(kontrast(farbe(wert('auf-hell')), farbe(wert(f))) >= 4.5, f);
   for (const f of ['gruen-bg', 'gelb-bg', 'rot-bg', 'grau-bg']) assert.ok(kontrast(farbe(wert('text')), ueber(farbe(wert(f)), glas)) >= 4.5, f);
+});
+
+beide('Übungsgruppen lesbar, Symbole und Diagrammfarben erkennbar', () => {
+  const { glas } = flaechen();
+  for (const n of Object.keys(variablen).filter((k) => k.startsWith('k-'))) assert.ok(kontrast(farbe(wert(n)), glas) >= 4.5, `${n}: ${kontrast(farbe(wert(n)), glas).toFixed(2)}`);
+  assert.ok(kontrast(farbe(wert('inaktiv')), glas) >= 4.5, 'inaktiv'); // auch Text: ungültige Messungen
+  for (const n of ['c1', 'c2', 'c3']) assert.ok(kontrast(farbe(wert(n)), glas) >= 3, n);
+});
+
+test('Hell: ändert nur Farben, jede Farbe hat ein Gegenstück, Uhr und Akku bleiben weiß lesbar', () => {
+  const h = liste(hellBlock);
+  for (const n of Object.keys(h)) assert.ok(n in dunkel, `--${n} gibt es dunkel nicht`);
+  const erlaubt = new Set(['unschaerfe', 'c1', 'c2', 'c3']);
+  for (const [n, v] of Object.entries(dunkel)) if (/#|rgba|^var/.test(v) && !erlaubt.has(n)) assert.ok(n in h, `--${n} fehlt im hellen Farbsatz`);
+  variablen = THEMEN.hell;
+  const weiss = [255, 255, 255, 1];
+  assert.ok(kontrast(weiss, ueber(farbe(wert('streifen')), weiss)) >= 4.5);
+  assert.ok(kontrast(weiss, farbe(wert('streifen-fest'))) >= 4.5);
+  variablen = dunkel;
 });
 
 test('Farben und Schriftgrößen stehen nur im Variablen-Block', () => {
@@ -78,6 +106,7 @@ test('Bildschirme enthalten keine festen Farben, Abstände oder Schriftgrößen'
 test('Transparenz und Bewegung reduzieren sind berücksichtigt', () => {
   assert.match(css, /prefers-reduced-transparency: reduce/);
   assert.match(css, /@supports not \(\(backdrop-filter/);
+  assert.equal(css.split(':root, :root[data-thema] { --glas: var(--fest)').length, 3, 'feste Flächen müssen auch im hellen Modus gewinnen');
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.equal(wert('fest'), '#1A1D22');
 });

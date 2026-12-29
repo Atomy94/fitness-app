@@ -10,6 +10,7 @@
   --text: #F5F5F7; --text2: #A1A1AA; --inaktiv: #8E8E93; --auf-hell: #0B0D10;
   --glas: rgba(255,255,255,0.07); --glas-rand: rgba(255,255,255,0.10); --unschaerfe: blur(24px);
   --glas-dicht: rgba(20,23,28,0.82); /* für Flächen, unter denen Inhalt durchscrollt */
+  --streifen: var(--glas-dicht); --streifen-fest: var(--fest); /* hinter Uhrzeit und Akku; deren Schrift ist in der App immer weiß */
   --feld: rgba(255,255,255,0.07); --bahn: rgba(255,255,255,0.10); --raster: rgba(255,255,255,0.08);
   --abdunkeln: rgba(0,0,0,0.55); --foto-grund: rgba(0,0,0,0.92);
 
@@ -46,12 +47,36 @@
   --tempo: 200ms; --schein-staerke: 0.16;
   color-scheme: dark;
 }
+/* Heller Modus (js/thema.js setzt data-thema): gleiche Farbtöne, für den Kontrast auf Weiß dunkler.
+   Nur Farben; alles, was hier fehlt, gilt aus :root. --auf-hell ist die Schrift auf farbigen Flächen und auf --text. */
+:root[data-thema="hell"] {
+  --bg: #EEF1F5; --fest: #FFFFFF; --fest2: #E8EBF0;
+  --text: #14171C; --text2: #535963; --inaktiv: #646B77; --auf-hell: #FFFFFF;
+  --glas: rgba(255,255,255,0.72); --glas-rand: rgba(15,23,42,0.12);
+  --glas-dicht: rgba(255,255,255,0.86);
+  --streifen: rgba(11,13,16,0.76); --streifen-fest: #14171C;
+  --feld: rgba(15,23,42,0.05); --bahn: rgba(15,23,42,0.11); --raster: rgba(15,23,42,0.10);
+  --abdunkeln: rgba(15,23,42,0.40); --foto-grund: rgba(238,241,245,0.97);
+
+  --akzent: #06704F; --akzent-hell: #06694B;
+  --gruen: #06704F; --gelb: #855300; --rot: #BE2323; --blau: #1D5BC4; --grau: #626873;
+  --gruen-bg: rgba(16,185,129,0.18); --gelb-bg: rgba(245,158,11,0.18); --rot-bg: rgba(239,68,68,0.14); --grau-bg: rgba(15,23,42,0.08);
+
+  --k-druecken: #2F5FC4; --k-ziehen: #0A7078; --k-schulter: #6F42CF; --k-beine: #A34A06;
+  --k-rueckseite: #AD4119; --k-rumpf: #B72B72; --k-cardio: #0A6A98; --k-kraft: #55627A; --k-schlaf: #4C53C2;
+  --flamme: #AE410B; --rekord: #785900;
+  --p-tief: #4F46E5; --p-rem: #A855F7; --p-leicht: #38BDF8; --p-wach: #94A3B8;
+
+  --schatten: 0 8px 24px rgba(15,23,42,0.14); --schatten-gruen: 0 6px 20px rgba(6,112,79,0.28);
+  --schein-staerke: 0.12;
+  color-scheme: light;
+}
 /* Ohne Glas-Unterstützung oder bei „Transparenz reduzieren“: feste Flächen */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --glas: var(--fest); --glas-dicht: var(--fest); --feld: var(--fest2); --unschaerfe: none; }
+  :root, :root[data-thema] { --glas: var(--fest); --glas-dicht: var(--fest); --feld: var(--fest2); --streifen: var(--streifen-fest); --unschaerfe: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root { --glas: var(--fest); --glas-dicht: var(--fest); --feld: var(--fest2); --unschaerfe: none; }
+  :root, :root[data-thema] { --glas: var(--fest); --glas-dicht: var(--fest); --feld: var(--fest2); --streifen: var(--streifen-fest); --unschaerfe: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -83,8 +108,8 @@ body[data-schein="rot"] { --schein: var(--rot); }
 
 /* Glasstreifen hinter Uhrzeit und Akku: Der Inhalt rollt sonst unlesbar darunter durch (black-translucent) */
 body::after {
-  content: ''; position: fixed; z-index: 6; inset: 0 0 auto; height: var(--oben); pointer-events: none;
-  background: var(--glas-dicht); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe);
+  content: ''; position: fixed; z-index: 21; inset: 0 0 auto; height: var(--oben); pointer-events: none;
+  background: var(--streifen); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe);
 }
 
 /* ---------- Kopf, Inhalt, Navigation ---------- */
