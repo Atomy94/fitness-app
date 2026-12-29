@@ -6,11 +6,12 @@ import { leseImport, verarbeite, KOPF } from '../js/core/import.js';
 import { MUSKELN, uebungsinfo, alleUebungen, fehltBei, istBildPfad } from '../js/core/uebungsinfo.js';
 import { uebungenDatei, sicherungText, DATEI } from '../js/core/claude-dateien.js';
 import { ergaenze, SAMMLUNGEN } from '../js/core/state.js';
-import { UEBUNGSBILDER, bilderEintragen } from '../js/core/uebungsbilder.js';
-import { readFileSync, readdirSync } from 'node:fs';
+import { UEBUNGSBILDER, QUELLE_EIGEN, QUELLE_FOTO, bilderEintragen } from '../js/core/uebungsbilder.js';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { demoState } from '../js/core/demo.js';
 import { stand, kraft, MO } from './hilfe.mjs';
 
+const { uebungsBilder, bildVollbild } = await import('../js/ui/uebungsbild.js');
 const { vorschauKarte } = await import('../js/ui/vorschau.js');
 const lies = (...eintraege) => leseImport(`${KOPF}\n${JSON.stringify({ eintraege: eintraege.map((e) => ({ typ: 'uebung_info', ...e })) })}`);
 const rein = (state, ...eintraege) => { const r = lies(...eintraege); assert.equal(r.ok, true, r.fehler.join('\n')); return verarbeite(state, r.eintraege); };
@@ -111,43 +112,107 @@ test('Sammlung: in der Sicherung, ältere Stände bekommen sie dazu, Testdaten s
   for (const { id, ...i } of demo.uebungsinfos) assert.equal(rein(demo, i).posten[0].art, 'gleich');
 });
 
-test('Fotos: jede Datei ist da, klein, offline gespeichert und wird benutzt', () => {
+test('Bilder: jede Datei ist da, klein, offline gespeichert und wird benutzt', () => {
   const benutzt = [...new Set(UEBUNGSBILDER.flatMap((x) => x.bilder))].sort();
-  const dateien = readdirSync('bilder/uebungen').map((f) => `bilder/uebungen/${f}`).sort();
+  const dateien = readdirSync('bilder/uebungen', { recursive: true }).map((f) => `bilder/uebungen/${String(f).replaceAll('\\', '/')}`).filter((f) => f.includes('.')).sort();
   assert.deepEqual(benutzt, dateien);
-  const sw = readFileSync('sw.js', 'utf8').split('const BILDER = [')[1].split('];')[0];
+  const swText = readFileSync('sw.js', 'utf8');
+  const sw = swText.split('const BILDER = [')[1].split('];')[0];
   assert.deepEqual([...sw.matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]).sort(), dateien);
+  assert.match(swText, /\.then\(raeumeBilder\)/, 'alte Bilder werden vom Gerät entfernt');
   let summe = 0;
   for (const d of dateien) {
     const b = readFileSync(d);
     assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), 'RIFFWEBP', d);
-    assert.ok(istBildPfad(d) && b.length < 60000, d);
+    assert.ok(istBildPfad(d) && b.length < 120000, d);
     summe += b.length;
   }
   assert.ok(summe < 2e6);
-  assert.match(readFileSync('js/ui/mehr.js', 'utf8'), /Übungsfotos: Free Exercise DB \(Public Domain\)/);
+  assert.equal(readFileSync('js/ui/mehr.js', 'utf8').includes('Übungsfotos: Free Exercise DB (Public Domain)'), UEBUNGSBILDER.some((x) => x.quelle === QUELLE_FOTO), 'Quellenhinweis genau so lange, wie es Fotos gibt');
   const namen = UEBUNGSBILDER.flatMap((x) => [x.name, ...x.aliase]);
   assert.equal(new Set(namen).size, namen.length);
+  assert.equal(UEBUNGSBILDER.filter((x) => x.quelle === QUELLE_EIGEN && x.bilder.length === 1).length, 33);
 });
 
-test('Fotos eintragen: Varianten, Wiederholen ändert nichts, Vorhandenes bleibt, geleert bleibt geleert', () => {
+const fotos = (st, n) => uebungsinfo(st, n)?.bilder ?? null;
+const eigen = (datei) => [`bilder/uebungen/eigene/${datei}.webp`];
+
+test('Bilder eintragen: Varianten, Wiederholen ändert nichts, Texte bleiben, geleert bleibt geleert', () => {
   const s = ergaenze(stand(), '2026-12-29');
-  const fotos = (st, n) => uebungsinfo(st, n)?.bilder ?? null;
-  assert.deepEqual(fotos(s, 'Liegestütze'), ['bilder/uebungen/liegestuetze-1.webp', 'bilder/uebungen/liegestuetze-2.webp']);
-  assert.match(fotos(s, 'Liegestütze Füße erhöht mit Pause')[0], /fuesse-erhoeht/);
-  assert.equal(uebungsinfo(s, 'Beinbeuger Maschine').quelle_bild, 'Free Exercise DB');
-  for (const n of ['Hollow Hold', 'Hampelmänner', 'Rudern mit Band (Türanker)']) assert.equal(fotos(s, n), null, n);
+  assert.deepEqual(fotos(s, 'Liegestütze (Studio)'), eigen('liegestuetze'));
+  assert.deepEqual(fotos(s, 'Liegestütze Füße erhöht mit Pause'), eigen('liegestuetze-fuesse-erhoeht'));
+  assert.deepEqual(fotos(s, 'Anderthalb-Goblet-Squat'), eigen('goblet-squat'));
+  assert.deepEqual(fotos(s, 'Hollow Hold'), eigen('hollow-hold'));
+  assert.equal(uebungsinfo(s, 'Beinbeuger Maschine').quelle_bild, 'eigene Illustration');
+  assert.deepEqual([fotos(s, 'Seitstütz').length, uebungsinfo(s, 'Seitstütz').quelle_bild], [2, 'Free Exercise DB']);
+  assert.equal(fotos(s, 'Hampelmänner'), null);
   const vorher = JSON.stringify(s.uebungsinfos);
   bilderEintragen(s);
   assert.equal(JSON.stringify(s.uebungsinfos), vorher);
   assert.equal(new Set(s.uebungsinfos.map((i) => i.id)).size, s.uebungsinfos.length);
-  // Infos von Claude: Fotos kommen dazu, Texte bleiben; eine Variante mit eigener Info bekommt sie auch
-  const c = ergaenze(rein(stand(), { name: 'Goblet Squat', tipps: ['A.', 'B.'] }, { name: 'Dips ohne Band', fehler: 'X' }, { name: 'Seitheben', bilder: [] }, { name: 'Latzug', bilder: ['bilder/uebungen/dips-1.webp'], quelle_bild: '' }).state, '2026-12-29');
-  assert.deepEqual([uebungsinfo(c, 'Goblet Squat').tipps, fotos(c, 'Goblet Squat').length], [['A.', 'B.'], 2]);
-  assert.deepEqual([uebungsinfo(c, 'Dips ohne Band').fehler, fotos(c, 'Dips ohne Band').length], ['X', 2]);
+  // Infos von Claude: Bilder kommen dazu, Texte bleiben; eine Variante mit eigener Info bekommt sie auch
+  const c = ergaenze(rein(stand(), { name: 'Goblet Squat', tipps: ['A.', 'B.'] }, { name: 'Dips ohne Band', fehler: 'X' }, { name: 'Seitheben', bilder: [] }).state, '2026-12-29');
+  assert.deepEqual([uebungsinfo(c, 'Goblet Squat').tipps, fotos(c, 'Goblet Squat')], [['A.', 'B.'], eigen('goblet-squat')]);
+  assert.deepEqual([uebungsinfo(c, 'Dips ohne Band').fehler, fotos(c, 'Dips ohne Band')], ['X', eigen('dips')]);
   assert.deepEqual(fotos(c, 'Seitheben'), []);
-  assert.deepEqual(fotos(c, 'Latzug'), ['bilder/uebungen/dips-1.webp']);
   // Eine Übung, die schon als Alias zugeordnet ist, bekommt keine zweite Info
   const a = ergaenze(rein(stand(), { name: 'Meine Kniebeuge', aliase: ['Goblet Squat'] }).state, '2026-12-29');
   assert.equal(uebungsinfo(a, 'Goblet Squat').name, 'Meine Kniebeuge');
+});
+
+test('Umstieg von 1.50: eigene Bilder ersetzen die Fotos, leere Varianten gehen in der Hauptübung auf', () => {
+  const alt = (id, name, datei, mehr = {}) => ({ id, name, aliase: [], bilder: [1, 2].map((n) => `bilder/uebungen/${datei}-${n}.webp`), muskeln_haupt: [], muskeln_hilf: [], tipps: [], fehler: '', quelle_bild: 'Free Exercise DB', ...mehr });
+  const s = stand();
+  s.uebungsinfos = [
+    alt('bild-goblet-squat-12', 'Goblet Squat', 'goblet-squat', { muskeln_haupt: ['Quadrizeps'] }), alt('bild-goblet-squat-23', 'Anderthalb-Goblet-Squat', 'goblet-squat'),
+    alt('bild-glute-bridge-12', 'Glute Bridge', 'glute-bridge'), alt('bild-glute-bridge-einbeinig-22', 'Glute Bridge einbeinig', 'glute-bridge-einbeinig', { tipps: ['Becken gerade.'] }),
+    alt('bild-seitstuetz-9', 'Seitstütz', 'seitstuetz'), alt('bild-seitstuetz-23', 'Seitstütz mit Beinheben', 'seitstuetz'), alt('x1', 'Fantasieübung', 'dips'),
+  ];
+  ergaenze(s, '2026-12-29');
+  assert.equal(s.uebungsinfos.some((i) => i.name === 'Anderthalb-Goblet-Squat'), false);
+  assert.deepEqual([uebungsinfo(s, 'Anderthalb-Goblet-Squat').name, uebungsinfo(s, 'Goblet Squat').muskeln_haupt], ['Goblet Squat', ['Quadrizeps']]);
+  assert.deepEqual([uebungsinfo(s, 'Glute Bridge einbeinig').tipps, fotos(s, 'Glute Bridge einbeinig')], [['Becken gerade.'], eigen('glute-bridge')]);
+  assert.deepEqual(fotos(s, 'Seitstütz mit Beinheben'), eigen('seitstuetz-beinheben')); // Foto gibt es noch, das eigene Bild geht trotzdem vor
+  assert.equal(fotos(s, 'Seitstütz').length, 2);
+  assert.deepEqual([fotos(s, 'Fantasieübung'), uebungsinfo(s, 'Fantasieübung').quelle_bild], [[], '']);
+  for (const i of s.uebungsinfos) for (const b of i.bilder) assert.ok(existsSync(b), b);
+});
+
+test('Anzeige: ein Bild in voller Breite mit Vollbild und Zoom, zwei Fotos zum Durchwischen, ohne Bilder nichts', () => {
+  const s = ergaenze(stand(), '2026-12-29');
+  const eins = uebungsBilder(uebungsinfo(s, 'Latzug'), 'Latzug');
+  assert.equal(eins.attrs.class, 'ubilder');
+  assert.equal(eins.alle((k) => k.tag === 'img').length, 1);
+  assert.doesNotMatch(eins.outerHTML, /figcaption/);
+  assert.match(eins.outerHTML, /alt="Latzug: Start und Ende nebeneinander"/);
+  const zwei = uebungsBilder(uebungsinfo(s, 'Seitstütz'), 'Seitstütz');
+  assert.match(zwei.attrs.class, /wischbar/);
+  assert.match(zwei.outerHTML, /<figcaption[^>]*>Start<.*<figcaption[^>]*>Ende</);
+  assert.equal(uebungsBilder(null, 'X'), null);
+  assert.equal(uebungsBilder({ bilder: [] }, 'X'), null);
+
+  const K = Object.getPrototypeOf(document.createElement('i'));
+  Object.assign(K, { showModal() { this.open = true; }, close() { this.open = false; this.hoerer.close(); } });
+  K.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 200 });
+  eins.klasse('ubild')[0].hoerer.click({});
+  const d = document.body.klasse('vollbild')[0];
+  const img = d.alle((k) => k.tag === 'img')[0], feld = d.klasse('vollbild-feld')[0];
+  Object.assign(feld, { scrollLeft: 0, scrollTop: 0 });
+  assert.equal(d.open, true);
+  feld.hoerer.click({ clientX: 100, clientY: 50 });
+  assert.equal(img.style.width, '250%');
+  feld.hoerer.click({ clientX: 100, clientY: 50 });
+  assert.equal(img.style.width, '100%');
+  // Zwei Finger: doppelter Abstand = doppelt so groß, höchstens vierfach; danach zählt das Loslassen nicht als Antippen
+  const finger2 = (b) => ({ touches: [{ clientX: 0, clientY: 0 }, { clientX: b, clientY: 0 }], preventDefault() {} });
+  feld.hoerer.touchstart(finger2(100));
+  feld.hoerer.touchmove(finger2(200));
+  assert.equal(img.style.width, '200%');
+  feld.hoerer.touchmove(finger2(900));
+  assert.equal(img.style.width, '400%');
+  feld.hoerer.touchend({ touches: [] });
+  feld.hoerer.click({ clientX: 1, clientY: 1 });
+  assert.equal(img.style.width, '400%');
+  d.alle((k) => k.tag === 'button').at(-1).hoerer.click({});
+  assert.equal(document.body.klasse('vollbild').length, 0);
 });

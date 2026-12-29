@@ -622,6 +622,17 @@ pre.block { white-space: pre-wrap; word-break: break-word; font: var(--t-klein)/
 .foto-gross-kopf { display: flex; align-items: center; gap: var(--a3); }
 .foto-gross img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 
+/* ---------- Übungsbilder und Vollbild mit Zoom (js/ui/uebungsbild.js) ---------- */
+.ubilder figure { margin: 0; }
+.ubilder.wischbar { display: flex; gap: var(--a2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
+.ubilder.wischbar figure { flex: 0 0 100%; scroll-snap-align: start; }
+.ubild { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--r-feld); background: none; overflow: hidden; cursor: zoom-in; }
+.ubild img { display: block; width: 100%; height: auto; }
+.vollbild { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; background: var(--foto-grund); color: var(--text); padding: var(--kopf-oben) var(--a4) calc(var(--unten) + var(--a4)); }
+.vollbild[open] { display: flex; flex-direction: column; gap: var(--a3); }
+.vollbild-feld { flex: 1; min-height: 0; display: flex; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+.vollbild-feld img { flex: none; width: 100%; height: auto; margin: auto; border-radius: var(--r-feld); }
+
 /* ---------- Kurzmeldung ---------- */
 #toast { position: fixed; inset: auto; left: 50%; margin: 0; border: 0; bottom: calc(var(--leiste-unten) + var(--leiste-h) + var(--a3)); transform: translateX(-50%); background: var(--text); color: var(--auf-hell); padding: var(--a3) var(--a4); border-radius: var(--r-pille); font-size: var(--t-text-s); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--tempo); z-index: 10; width: max-content; max-width: 90vw; text-align: center; }
 #toast.an { opacity: 1; }

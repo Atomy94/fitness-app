@@ -108,9 +108,10 @@ function infoScreen() {
       h('p', { class: 'klein abstand' }, 'Abgefragt wird nur beim Scannen oder Nachschlagen eines neuen Barcodes. Übertragen werden die Barcode-Nummer und die Kennung der App, keine persönlichen Daten.'),
       textFeld({ label: 'Kontakt für Open Food Facts', platzhalter: 'freiwillig', wert: e.offKontakt || '', onChange: (v) => { e.offKontakt = v; speichern('einstellungen'); } }),
       h('p', { class: 'klein' }, 'Open Food Facts bittet Apps um eine Kontaktangabe. Was du hier einträgst, wird bei jeder Abfrage mitgeschickt. Leer lassen ist in Ordnung.')),
-    karte('Übungsfotos', h('p', null, 'Übungsfotos: Free Exercise DB (Public Domain)'),
+    karte('Übungsbilder', h('p', null, 'Übungsillustrationen: eigene Bilder'),
+      h('p', { class: 'abstand-s' }, 'Übungsfotos: Free Exercise DB (Public Domain)'),
       h('p', { class: 'abstand-s' }, link('https://github.com/yuhonas/free-exercise-db', 'Free Exercise DB öffnen')),
-      h('p', { class: 'klein abstand' }, 'Die Fotos sind in der App enthalten und werden nicht aus dem Internet geladen.')),
+      h('p', { class: 'klein abstand' }, 'Alle Bilder sind in der App enthalten und werden nicht aus dem Internet geladen.')),
     karte('Barcode-Erkennung', h('p', { class: 'klein' }, 'barcode-detector und zxing-wasm (MIT-Lizenz), ZXing-C++ (Apache-Lizenz 2.0). Läuft vollständig auf dem Gerät; Kamerabilder werden nicht gespeichert und nicht übertragen.'),
       h('p', { class: 'abstand-s' }, link('js/fremd/LIZENZEN.txt', 'Lizenztexte'))),
   ) };

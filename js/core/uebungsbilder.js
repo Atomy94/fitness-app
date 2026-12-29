@@ -1,75 +1,99 @@
-// Mitgelieferte Übungsfotos: Quelle Free Exercise DB (Public Domain), https://github.com/yuhonas/free-exercise-db
-// Zuordnung vom Nutzer am 29.12.2026 freigegeben. Neue Fotos: Datei in bilder/uebungen/, hier und in sw.js (BILDER) eintragen.
-// Bewusst ohne Foto: Hollow Hold und Hampelmänner (kein Foto in der Datenbank), Rudern mit Band (nur ein Kabelzug im Sitzen).
+// Mitgelieferte Übungsbilder (Zuordnung Übung → Dateien) und ihr Eintrag in die Übungsinfos.
+// Eigene Illustrationen (seit 1.51, Eigentum des Nutzers): EIN Bild, Start und Ende nebeneinander, Beschriftung im Bild.
+// Übungen ohne eigenes Bild behalten vorerst Fotos der Free Exercise DB (Public Domain), https://github.com/yuhonas/free-exercise-db
+// Neues Bild: Datei in bilder/uebungen/(eigene/), hier und in sw.js (BILDER) eintragen. Ganz ohne Bild: Hampelmänner.
 
 import { infoMitNamen, uebungsinfo, neueUebungsinfo } from './uebungsinfo.js';
 
-export const BILD_QUELLE = 'Free Exercise DB';
+export const QUELLE_EIGEN = 'eigene Illustration';
+export const QUELLE_FOTO = 'Free Exercise DB';
+const ORDNER = 'bilder/uebungen/';
+const EIGENE = `${ORDNER}eigene/`;
 
-// [Übung, Varianten mit derselben Info, Dateiname ohne Nummer, Anzahl Fotos]; Kommentar: Eintrag der Datenbank
-const ZUORDNUNG = [
-  ['Liegestütze', ['Liegestütze (Studio)'], 'liegestuetze', 2], // Pushups
-  ['Liegestütze Füße erhöht', ['Liegestütze Füße erhöht mit Pause'], 'liegestuetze-fuesse-erhoeht', 2], // Push-Ups_With_Feet_Elevated
-  ['Einarmiges Rudern Kettlebell', ['Einarmiges Rudern Kettlebell mit Halten'], 'rudern-kettlebell', 2], // One-Arm_Kettlebell_Row
-  ['Einarmiges Kurzhantelrudern', ['Einarmiges Kurzhantelrudern mit Halten', 'Einarmiges Rudern'], 'rudern-kurzhantel', 2], // One-Arm_Dumbbell_Row
-  ['Bulgarian Split Squat', [], 'bulgarian-split-squat', 2], // Split_Squat_with_Dumbbells
-  ['Schulterdrücken Kurzhanteln', [], 'schulterdruecken-stehend', 2], // Standing_Dumbbell_Press
-  ['Einarmiges Schulterdrücken', [], 'schulterdruecken-einarmig', 2], // Dumbbell_One-Arm_Shoulder_Press
-  ['Kurzhantel-Schulterdrücken sitzend', [], 'schulterdruecken-sitzend', 2], // Dumbbell_Shoulder_Press
-  ['Goblet Squat', [], 'goblet-squat', 2], // Goblet_Squat
-  ['Anderthalb-Goblet-Squat', [], 'goblet-squat', 2], // Goblet_Squat
-  ['Einbeiniges Kreuzheben Kettlebell', ['Einbeiniges Kreuzheben Kettlebell mit Pause', 'Einbeiniges Kreuzheben'], 'kreuzheben-einbeinig', 2], // Kettlebell_One-Legged_Deadlift
-  ['Seitstütz', [], 'seitstuetz', 2], // Side_Bridge
-  ['Seitstütz mit Beinheben', [], 'seitstuetz', 2], // Side_Bridge
-  ['Russian kettlebell swings', [], 'kettlebell-swing', 2], // One-Arm_Kettlebell_Swings
-  ['Unterarmstütz', [], 'unterarmstuetz', 1], // Plank
-  ['Unterarmstütz mit Armheben', [], 'unterarmstuetz', 1], // Plank
-  ['Klimmzüge mit Band', [], 'klimmzuege-band', 2], // Band_Assisted_Pull-Up
-  ['Dips', ['Dips ohne Band'], 'dips', 2], // Parallel_Bar_Dip
-  ['Hüftbeuger-Dehnung im Halbkniestand', [], 'hueftbeuger-dehnung', 2], // Kneeling_Hip_Flexor
-  ['Glute Bridge', [], 'glute-bridge', 2], // Butt_Lift_Bridge
-  ['Glute Bridge einbeinig', [], 'glute-bridge-einbeinig', 2], // Single_Leg_Glute_Bridge
-  ['Dead Bug', [], 'dead-bug', 2], // Dead_Bug
-  ['Beinpresse', [], 'beinpresse', 2], // Leg_Press
-  ['Kurzhantel-Bankdrücken', [], 'bankdruecken-kurzhantel', 2], // Dumbbell_Bench_Press
-  ['Schrägbankdrücken Kurzhanteln', [], 'schraegbankdruecken-kurzhantel', 2], // Incline_Dumbbell_Press
-  ['Latzug', [], 'latzug', 2], // Wide-Grip_Lat_Pulldown
-  ['Kabelrudern sitzend', [], 'kabelrudern-sitzend', 2], // Seated_Cable_Rows
-  ['Seitheben', [], 'seitheben', 2], // Side_Lateral_Raise
-  ['Rumänisches Kreuzheben Kurzhanteln', [], 'kreuzheben-kurzhantel', 2], // Stiff-Legged_Dumbbell_Deadlift
-  ['Kreuzheben gestreckt', [], 'kreuzheben-kurzhantel', 2], // Stiff-Legged_Dumbbell_Deadlift
-  ['Beinbeuger Maschine', [], 'beinbeuger-liegend', 2], // Lying_Leg_Curls
-  ['Hängendes Knieheben', [], 'knieheben-haengend', 2], // Hanging_Leg_Raise
-  ['Kniebeuge mit Band', [], 'kniebeuge-band', 2], // Squats_-_With_Bands
-  ['Schulterdrücken mit Band', [], 'schulterdruecken-band', 2], // Shoulder_Press_-_With_Bands
-  ['Rumänisches Kreuzheben mit Band', [], 'kreuzheben-band', 2], // Band_Good_Morning
-  ['Pallof Press (Türanker)', [], 'pallof-press', 2], // Pallof_Press
-  ['Ausfallschritt rückwärts', [], 'ausfallschritt-rueckwaerts', 2], // Dumbbell_Rear_Lunge
-  ['Rudern Langhantel', [], 'rudern-langhantel', 2], // Bent_Over_Barbell_Row
-  ['Laufband Aufwärmen', [], 'laufband-gehen', 2], // Walking_Treadmill
+// [Übung, andere Namen mit demselben Bild, Dateiname]
+const ILLUSTRATIONEN = [
+  ['Bulgarian Split Squat', [], 'bulgarian-split-squat'],
+  ['Einarmiges Kurzhantelrudern', ['Einarmiges Kurzhantelrudern mit Halten', 'Einarmiges Rudern'], 'kurzhantelrudern-einarmig'],
+  ['Einarmiges Rudern Kettlebell', ['Einarmiges Rudern Kettlebell mit Halten'], 'rudern-kettlebell-einarmig'],
+  ['Liegestütze Füße erhöht', ['Liegestütze Füße erhöht mit Pause'], 'liegestuetze-fuesse-erhoeht'],
+  ['Liegestütze', ['Liegestütze (Studio)'], 'liegestuetze'],
+  ['Schulterdrücken Kurzhanteln', [], 'schulterdruecken-kurzhanteln'],
+  ['Einarmiges Schulterdrücken', [], 'schulterdruecken-einarmig'],
+  ['Goblet Squat', ['Anderthalb-Goblet-Squat'], 'goblet-squat'],
+  ['Hollow Hold', [], 'hollow-hold'],
+  ['Russian kettlebell swings', [], 'kettlebell-swings'],
+  ['Einbeiniges Kreuzheben Kettlebell', ['Einbeiniges Kreuzheben Kettlebell mit Pause', 'Einbeiniges Kreuzheben'], 'kreuzheben-einbeinig-kettlebell'],
+  ['Seitstütz mit Beinheben', [], 'seitstuetz-beinheben'],
+  ['Unterarmstütz', ['Unterarmstütz mit Armheben'], 'unterarmstuetz'],
+  ['Hüftbeuger-Dehnung im Halbkniestand', [], 'hueftbeuger-dehnung'],
+  ['Glute Bridge', ['Glute Bridge einbeinig'], 'glute-bridge'],
+  ['Dead Bug', [], 'dead-bug'],
+  ['Kniebeuge mit Band', [], 'kniebeuge-band'],
+  ['Rudern mit Band (Türanker)', [], 'rudern-band'],
+  ['Schulterdrücken mit Band', [], 'schulterdruecken-band'],
+  ['Rumänisches Kreuzheben mit Band', [], 'rdl-band'],
+  ['Pallof Press (Türanker)', [], 'pallof-press'],
+  ['Beinpresse', [], 'beinpresse'],
+  ['Kurzhantel-Bankdrücken', [], 'bankdruecken-kurzhanteln'],
+  ['Latzug', [], 'latzug'],
+  ['Kurzhantel-Schulterdrücken sitzend', [], 'schulterdruecken-sitzend'],
+  ['Rumänisches Kreuzheben Kurzhanteln', [], 'rdl-kurzhanteln'],
+  ['Seitheben', [], 'seitheben'],
+  ['Klimmzüge mit Band', [], 'klimmzuege-band'],
+  ['Schrägbankdrücken Kurzhanteln', [], 'schraegbankdruecken'],
+  ['Kabelrudern sitzend', [], 'kabelrudern'],
+  ['Beinbeuger Maschine', [], 'beinbeuger-maschine'],
+  ['Dips', ['Dips ohne Band'], 'dips'],
+  ['Hängendes Knieheben', [], 'haengendes-knieheben'],
 ];
 
-export const UEBUNGSBILDER = ZUORDNUNG.map(([name, aliase, datei, anzahl]) => ({
-  name, aliase, bilder: Array.from({ length: anzahl }, (_, i) => `bilder/uebungen/${datei}-${i + 1}.webp`),
-}));
+// Noch ohne eigenes Bild: je zwei Fotos (Start, Ende). Kommentar: Eintrag der Datenbank
+const FOTOS = [
+  ['Seitstütz', [], 'seitstuetz'], // Side_Bridge
+  ['Kreuzheben gestreckt', [], 'kreuzheben-kurzhantel'], // Stiff-Legged_Dumbbell_Deadlift
+  ['Ausfallschritt rückwärts', [], 'ausfallschritt-rueckwaerts'], // Dumbbell_Rear_Lunge
+  ['Rudern Langhantel', [], 'rudern-langhantel'], // Bent_Over_Barbell_Row
+  ['Laufband Aufwärmen', [], 'laufband-gehen'], // Walking_Treadmill
+];
+
+export const UEBUNGSBILDER = [
+  ...ILLUSTRATIONEN.map(([name, aliase, datei]) => ({ name, aliase, datei, quelle: QUELLE_EIGEN, bilder: [`${EIGENE}${datei}.webp`] })),
+  ...FOTOS.map(([name, aliase, datei]) => ({ name, aliase, datei, quelle: QUELLE_FOTO, bilder: [1, 2].map((n) => `${ORDNER}${datei}-${n}.webp`) })),
+];
+const VORHANDEN = new Set(UEBUNGSBILDER.flatMap((x) => x.bilder));
+
+/** Eigene Illustration: zeigt Start und Ende schon in einem Bild. */
+export const istIllustration = (pfad) => pfad.startsWith(EIGENE);
+
+/** Nur automatisch angelegt, noch ohne Texte oder eigene Angaben: darf in die Hauptübung übergehen. */
+const unberuehrt = (i) => String(i.id).startsWith('bild-') && !i.ohne_bilder && !i.aliase.length && !i.muskeln_haupt.length && !i.muskeln_hilf.length && !i.tipps.length && !i.fehler;
 
 /**
- * Trägt die mitgelieferten Fotos in die Übungsinfos ein (bei jedem Laden, beliebig oft wiederholbar).
- * Vorhandene Fotos, Tipps und Muskeln bleiben. Per Import geleerte Fotos (`ohne_bilder`) kommen nicht zurück.
+ * Trägt die mitgelieferten Bilder in die Übungsinfos ein (bei jedem Laden, beliebig oft wiederholbar).
+ * Ein eigenes Bild ersetzt die Fotos vollständig; Bilder, die es in der App nicht mehr gibt, fallen weg.
+ * Tipps und Muskeln bleiben. Per Import geleerte Bilder (`ohne_bilder`) kommen nicht zurück.
  */
 export function bilderEintragen(state) {
-  const fuelle = (info, bilder) => { if (!info.bilder.length && !info.ohne_bilder) Object.assign(info, { bilder: [...bilder], quelle_bild: BILD_QUELLE }); };
-  for (const { name, aliase, bilder } of UEBUNGSBILDER) {
+  for (const i of state.uebungsinfos) {
+    const da = i.bilder.filter((b) => !b.startsWith(ORDNER) || VORHANDEN.has(b));
+    if (da.length !== i.bilder.length) Object.assign(i, { bilder: da, ...(da.length ? {} : { quelle_bild: '' }) });
+  }
+  for (const { name, aliase, datei, bilder, quelle } of UEBUNGSBILDER) {
+    const fuelle = (info) => {
+      const ersetzen = quelle === QUELLE_EIGEN && info.bilder.some((b) => b.startsWith(ORDNER) && !istIllustration(b));
+      if ((ersetzen || !info.bilder.length) && !info.ohne_bilder) Object.assign(info, { bilder: [...bilder], quelle_bild: quelle });
+    };
     let info = infoMitNamen(state, name);
     if (!info && !uebungsinfo(state, name)) {
-      info = { ...neueUebungsinfo(name), id: `bild-${bilder[0].slice('bilder/uebungen/'.length, -'-1.webp'.length)}-${name.length}` };
+      info = { ...neueUebungsinfo(name), id: `bild-${datei}-${name.length}` };
       state.uebungsinfos.push(info);
     }
-    if (info) fuelle(info, bilder);
+    if (info) fuelle(info);
     for (const a of aliase) {
       const eigene = infoMitNamen(state, a);
-      if (eigene) fuelle(eigene, bilder);
-      else if (info && !uebungsinfo(state, a)) info.aliase.push(a);
+      if (eigene && !(info && unberuehrt(eigene))) { fuelle(eigene); continue; }
+      if (eigene) state.uebungsinfos.splice(state.uebungsinfos.indexOf(eigene), 1);
+      if (info && !uebungsinfo(state, a)) info.aliase.push(a);
     }
   }
 }

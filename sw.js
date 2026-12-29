@@ -3,7 +3,7 @@
 // UPDATE: VERSION erhöhen (gleich wie in js/version.js). Dann holt sich das iPhone beim
 // nächsten Öffnen alle Dateien neu. Neue Dateien müssen in DATEIEN stehen (ein Test prüft das).
 
-const VERSION = '1.50';
+const VERSION = '1.51';
 const CACHE = `fitness-${VERSION}`;
 const DATEIEN = [
   './',
@@ -74,6 +74,7 @@ const DATEIEN = [
   './js/thema.js',
   './js/ui/darstellung.js',
   './js/ui/schicken.js',
+  './js/ui/uebungsbild.js',
   './js/ui/bildschirme.js',
   './js/ui/bearbeiten.js',
   './js/ui/rezepte.js',
@@ -106,81 +107,62 @@ const DATEIEN = [
 // Wird ein vorhandenes Foto ausgetauscht, bekommt es einen neuen Dateinamen.
 const BILD_CACHE = 'uebungsbilder';
 const BILDER = [
+  './bilder/uebungen/eigene/bankdruecken-kurzhanteln.webp',
+  './bilder/uebungen/eigene/beinbeuger-maschine.webp',
+  './bilder/uebungen/eigene/beinpresse.webp',
+  './bilder/uebungen/eigene/bulgarian-split-squat.webp',
+  './bilder/uebungen/eigene/dead-bug.webp',
+  './bilder/uebungen/eigene/dips.webp',
+  './bilder/uebungen/eigene/glute-bridge.webp',
+  './bilder/uebungen/eigene/goblet-squat.webp',
+  './bilder/uebungen/eigene/haengendes-knieheben.webp',
+  './bilder/uebungen/eigene/hollow-hold.webp',
+  './bilder/uebungen/eigene/hueftbeuger-dehnung.webp',
+  './bilder/uebungen/eigene/kabelrudern.webp',
+  './bilder/uebungen/eigene/kettlebell-swings.webp',
+  './bilder/uebungen/eigene/klimmzuege-band.webp',
+  './bilder/uebungen/eigene/kniebeuge-band.webp',
+  './bilder/uebungen/eigene/kreuzheben-einbeinig-kettlebell.webp',
+  './bilder/uebungen/eigene/kurzhantelrudern-einarmig.webp',
+  './bilder/uebungen/eigene/latzug.webp',
+  './bilder/uebungen/eigene/liegestuetze-fuesse-erhoeht.webp',
+  './bilder/uebungen/eigene/liegestuetze.webp',
+  './bilder/uebungen/eigene/pallof-press.webp',
+  './bilder/uebungen/eigene/rdl-band.webp',
+  './bilder/uebungen/eigene/rdl-kurzhanteln.webp',
+  './bilder/uebungen/eigene/rudern-band.webp',
+  './bilder/uebungen/eigene/rudern-kettlebell-einarmig.webp',
+  './bilder/uebungen/eigene/schraegbankdruecken.webp',
+  './bilder/uebungen/eigene/schulterdruecken-band.webp',
+  './bilder/uebungen/eigene/schulterdruecken-einarmig.webp',
+  './bilder/uebungen/eigene/schulterdruecken-kurzhanteln.webp',
+  './bilder/uebungen/eigene/schulterdruecken-sitzend.webp',
+  './bilder/uebungen/eigene/seitheben.webp',
+  './bilder/uebungen/eigene/seitstuetz-beinheben.webp',
+  './bilder/uebungen/eigene/unterarmstuetz.webp',
   './bilder/uebungen/ausfallschritt-rueckwaerts-1.webp',
   './bilder/uebungen/ausfallschritt-rueckwaerts-2.webp',
-  './bilder/uebungen/bankdruecken-kurzhantel-1.webp',
-  './bilder/uebungen/bankdruecken-kurzhantel-2.webp',
-  './bilder/uebungen/beinbeuger-liegend-1.webp',
-  './bilder/uebungen/beinbeuger-liegend-2.webp',
-  './bilder/uebungen/beinpresse-1.webp',
-  './bilder/uebungen/beinpresse-2.webp',
-  './bilder/uebungen/bulgarian-split-squat-1.webp',
-  './bilder/uebungen/bulgarian-split-squat-2.webp',
-  './bilder/uebungen/dead-bug-1.webp',
-  './bilder/uebungen/dead-bug-2.webp',
-  './bilder/uebungen/dips-1.webp',
-  './bilder/uebungen/dips-2.webp',
-  './bilder/uebungen/glute-bridge-1.webp',
-  './bilder/uebungen/glute-bridge-2.webp',
-  './bilder/uebungen/glute-bridge-einbeinig-1.webp',
-  './bilder/uebungen/glute-bridge-einbeinig-2.webp',
-  './bilder/uebungen/goblet-squat-1.webp',
-  './bilder/uebungen/goblet-squat-2.webp',
-  './bilder/uebungen/hueftbeuger-dehnung-1.webp',
-  './bilder/uebungen/hueftbeuger-dehnung-2.webp',
-  './bilder/uebungen/kabelrudern-sitzend-1.webp',
-  './bilder/uebungen/kabelrudern-sitzend-2.webp',
-  './bilder/uebungen/kettlebell-swing-1.webp',
-  './bilder/uebungen/kettlebell-swing-2.webp',
-  './bilder/uebungen/klimmzuege-band-1.webp',
-  './bilder/uebungen/klimmzuege-band-2.webp',
-  './bilder/uebungen/kniebeuge-band-1.webp',
-  './bilder/uebungen/kniebeuge-band-2.webp',
-  './bilder/uebungen/knieheben-haengend-1.webp',
-  './bilder/uebungen/knieheben-haengend-2.webp',
-  './bilder/uebungen/kreuzheben-band-1.webp',
-  './bilder/uebungen/kreuzheben-band-2.webp',
-  './bilder/uebungen/kreuzheben-einbeinig-1.webp',
-  './bilder/uebungen/kreuzheben-einbeinig-2.webp',
   './bilder/uebungen/kreuzheben-kurzhantel-1.webp',
   './bilder/uebungen/kreuzheben-kurzhantel-2.webp',
-  './bilder/uebungen/latzug-1.webp',
-  './bilder/uebungen/latzug-2.webp',
   './bilder/uebungen/laufband-gehen-1.webp',
   './bilder/uebungen/laufband-gehen-2.webp',
-  './bilder/uebungen/liegestuetze-1.webp',
-  './bilder/uebungen/liegestuetze-2.webp',
-  './bilder/uebungen/liegestuetze-fuesse-erhoeht-1.webp',
-  './bilder/uebungen/liegestuetze-fuesse-erhoeht-2.webp',
-  './bilder/uebungen/pallof-press-1.webp',
-  './bilder/uebungen/pallof-press-2.webp',
-  './bilder/uebungen/rudern-kettlebell-1.webp',
-  './bilder/uebungen/rudern-kettlebell-2.webp',
-  './bilder/uebungen/rudern-kurzhantel-1.webp',
-  './bilder/uebungen/rudern-kurzhantel-2.webp',
   './bilder/uebungen/rudern-langhantel-1.webp',
   './bilder/uebungen/rudern-langhantel-2.webp',
-  './bilder/uebungen/schraegbankdruecken-kurzhantel-1.webp',
-  './bilder/uebungen/schraegbankdruecken-kurzhantel-2.webp',
-  './bilder/uebungen/schulterdruecken-band-1.webp',
-  './bilder/uebungen/schulterdruecken-band-2.webp',
-  './bilder/uebungen/schulterdruecken-einarmig-1.webp',
-  './bilder/uebungen/schulterdruecken-einarmig-2.webp',
-  './bilder/uebungen/schulterdruecken-sitzend-1.webp',
-  './bilder/uebungen/schulterdruecken-sitzend-2.webp',
-  './bilder/uebungen/schulterdruecken-stehend-1.webp',
-  './bilder/uebungen/schulterdruecken-stehend-2.webp',
-  './bilder/uebungen/seitheben-1.webp',
-  './bilder/uebungen/seitheben-2.webp',
   './bilder/uebungen/seitstuetz-1.webp',
   './bilder/uebungen/seitstuetz-2.webp',
-  './bilder/uebungen/unterarmstuetz-1.webp',
 ];
 
 async function speichereBilder() {
   const c = await caches.open(BILD_CACHE);
   const da = new Set((await c.keys()).map((r) => r.url));
   await c.addAll(BILDER.filter((b) => !da.has(new URL(b, self.location.href).href)));
+}
+
+/** Bilder, die nicht mehr zur App gehören, vom Gerät entfernen. */
+async function raeumeBilder() {
+  const c = await caches.open(BILD_CACHE);
+  const soll = new Set(BILDER.map((b) => new URL(b, self.location.href).href));
+  await Promise.all((await c.keys()).filter((r) => !soll.has(r.url)).map((r) => c.delete(r)));
 }
 
 self.addEventListener('install', (e) => {
@@ -196,6 +178,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
       .then((namen) => Promise.all(namen.filter((n) => n.startsWith('fitness-') && n !== CACHE).map((n) => caches.delete(n))))
+      .then(raeumeBilder)
       .then(() => self.clients.claim()),
   );
 });
