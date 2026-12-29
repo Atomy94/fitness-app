@@ -327,7 +327,7 @@ Nur gelieferte Felder ändern sich. Verweist der Eintrag auf eine Einheit, die e
 | `muskeln_haupt`, `muskeln_hilf` | Liste | nur Namen aus der festen Liste unten; jeder Muskel nur einmal |
 | `tipps` | Liste von Texten | 2–4 kurze Sätze (mehr als 4 ist ein Fehler) |
 | `fehler` | Text | ein typischer Fehler |
-| `bilder` | Liste von Pfaden | nur Bilder, die mit der App ausgeliefert werden (z. B. `bilder/uebungen/name-1.jpg`), meist Start und Ende; Internet-Adressen sind ein Fehler |
+| `bilder` | Liste von Pfaden | nur Bilder, die mit der App ausgeliefert werden (z. B. `bilder/uebungen/name-1.webp`), meist Start und Ende; Internet-Adressen sind ein Fehler. Ab 1.50 trägt die App ihre mitgelieferten Fotos selbst ein, das Feld wird normalerweise nicht gebraucht. `[]` entfernt die Fotos dauerhaft |
 | `quelle_bild` | Text | z. B. „Free Exercise DB“ oder leer |
 
 **Muskeln:** Brust, vordere Schulter, seitliche Schulter, hintere Schulter, Trizeps, Bizeps, Unterarme, Trapez, Latissimus, oberer Rücken, unterer Rücken, gerade Bauchmuskeln, seitliche Bauchmuskeln, Gesäß, Quadrizeps, hintere Oberschenkel, Adduktoren, Abduktoren, Waden, Hüftbeuger.

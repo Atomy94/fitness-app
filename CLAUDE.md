@@ -48,6 +48,7 @@ index.html              Grundgerüst, untere Navigation
 manifest.webmanifest    PWA-Angaben
 sw.js                   Service Worker (Offline-Cache, Version)
 css/app.css             gesamtes Aussehen; oben der Variablen-Block des Design-Systems (nur dunkel)
+bilder/uebungen/        Übungsfotos (WebP, max. 600 px) aus der Free Exercise DB, Public Domain
 icons/                  App-Symbole und Startbilder (erzeugt von tools/make-icons.mjs)
 js/app.js               Einstieg, Navigation (#heute, #essen, #training/…, #fortschritt, #kalender, #schlaf, #trends, #tag/DATUM, #fotos, #rezepte, #lebensmittel, #checkin, #cloud, #mehr/… inkl. #mehr/modus)
 js/store.js             Datenstand im Speicher, Speichern, Wechsel echte Daten/Testdaten
@@ -70,6 +71,7 @@ js/core/                REINE LOGIK ohne Bildschirm-Code (in Node testbar)
   vergleich.js          Yazio gegen App je Tag, durchschnittliche Abweichung, Anzahl und Uhrzeiten der Einträge
   ereignisse.js         Ereignisse und Phasen: phasen() (Ereignisse + Modus-Zeiträume), phasenFlaechen(), beschriftungen(), Prüfung
   uebungsinfo.js        Übungsinfos: feste Muskelliste, Zuordnung über Name/Aliase, Import übernehmen, was noch fehlt
+  uebungsbilder.js      Mitgelieferte Übungsfotos: Zuordnung Übung → Dateien, Eintragen in die Übungsinfos
   trends.js             Trends: Zeitraum- und Reihen-Auswahl, 7-Tage-Schnitte, Korridor, Krafteinheiten je Woche, Werte eines Tages
   monate.js             Monatsvergleich: Werte je Kalendermonat, Pfeile (gut/schlecht), Text für Claude
   kraftfamilien.js      Startwerte des Kraft-Index: Familien, Vergleichsgruppen, Varianten- und Bandfaktoren
@@ -299,9 +301,11 @@ Vollständige Beschreibung: **IMPORT-FORMAT.md**. Kurzfassung:
 
 ## Übungsinfos (seit 1.49, `js/core/uebungsinfo.js`; Auftrag in 4 Punkten, Zurück-Stand: Git-Tag `vor-uebungsinfos`)
 
-- **Stand:** 1 Datenmodell und Import (1.49, fertig) · 2 Bilder aus der Free Exercise DB (offen; Zuordnung zuerst dem Nutzer zeigen) · 3 eigene Muskelkarte als SVG (offen) · 4 Knopf „ⓘ“ mit Fenster (offen).
+- **Stand:** 1 Datenmodell und Import (1.49, fertig) · 2 Bilder aus der Free Exercise DB (1.50, fertig; Zuordnung vom Nutzer am 29.12.2026 freigegeben) · 3 eigene Muskelkarte als SVG (offen) · 4 Knopf „ⓘ“ mit Fenster (offen).
 - **Zuordnung immer über `uebungsinfo(state, name)`:** eigener Name vor Alias, verglichen mit `uebungsSchluessel()`. Nie ähnliche Namen raten.
 - **Muskelnamen nur aus `MUSKELN`.** Ein Muskel steht nie gleichzeitig in Haupt und Hilf.
+- **Fotos:** `bilderEintragen()` läuft in `ergaenze()` bei jedem Laden und füllt nur leere `bilder`; Varianten mit gleicher Ausführung („mit Pause“, „mit Halten“) werden Aliase. Per Import geleerte Fotos (`ohne_bilder: true`) kommen nicht zurück. Bewusst ohne Foto: Hollow Hold, Hampelmänner, Rudern mit Band.
+- **Foto ergänzen:** WebP nach `bilder/uebungen/` (JPG ist wegen der Fortschrittsfotos gesperrt), in `uebungsbilder.js` und in `BILDER` (`sw.js`) eintragen. Der Service Worker hält Fotos in einem eigenen Speicher `uebungsbilder`, damit Updates sie nicht neu laden: Ausgetauschtes Foto = neuer Dateiname.
 - **Offline:** Bilder nur als mitgelieferte Dateien (`istBildPfad()` lehnt Internet-Adressen ab). Einzige erlaubte Bildquelle: Free Exercise DB (Public Domain), ohne deren englische Texte.
 
 ## Claude-Verbindung über Dropbox (seit 1.2)

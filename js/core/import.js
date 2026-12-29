@@ -262,7 +262,7 @@ function pruefeTextliste(typ, wert, wo, fehler) {
   wert.forEach((x, i) => {
     const w = `${wo}[${i + 1}]`;
     if (typeof x !== 'string' || !x.trim()) { fehler.push(`${w}: muss ein Text sein.`); return; }
-    if (typ === 'bildpfade' && !istBildPfad(x)) { fehler.push(`${w}: ${JSON.stringify(x)} ist kein Bild in der App (Pfad wie "bilder/uebungen/name-1.jpg", keine Internet-Adresse).`); return; }
+    if (typ === 'bildpfade' && !istBildPfad(x)) { fehler.push(`${w}: ${JSON.stringify(x)} ist kein Bild in der App (Pfad wie "bilder/uebungen/name-1.webp", keine Internet-Adresse).`); return; }
     const v = typ === 'muskeln' ? muskelName(x) : x.trim();
     if (!v) { fehler.push(`${w}: unbekannter Muskel ${JSON.stringify(x)}. Erlaubt: ${MUSKELN.join(', ')}.`); return; }
     if (!aus.includes(v)) aus.push(v);

@@ -1,5 +1,5 @@
 // Übungsinfos: Ausführung und Muskeln je Übung (Sammlung "uebungsinfos", unabhängig von den Einheiten).
-// Eintrag: { id, name, aliase[], bilder[], muskeln_haupt[], muskeln_hilf[], tipps[], fehler, quelle_bild }
+// Eintrag: { id, name, aliase[], bilder[], muskeln_haupt[], muskeln_hilf[], tipps[], fehler, quelle_bild, ohne_bilder (true = Fotos per Import entfernt) }
 // Zuordnung nur über den Übungsnamen, sonst über "aliase". Es wird nichts geraten.
 
 import { neueId, uebungsName, uebungsSchluessel } from './state.js';
@@ -61,6 +61,9 @@ export function infoEintragen(state, e) {
     felder.push({ feld, alt: text(feld, info[feld]), neu: text(feld, q[feld]) });
     info[feld] = q[feld];
   }
+
+  // Bewusst geleert: Die mitgelieferten Fotos (js/core/uebungsbilder.js) kommen dann nicht zurück
+  if (e.bilder) { if (e.bilder.length) delete info.ohne_bilder; else info.ohne_bilder = true; }
 
   // Jeder Name gehört zu genau einer Info, sonst wäre die Zuordnung Zufall
   for (const n of [info.name, ...info.aliase]) {

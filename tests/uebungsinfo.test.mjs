@@ -6,6 +6,8 @@ import { leseImport, verarbeite, KOPF } from '../js/core/import.js';
 import { MUSKELN, uebungsinfo, alleUebungen, fehltBei, istBildPfad } from '../js/core/uebungsinfo.js';
 import { uebungenDatei, sicherungText, DATEI } from '../js/core/claude-dateien.js';
 import { ergaenze, SAMMLUNGEN } from '../js/core/state.js';
+import { UEBUNGSBILDER, bilderEintragen } from '../js/core/uebungsbilder.js';
+import { readFileSync, readdirSync } from 'node:fs';
 import { demoState } from '../js/core/demo.js';
 import { stand, kraft, MO } from './hilfe.mjs';
 
@@ -99,11 +101,53 @@ test('uebungen.md: alle Übungen aller Einheiten je einmal, mit dem, was fehlt',
   assert.match(uebungenDatei(stand(), '2026-12-29'), /\(noch keine\)/);
 });
 
-test('Sammlung: in der Sicherung, ältere Stände bekommen eine leere Liste, Testdaten sind gültig', () => {
+test('Sammlung: in der Sicherung, ältere Stände bekommen sie dazu, Testdaten sind gültig', () => {
   assert.ok(SAMMLUNGEN.includes('uebungsinfos'));
-  assert.deepEqual(ergaenze(stand(), '2026-12-29').uebungsinfos, []);
+  const alt = ergaenze(stand(), '2026-12-29').uebungsinfos; // ältere Stände bekommen die Sammlung mit den Fotos
+  assert.equal(alt.length, UEBUNGSBILDER.length);
   assert.equal(JSON.parse(sicherungText(rein(stand(), VOLL).state, 'x')).daten.uebungsinfos[0].name, 'Liegestütze');
   const demo = demoState('2026-12-29');
   assert.ok(demo.uebungsinfos.length);
   for (const { id, ...i } of demo.uebungsinfos) assert.equal(rein(demo, i).posten[0].art, 'gleich');
+});
+
+test('Fotos: jede Datei ist da, klein, offline gespeichert und wird benutzt', () => {
+  const benutzt = [...new Set(UEBUNGSBILDER.flatMap((x) => x.bilder))].sort();
+  const dateien = readdirSync('bilder/uebungen').map((f) => `bilder/uebungen/${f}`).sort();
+  assert.deepEqual(benutzt, dateien);
+  const sw = readFileSync('sw.js', 'utf8').split('const BILDER = [')[1].split('];')[0];
+  assert.deepEqual([...sw.matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]).sort(), dateien);
+  let summe = 0;
+  for (const d of dateien) {
+    const b = readFileSync(d);
+    assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), 'RIFFWEBP', d);
+    assert.ok(istBildPfad(d) && b.length < 60000, d);
+    summe += b.length;
+  }
+  assert.ok(summe < 2e6);
+  assert.match(readFileSync('js/ui/mehr.js', 'utf8'), /Übungsfotos: Free Exercise DB \(Public Domain\)/);
+  const namen = UEBUNGSBILDER.flatMap((x) => [x.name, ...x.aliase]);
+  assert.equal(new Set(namen).size, namen.length);
+});
+
+test('Fotos eintragen: Varianten, Wiederholen ändert nichts, Vorhandenes bleibt, geleert bleibt geleert', () => {
+  const s = ergaenze(stand(), '2026-12-29');
+  const fotos = (st, n) => uebungsinfo(st, n)?.bilder ?? null;
+  assert.deepEqual(fotos(s, 'Liegestütze'), ['bilder/uebungen/liegestuetze-1.webp', 'bilder/uebungen/liegestuetze-2.webp']);
+  assert.match(fotos(s, 'Liegestütze Füße erhöht mit Pause')[0], /fuesse-erhoeht/);
+  assert.equal(uebungsinfo(s, 'Beinbeuger Maschine').quelle_bild, 'Free Exercise DB');
+  for (const n of ['Hollow Hold', 'Hampelmänner', 'Rudern mit Band (Türanker)']) assert.equal(fotos(s, n), null, n);
+  const vorher = JSON.stringify(s.uebungsinfos);
+  bilderEintragen(s);
+  assert.equal(JSON.stringify(s.uebungsinfos), vorher);
+  assert.equal(new Set(s.uebungsinfos.map((i) => i.id)).size, s.uebungsinfos.length);
+  // Infos von Claude: Fotos kommen dazu, Texte bleiben; eine Variante mit eigener Info bekommt sie auch
+  const c = ergaenze(rein(stand(), { name: 'Goblet Squat', tipps: ['A.', 'B.'] }, { name: 'Dips ohne Band', fehler: 'X' }, { name: 'Seitheben', bilder: [] }, { name: 'Latzug', bilder: ['bilder/uebungen/dips-1.webp'], quelle_bild: '' }).state, '2026-12-29');
+  assert.deepEqual([uebungsinfo(c, 'Goblet Squat').tipps, fotos(c, 'Goblet Squat').length], [['A.', 'B.'], 2]);
+  assert.deepEqual([uebungsinfo(c, 'Dips ohne Band').fehler, fotos(c, 'Dips ohne Band').length], ['X', 2]);
+  assert.deepEqual(fotos(c, 'Seitheben'), []);
+  assert.deepEqual(fotos(c, 'Latzug'), ['bilder/uebungen/dips-1.webp']);
+  // Eine Übung, die schon als Alias zugeordnet ist, bekommt keine zweite Info
+  const a = ergaenze(rein(stand(), { name: 'Meine Kniebeuge', aliase: ['Goblet Squat'] }).state, '2026-12-29');
+  assert.equal(uebungsinfo(a, 'Goblet Squat').name, 'Meine Kniebeuge');
 });

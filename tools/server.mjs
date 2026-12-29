@@ -6,9 +6,9 @@ import { extname, join, normalize, resolve } from 'node:path';
 
 const PORT = Number(process.env.PORT) || 5173;
 const WURZEL = resolve('.');
-const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
+const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 // Nur die App-Dateien ausliefern – niemals persönliche Daten aus dem Projektordner.
-const ERLAUBT = /^(index\.html|manifest\.webmanifest|sw\.js|(css|js|icons)[\\/].+)$/;
+const ERLAUBT = /^(index\.html|manifest\.webmanifest|sw\.js|(css|js|icons|bilder)[\\/].+)$/;
 
 createServer(async (anfrage, antwort) => {
   let pfad = decodeURIComponent(new URL(anfrage.url, 'http://x').pathname).replace(/^\/+/, '');
