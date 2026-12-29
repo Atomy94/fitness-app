@@ -2,12 +2,13 @@
 
 import { S, speichern, heuteIso } from '../store.js';
 import { kmText, dauerText as cardioDauer } from '../core/cardio.js';
-import { h, karte, zahlFeld, textFeld, wahl, punkt, marke, STATUS_TEXT } from './dom.js';
+import { h, karte, zahlFeld, dauerFeld, textFeld, wahl, punkt, marke, STATUS_TEXT } from './dom.js';
 import { quelleAm } from '../core/essen.js';
 import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
 import { nacht, dauerText } from '../core/schlaf.js';
+import { schlafMarke } from './schlaf.js';
 import { neueId, merkeHerkunft, setzeVonHand } from '../core/state.js';
 import { FELD_NAMEN } from '../core/import.js';
 import { fmt } from '../core/zahl.js';
@@ -66,9 +67,9 @@ export function tagFormular(datum, { voll = false, onChange = () => {} } = {}) {
     h('div', { class: 'raster2' },
       z('Gewicht', 'gewicht_kg', 'kg', { min: 20, max: 400, stellen: 1 }),
       z('Schritte', 'schritte', null, { ganz: true, min: 0, max: 200000 }),
-      voll ? z('Schlaf (Korrektur)', 'schlaf_h', 'Std.', { min: 0, max: 24 }) : null,
       voll ? zahlFeld({ label: 'Bauchumfang', wert: bauchAm(datum) ? bauchAm(datum).bauch_cm : null, einheit: 'cm', min: 30, max: 250, onChange: (w) => { setzeBauch(datum, w); onChange(); } }) : null,
     ),
+    voll ? dauerFeld({ label: 'Schlaf (Korrektur)', wert: tag.schlaf_h, onChange: feld('schlaf_h') }) : null,
     wahl({ label: 'Stress (1 = entspannt, 10 = sehr hoch)', werte: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], wert: tag.stress, onChange: feld('stress') }),
     wahl({ label: 'Kreatin genommen', werte: [true, false], texte: ['Ja', 'Nein'], wert: tag.kreatin, onChange: feld('kreatin') }),
     istFussballtag ? wahl({ label: 'Fußball hat stattgefunden', werte: [true, false], texte: ['Ja', 'Nein, ausgefallen'], wert: tag.fussball, onChange: feld('fussball') }) : null,
@@ -97,7 +98,7 @@ function schlafText(datum) {
 }
 
 /** Die drei Bereiche eines Tages mit allen Einzelwerten. */
-export function bereicheDetail(datum) {
+export function bereicheDetail(datum, nachher) {
   const b = tagBewertung(S.state, datum, heuteIso());
   const t = b.tag;
   const k = b.ziele.kcal;
@@ -108,7 +109,7 @@ export function bereicheDetail(datum) {
   const herkunft = (S.state.tage[datum] || {}).herkunft || {};
   const importZaehlt = quelleAm(S.state, datum) === 'import';
   const auto = (feld) => herkunft[feld] === 'auto';
-  const schlafDa = ['schlaf_h', 'einschlafen', 'aufwachen', 'ruhepuls', 'hrv_ms', 'schlaf_qualitaet'].filter((f) => (S.state.tage[datum] || {})[f] !== undefined);
+  const schlafDa = ['einschlafen', 'aufwachen', 'ruhepuls', 'hrv_ms', 'schlaf_qualitaet'].filter((f) => (S.state.tage[datum] || {})[f] !== undefined);
   const schlafAuto = schlafDa.filter(auto);
   const schlaf = schlafText(datum);
   const bauch = bauchAm(datum);
@@ -150,7 +151,7 @@ export function bereicheDetail(datum) {
     h('ul', { class: 'liste' },
       wertZeile('Gewicht', g(t.gewicht_kg, 'kg', 1), null, null, auto('gewicht_kg')),
       bauch && typeof bauch.bauch_cm === 'number' ? wertZeile('Bauchumfang', g(bauch.bauch_cm, 'cm', 1), null, null, auto('bauch_cm')) : null,
-      wertZeile('Schlaf (Nacht zu diesem Tag)', schlaf.dauer, null, [schlaf.rest, schlafAuto.length && schlafAuto.length < schlafDa.length ? `auto: ${schlafAuto.map((f) => FELD_NAMEN[f]).join(', ')}` : ''].filter(Boolean).join(' · ') || null, schlafDa.length > 0 && schlafAuto.length === schlafDa.length),
+      wertZeile(['Schlaf (Nacht zu diesem Tag)', schlafMarke(datum, nachher)], schlaf.dauer, null, [schlaf.rest, schlafAuto.length && schlafAuto.length < schlafDa.length ? `auto: ${schlafAuto.map((f) => FELD_NAMEN[f]).join(', ')}` : ''].filter(Boolean).join(' · ') || null, schlafDa.length > 0 && schlafAuto.length === schlafDa.length),
       wertZeile('Stress', t.stress === undefined ? '–' : `${t.stress}/10`, null, null, auto('stress')),
       t.notiz ? wertZeile('Notiz', '', null, t.notiz, auto('notiz')) : null,
     ),
@@ -168,7 +169,7 @@ export function tagScreen([datum]) {
     oben.replaceChildren(...[
       karte('Tageswertung', wertungBlock({ prozent: w.prozent, bereiche: w.bereiche, schwelle: w.schwelle, vorlaeufig: w.vorlaeufig && w.gewertet, status: { ernaehrung: bw.ernaehrung, training: bw.training, schritte: bw.schritte }, leerText: datum > heuteIso() ? 'liegt in der Zukunft' : 'ohne Ernährungsdaten nicht gewertet' })),
       streak(S.state, heuteIso()).joker.includes(datum) ? h('div', { class: 'hinweis ruhig' }, h('b', null, 'Joker-Tag'), h('small', null, 'Kein guter Tag, aber der eine Joker der Woche hat den Streak gehalten. Der Tag zählt nicht mit.')) : null,
-      ...bereicheDetail(datum),
+      ...bereicheDetail(datum, () => { zeichneOben(); zeichneFormular(); }),
     ].filter(Boolean)); // replaceChildren würde null als Text „null“ zeigen
   };
   const zeichneFormular = () => formular.replaceChildren(tagFormular(datum, { voll: true, onChange: (allesNeu) => { zeichneOben(); if (allesNeu) zeichneFormular(); } }));

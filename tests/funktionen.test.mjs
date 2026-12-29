@@ -15,7 +15,7 @@ const FUNKTIONEN = {
   tempo: ['Tempo und Prognose', 'Noch keine verlässliche Prognose', 'Zielpfad'],
   trends: ['Alles auf einer Zeitachse', 'Tag öffnen', 'Zeitraum'],
   kalender: ['Diese Woche', 'Verlauf der Wochenwertungen'],
-  schlaf: ['Diese Woche', 'Ruhepuls', 'HRV', 'Stress', 'Wie lange hast du ca. geschlafen?'],
+  schlaf: ['Diese Woche', 'Ruhepuls', 'HRV', 'Stress', 'Geschlafen', 'Wert vom Band verwenden'],
   fotos: ['Überblenden', 'Datum ändern', 'Foto löschen', 'Erinnern nach'],
   mehr: ['Produktdaten: Open Food Facts, Lizenz ODbL', 'Blutwert eintragen', 'Supplement hinzufügen', 'Zeitraum eintragen', 'Heute beenden', 'Sicherung erstellen', 'Wiederherstellen', 'health-data.json importieren', 'Export: 4 Wochen', 'Export: alles', 'Testdaten anzeigen', 'Alle Daten löschen', 'Snack', 'Bänder'],
   ereignisse: ['Ereignis anlegen', 'Ereignis löschen', 'Automatisch aus dem Modus'],

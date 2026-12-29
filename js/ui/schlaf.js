@@ -1,13 +1,14 @@
 // Bildschirm "Schlaf": letzte Nacht mit Phasen, Wochenschnitt, Verläufe (Dauer, Ruhepuls, HRV, Stress), Liste der Nächte.
 // Außerdem die kompakte Schlaf-Karte für "Heute". Schlaf wird nur angezeigt, nicht bewertet.
 
-import { S, heuteIso, speichern, neu } from '../store.js';
-import { h, karte, diagramm, zahlFeld } from './dom.js';
-import { setzeVonHand } from '../core/state.js';
+import { S, heuteIso, speichern, neu, meldung } from '../store.js';
+import { h, karte, diagramm, dauerFeld } from './dom.js';
+import { bestaetige } from './bausteine.js';
+import { setzeVonHand, merkeHerkunft } from '../core/state.js';
 import { symbol } from './symbole.js';
 import { fmt } from '../core/zahl.js';
 import { plusTage, montag, deMitTag, de } from '../core/datum.js';
-import { nacht, phasenAnteile, schlafWoche, schlafVerlauf, schlafBedarf, dauerText, minText } from '../core/schlaf.js';
+import { nacht, phasenAnteile, schlafWoche, schlafVerlauf, schlafBedarf, dauerText, dauerKurz, minText, schlafHerkunft, zurueckgehalten } from '../core/schlaf.js';
 
 // Vorzeichen; was gerundet 0 ergibt, heißt „gleich“
 const vz = (n, stellen = 1) => { const r = Math.round(n * 10 ** stellen) / 10 ** stellen; return r === 0 ? '±0' : (r > 0 ? '+' : '') + fmt(r, stellen, true); };
@@ -29,32 +30,47 @@ function phasenBalken(n) {
   );
 }
 
-/** Selbst eingetragen, solange keine Messung mit Uhrzeiten oder Phasen da ist (bis das Band da ist). */
+/** Keine Uhrzeiten und keine Phasen: Die Dauer lässt sich direkt auf der Karte eintragen. */
 const ohneMessung = (n) => !n || (!n.einschlafen && !n.aufwachen && !n.phasen.length);
 
 function schlafEingabe(datum, n, nachher) {
-  return h('div', { class: 'abstand' },
-    zahlFeld({
-      label: n ? 'Geschlafen (ca.)' : 'Wie lange hast du ca. geschlafen?', einheit: 'Std.', wert: n ? n.stunden : null,
-      platzhalter: 'z. B. 7,5', min: 0, max: 24, stellen: 2,
-      onChange: (w) => {
-        setzeVonHand(S.state, datum, 'schlaf_h', w);
-        speichern('tage');
-        nachher();
-      },
-    }),
-    h('p', { class: 'klein' }, 'Bis das Band misst, reicht ein Schätzwert. Dein Wert bleibt stehen. Soll eine Messung aus dem Kurzbefehl gelten, leere das Feld.'));
+  return h('div', { class: 'abstand' }, dauerFeld({
+    label: 'Geschlafen', wert: n ? n.stunden : null, onFertig: nachher,
+    onChange: (w) => { setzeVonHand(S.state, datum, 'schlaf_h', w); speichern('tage'); },
+  }));
+}
+
+/** „Wert vom Band verwenden“: leert die Handeingabe und setzt den zurückgehaltenen Messwert ein, falls die App ihn kennt. */
+async function bandWertNehmen(datum, nachher) {
+  const wert = S.modus === 'echt' && S.cloud ? zurueckgehalten(S.cloud.protokoll, datum) : null;
+  const frage = wert !== null ? `Das Band hat ${dauerText(wert)} gemessen. Deine Eingabe wird ersetzt.`
+    : 'Deine Eingabe wird geleert. Danach gilt die Messung vom Band. Fehlt sie noch, kommt sie mit dem nächsten Kurzbefehl.';
+  if (!await bestaetige(`Wert vom Band verwenden? ${frage}`, 'Wert vom Band verwenden')) return;
+  setzeVonHand(S.state, datum, 'schlaf_h', null);
+  if (wert !== null) { S.state.tage[datum].schlaf_h = wert; merkeHerkunft(S.state, datum, 'schlaf_h', 'auto'); }
+  speichern('tage');
+  const n = nacht(S.state, datum);
+  meldung(n && n.stunden !== null ? `Vom Band: ${dauerText(n.stunden)}` : 'Eingabe geleert. Der Wert vom Band kommt mit dem nächsten Kurzbefehl.');
+  nachher();
+}
+
+/** Kleines Kennzeichen an der Schlafdauer: „von Hand“ (antippbar) oder „vom Band“. Ohne bekannte Herkunft nichts. */
+export function schlafMarke(datum, nachher = neu) {
+  const woher = schlafHerkunft(S.state, datum);
+  if (woher === 'band') return h('span', { class: 'herkunft' }, 'vom Band');
+  if (woher !== 'hand') return null;
+  return h('button', { type: 'button', class: 'herkunft', 'aria-label': 'von Hand eingetragen. Wert vom Band verwenden', onclick: () => bandWertNehmen(datum, nachher) }, 'von Hand');
 }
 
 const zeiten = (n) => (n.einschlafen || n.aufwachen ? `${n.einschlafen || '?'} – ${n.aufwachen || '?'} Uhr` : '');
 
-function nachtKopf(n) {
+function nachtKopf(n, nachher = neu) {
   const extra = [n.ruhepuls !== null ? `Ruhepuls ${fmt(n.ruhepuls)}` : null, n.hrv !== null ? `HRV ${fmt(n.hrv)} ms` : null].filter(Boolean).join(' · ');
   return [
     h('div', { class: 'zeile' },
       h('span', { class: 'kachel k-schlaf gross' }, symbol('ruhe')),
       h('div', { class: 'wachs' },
-        h('div', { class: 'schlaf-zahl' }, dauerText(n.stunden)),
+        h('div', { class: 'schlaf-zahl' }, dauerText(n.stunden), schlafMarke(n.datum, nachher)),
         zeiten(n) ? h('div', { class: 'klein' }, zeiten(n)) : null,
         extra ? h('div', { class: 'klein' }, extra) : null),
     ),
@@ -66,7 +82,7 @@ function nachtKopf(n) {
 function dauerDiagramm(bis, anzahl, hoehe) {
   const v = schlafVerlauf(S.state, bis, anzahl);
   const bedarf = schlafBedarf(S.state, bis);
-  return diagramm({ hoehe, stellen: 1, einheit: 'Std.', ablesen: { einheit: 'Std.' }, baender: bedarf ? [{ von: bedarf, bis: null }] : [], hLinien: bedarf ? [{ y: bedarf, text: `Bedarf ${fmt(bedarf, 1)}` }] : [], serien: [
+  return diagramm({ hoehe, zahlText: dauerKurz, einheit: 'Std.', ablesen: { einheit: 'Std.' }, baender: bedarf ? [{ von: bedarf, bis: null }] : [], hLinien: bedarf ? [{ y: bedarf, text: `Bedarf ${dauerKurz(bedarf)}` }] : [], serien: [
     { name: 'Nächte', klasse: 'cg', punkte: v.punkte.map((p) => ({ x: p.datum, y: p.stunden })), linie: false, radius: 3 },
     { name: '7-Tage-Schnitt', klasse: 'c1', punkte: v.schnitt7.map((p) => ({ x: p.datum, y: p.wert })), punkteZeigen: false, dick: 3 },
   ] });
@@ -79,7 +95,7 @@ export function schlafKarte(d, nachher = neu) {
   const eingabe = ohneMessung(n) ? schlafEingabe(d, n, nachher) : null;
   if (!n) return karte('Schlaf letzte Nacht', eingabe, link);
   const hatWoche = schlafVerlauf(S.state, d, 7).punkte.filter((p) => p.stunden !== null).length > 1;
-  return karte('Schlaf letzte Nacht', nachtKopf(n), hatWoche ? h('div', { class: 'abstand' }, dauerDiagramm(d, 7, 130)) : null, eingabe, link);
+  return karte('Schlaf letzte Nacht', nachtKopf(n, nachher), hatWoche ? h('div', { class: 'abstand' }, dauerDiagramm(d, 7, 130)) : null, eingabe, link);
 }
 
 function wocheKarte(d) {
@@ -138,7 +154,7 @@ export function schlafScreen() {
   const knoten = h('div', null,
     heuteN && ohneMessung(heuteN) ? null : (ohneMessung(heuteN) ? karte('Letzte Nacht eintragen', schlafEingabe(d, null, neu)) : null),
     n ? karte(n.datum === d ? 'Letzte Nacht' : `Zuletzt: Nacht zum ${de(n.datum)}`, nachtKopf(n),
-      n.phasen.length ? null : h('p', { class: 'klein abstand' }, n.einschlafen || n.aufwachen ? 'Schlafphasen erscheinen, sobald das Band sie über Mi Fitness an Apple Health gibt.' : 'Selbst eingetragen. Phasen und Uhrzeiten kommen mit dem Band.'),
+      !n.phasen.length && (n.einschlafen || n.aufwachen) ? h('p', { class: 'klein abstand' }, 'Schlafphasen erscheinen, sobald das Band sie über Mi Fitness an Apple Health gibt.') : null,
       n.datum === d && ohneMessung(n) ? schlafEingabe(d, n, neu) : null)
       : null,
     wocheKarte(d),

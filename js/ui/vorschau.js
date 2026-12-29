@@ -4,13 +4,14 @@
 import { h } from './dom.js';
 import { verarbeite, FELD_NAMEN } from '../core/import.js';
 import { fmt } from '../core/zahl.js';
+import { dauerText } from '../core/schlaf.js';
 
 const ART_TEXT = { neu: 'neu', aenderung: 'wird geändert', ersetzt: 'wird ersetzt', gleich: 'unverändert', uebersprungen: 'wird übersprungen' };
 const ART_STATUS = { neu: 'gruen', aenderung: 'gelb', ersetzt: 'gelb', gleich: 'grau', uebersprungen: 'grau' };
-export const wertText = (v) => (v === null || v === undefined ? '–' : v === true ? 'ja' : v === false ? 'nein' : typeof v === 'number' ? fmt(v, 2) : String(v));
+export const wertText = (v, feld) => (feld === 'schlaf_h' ? dauerText(v) : v === null || v === undefined ? '–' : v === true ? 'ja' : v === false ? 'nein' : typeof v === 'number' ? fmt(v, 2) : String(v));
 
 /** Zeile für einen Wert, den eine Auto-Datei nicht überschreibt. */
-export const geschuetztZeile = (x) => h('div', { class: 'klein' }, `${FELD_NAMEN[x.feld] || x.feld}: ${wertText(x.wert)} bleibt (von Hand eingetragen), ${wertText(x.import)} aus dem Import wird nicht übernommen`);
+export const geschuetztZeile = (x) => h('div', { class: 'klein' }, `${FELD_NAMEN[x.feld] || x.feld}: ${wertText(x.wert, x.feld)} bleibt (von Hand eingetragen), ${wertText(x.import, x.feld)} aus dem Import wird nicht übernommen`);
 
 /** Zeile für einen unglaubwürdigen Wert (z. B. Salz). Nur ein Hinweis, übernommen wird trotzdem. */
 export const auffaelligZeile = (text) => h('div', { class: 'klein abstand-s' }, h('span', { class: 'marke s-gelb' }, 'bitte prüfen'), ` ${text}`);
@@ -33,7 +34,7 @@ export function vorschauKarte({ ergebnis: r, ersetzen, state, auto = false, tite
   return h('section', { class: 'karte' }, h('h2', null, `${titel ? titel + ' · ' : 'Vorschau: '}${posten.length} ${posten.length === 1 ? 'Eintrag' : 'Einträge'}, ${wirksam} mit Änderungen`),
     posten.map((p) => h('div', { class: 'vorschau-posten' },
       h('div', { class: 'zeile' }, h('b', { class: 'wachs' }, p.titel), h('span', { class: `marke s-${ART_STATUS[p.art]}` }, ART_TEXT[p.art])),
-      p.felder.map((x) => h('div', { class: 'diff' }, `${FELD_NAMEN[x.feld] || x.feld}: `, x.alt === null || x.alt === undefined ? null : [h('s', null, wertText(x.alt)), ' → '], h('b', null, wertText(x.neu)))),
+      p.felder.map((x) => h('div', { class: 'diff' }, `${FELD_NAMEN[x.feld] || x.feld}: `, x.alt === null || x.alt === undefined ? null : [h('s', null, wertText(x.alt, x.feld)), ' → '], h('b', null, wertText(x.neu, x.feld)))),
       (p.geschuetzt || []).map(geschuetztZeile),
       (p.auffaellig || []).map(auffaelligZeile),
       p.rueckfrage ? (() => {

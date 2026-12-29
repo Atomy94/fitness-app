@@ -2,6 +2,7 @@
 // Texte werden immer als Text eingefügt (nie als HTML) – Notizen können nichts kaputt machen.
 
 import { parseZahl, fmt, fmtEingabe, runde, zeitText, leseZeit, zeitEingabe } from '../core/zahl.js';
+import { stundenMinuten, alsStunden } from '../core/schlaf.js';
 import { deKurz, diffTage, plusTage } from '../core/datum.js';
 import { phasen, phasenFlaechen, phasenZeit, beschriftungen } from '../core/ereignisse.js';
 import { S, heuteIso, speichern } from '../store.js';
@@ -95,6 +96,40 @@ export function zeitFeld({ label, wert, einheit, onChange, platzhalter = 'mm:ss'
     onkeydown: (e) => { if (e.key === 'Enter') input.blur(); },
   });
   return h('label', { class: 'feld' }, h('span', null, label), einheit ? h('div', { class: 'mit-einheit' }, input, h('em', null, einheit)) : input);
+}
+
+/**
+ * Dauer in zwei Feldern „Std.“ und „Min.“; wert und onChange in Dezimalstunden (null = beide leer).
+ * onFertig(): erst, wenn der Finger beide Felder verlassen hat. Neu zeichnen nur dort, sonst verschwindet das zweite Feld beim Antippen.
+ */
+export function dauerFeld({ label, wert, onChange, onFertig = null, maxStd = 14 }) {
+  const t = stundenMinuten(wert);
+  let geaendert = false;
+  const feld = (name, start, max) => {
+    const input = h('input', {
+      type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', maxlength: 2, 'aria-label': `${label}, ${name}`,
+      placeholder: '–', value: start === null ? '' : String(start), onchange: () => uebernehmen(),
+      onkeydown: (e) => { if (e.key === 'Enter') input.blur(); },
+    });
+    const lies = () => { const text = input.value.trim(); return text === '' ? null : /^\d{1,2}$/.test(text) && Number(text) <= max ? Number(text) : NaN; };
+    return { input, lies };
+  };
+  const std = feld('Stunden', t && t.std, maxStd), min = feld('Minuten', t && t.min, 59);
+  const gueltig = () => !Number.isNaN(std.lies()) && !Number.isNaN(min.lies());
+  function uebernehmen() {
+    for (const f of [std, min]) f.input.classList.toggle('falsch', Number.isNaN(f.lies()));
+    if (!gueltig()) return;
+    const s = std.lies(), m = min.lies();
+    geaendert = true;
+    onChange(s === null && m === null ? null : alsStunden(s || 0, m || 0));
+  }
+  const box = h('div', { class: 'dauerfeld', onfocusout: () => setTimeout(() => {
+    if (!geaendert || !gueltig() || box.contains(document.activeElement)) return;
+    geaendert = false;
+    if (onFertig) onFertig();
+  }) },
+  h('div', { class: 'mit-einheit' }, std.input, h('em', null, 'Std.')), h('div', { class: 'mit-einheit' }, min.input, h('em', null, 'Min.')));
+  return h('div', { class: 'feld', role: 'group', 'aria-label': label }, h('span', null, label), box);
 }
 
 export function textFeld({ label, wert, onChange, mehrzeilig = false, platzhalter = '' }) {
@@ -214,6 +249,7 @@ export function phasenLegende({ vorhanden, flaechen }) {
  *   Punkt mit wertText → eigener Text statt der Zahl, mit zusatz → „(…)“ dahinter.
  *   Serie mit wertAm: (x) => Zahl | null → kein Haltepunkt, aber der Wert steht mit in der Karte (z. B. Zielpfad).
  * antippen: (x) => … Ablesen wählt zusätzlich den Punkt; gewaehlt: x des schon gewählten Punkts (senkrechte Linie).
+ * zahlText: (y) => Text für Achse und Karte statt der Dezimalzahl (Schlaf: „6:39“).
  * yTexte: [{ y, text }] eigene Beschriftung der Y-Achse (z. B. Bandnamen) statt Zahlen.
  */
 export function diagramm(angaben) {
@@ -224,7 +260,7 @@ export function diagramm(angaben) {
   return el;
 }
 
-function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null, wochen = false, antippen = null, gewaehlt = null, ablesen = {} }) {
+function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null, wochen = false, antippen = null, gewaehlt = null, ablesen = {}, zahlText = null }) {
   const alle = serien.flatMap((se) => se.punkte).filter((p) => p.y !== null && p.y !== undefined);
   if (!alle.length) return null;
   const B = 340, L = yTexte ? 54 : 36, R = 10, U = 22;
@@ -257,7 +293,7 @@ function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin =
     for (const m of yTexte) svg.append(s('line', { class: 'gitter', x1: L, x2: B - R, y1: py(m.y), y2: py(m.y) }), s('text', { x: L - 5, y: py(m.y) + 3, 'text-anchor': 'end' }, m.text));
   } else for (let i = 0; i <= 4; i++) {
     const y = lo + ((hi - lo) * i) / 4;
-    svg.append(s('line', { class: 'gitter', x1: L, x2: B - R, y1: py(y), y2: py(y) }), s('text', { x: L - 5, y: py(y) + 3, 'text-anchor': 'end' }, fmt(y, stellen)));
+    svg.append(s('line', { class: 'gitter', x1: L, x2: B - R, y1: py(y), y2: py(y) }), s('text', { x: L - 5, y: py(y) + 3, 'text-anchor': 'end' }, zahlText ? zahlText(y) : fmt(y, stellen)));
   }
   if (xMarken) {
     // höchstens etwa 6 Beschriftungen, die letzte immer
@@ -305,7 +341,7 @@ function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin =
     beiPunkt = (x) => { setze(x); antippen(x); };
   }
   const st = ablesen.stellen ?? stellen;
-  const wertText = (y) => `${fmt(y, st, st === 1)}${ablesen.einheit ? ` ${ablesen.einheit}` : ''}`;
+  const wertText = (y) => `${zahlText ? zahlText(y) : fmt(y, st, st === 1)}${ablesen.einheit ? ` ${ablesen.einheit}` : ''}`;
   const alsWert = (se, x, y, q = {}) => ({ datum: x, x: px(x), y: py(y), klasse: se.klasse, name: se.name || '', text: (q.wertText || wertText(y)) + (q.zusatz ? ` (${q.zusatz})` : '') });
   const halte = new Set(serien.filter((se) => !se.wertAm).flatMap((se) => se.punkte).filter((q) => q.y !== null && q.y !== undefined).map((q) => q.x));
   const werte = serien.flatMap((se) => (se.wertAm

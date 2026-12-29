@@ -7,6 +7,7 @@ import { planTag } from './ziele.js';
 import { wochenProzent, streak } from './wertung.js';
 import { wocheImUrlaub, urlaubStand, studioText } from './urlaub.js';
 import { tagWerte } from './essen.js';
+import { dauerText as schlafText } from './schlaf.js';
 import { modusTitel } from './modus.js';
 import { dauerText } from './cardio.js';
 
@@ -78,7 +79,7 @@ export function checkinZeilen(w) {
       ['Studio', `${studioText(u).replace('Studio ', '')} im ganzen Urlaub`],
       ['Schritte Ø', fmt(w.schritte)],
       ['Kalorien Ø', w.kcal === null ? '–' : `${fmt(w.kcal)} kcal`],
-      ['Schlaf Ø', w.schlaf === null ? '–' : `${fmt(w.schlaf, 1)} Std.`],
+      ['Schlaf Ø', schlafText(w.schlaf)],
     ];
   }
   return [
@@ -96,7 +97,7 @@ export function checkinZeilen(w) {
     ['Ballaststoffe Ø', g(w.ballaststoffe, 1)],
     ['Eiweiß Ø', w.eiweiss === null ? '–' : `${fmt(w.eiweiss)} g${w.ungenau ? ' (teils ungenau, eher 5–15 g mehr)' : ''}`],
     ['Salz Ø', g(w.salz, 1)],
-    ['Schlaf Ø', w.schlaf === null ? '–' : `${fmt(w.schlaf, 1)} Std.${w.schlafQualitaet === null ? '' : ', Qualität ' + fmt(w.schlafQualitaet, 1) + ' von 5'}`],
+    ['Schlaf Ø', w.schlaf === null ? '–' : `${schlafText(w.schlaf)}${w.schlafQualitaet === null ? '' : ', Qualität ' + fmt(w.schlafQualitaet, 1) + ' von 5'}`],
     ['Stress Ø', w.stress === null ? '–' : `${fmt(w.stress, 1)} von 10`],
     ['Wochenwertung', w.prozent.prozent === null ? '–' : `${fmt(w.prozent.prozent)} %${w.prozent.vorlaeufig ? ' (vorläufig)' : ''} aus ${w.prozent.anzahl} ${w.prozent.anzahl === 1 ? 'gewerteten Tag' : 'gewerteten Tagen'} · Ernährung ${fmt(w.prozent.bereiche.ernaehrung)} % · Training ${fmt(w.prozent.bereiche.training)} % · Schritte ${fmt(w.prozent.bereiche.schritte)} %`],
     ['Streak', `${w.streak.aktuell} gute Tage in Folge (längster ${w.streak.laengster})`],

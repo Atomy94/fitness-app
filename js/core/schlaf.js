@@ -114,11 +114,42 @@ export function schlafNote(stunden, bedarf) {
   return 1;
 }
 
-/** Dauer als "7:25 Std." */
-export function dauerText(stunden) {
-  if (!zahl(stunden)) return '–';
-  const min = Math.round(stunden * 60);
-  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')} Std.`;
+/** Dezimalstunden auf volle Minuten → { std, min }, ohne Wert null. 6,65 → 6 Std. 39 Min. */
+export function stundenMinuten(stunden) {
+  if (!zahl(stunden)) return null;
+  const alle = Math.round(stunden * 60);
+  return { std: Math.floor(alle / 60), min: alle % 60 };
+}
+
+/** Stunden und Minuten → Dezimalstunden (so bleibt schlaf_h gespeichert). Zwei Stellen treffen jede Minute genau. */
+export const alsStunden = (std, min) => Math.round((std + min / 60) * 100) / 100;
+
+/** Dauer als "7:25" (Achsen, Tabellen mit eigener Einheit) */
+export function dauerKurz(stunden) {
+  const t = stundenMinuten(stunden);
+  return t ? `${t.std}:${String(t.min).padStart(2, '0')}` : '–';
+}
+
+/** Dauer als "7:25 Std.": einzige Schreibweise für Schlaf in der App */
+export const dauerText = (stunden) => (zahl(stunden) ? `${dauerKurz(stunden)} Std.` : '–');
+
+/** Woher die Schlafdauer des Tages stammt: 'hand', 'band' oder null (kein Wert oder unbekannt, z. B. vor Version 1.38.2). */
+export function schlafHerkunft(state, datum) {
+  const n = nacht(state, datum);
+  if (!n || n.stunden === null) return null;
+  const tag = state.tage[datum];
+  if (!zahl(tag.schlaf_h)) return 'band'; // Summe der gemessenen Phasen
+  const woher = (tag.herkunft || {}).schlaf_h;
+  return woher === 'manuell' ? 'hand' : woher === 'auto' ? 'band' : null;
+}
+
+/** Zuletzt gemessener Wert, den „Hand schlägt Automatik“ zurückgehalten hat (steht im Protokoll des Auto-Imports, neueste zuerst). */
+export function zurueckgehalten(protokoll, datum) {
+  for (const p of protokoll || []) {
+    const x = p.datum === datum && (p.geschuetzt || []).find((g) => g.feld === 'schlaf_h');
+    if (x && zahl(x.import)) return x.import;
+  }
+  return null;
 }
 
 /** Minuten als "1:05 Std." bzw. "45 Min." */

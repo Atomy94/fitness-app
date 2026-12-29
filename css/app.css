@@ -300,6 +300,7 @@ body[data-schein="rot"] { --schein: var(--rot); }
 .feld { display: block; margin-bottom: var(--a3); }
 .feld > span { display: block; font-size: var(--t-label); font-weight: 600; color: var(--text2); margin-bottom: var(--a1); }
 .feld .mit-einheit { display: flex; align-items: center; gap: var(--a2); }
+.dauerfeld { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a3); }
 .feld .mit-einheit em { font-style: normal; color: var(--text2); min-width: 34px; font-size: var(--t-label); }
 input[type=text], input[type=date], input[type=number], select, textarea {
   width: 100%; min-width: 0; min-height: var(--knopf-h); padding: var(--a2) var(--a3); border-radius: var(--r-feld); border: 1px solid var(--glas-rand);
@@ -597,6 +598,10 @@ button.chip { border: 1px solid var(--glas-rand); min-height: var(--tipp); min-w
 pre.block { white-space: pre-wrap; word-break: break-word; font: var(--t-klein)/1.4 var(--schrift-code); background: var(--feld); border-radius: var(--r-feld); padding: var(--a3); max-height: 240px; overflow: auto; margin: 0; }
 
 /* ---------- Schlaf ---------- */
+/* Herkunft der Schlafdauer: bewusst klein; die Tippfläche von „von Hand“ ist über ::after größer */
+.herkunft { position: relative; margin-left: var(--a2); padding: 0; border: 0; background: none; font-size: var(--t-klein); font-weight: 600; color: var(--text2); white-space: nowrap; }
+button.herkunft { text-decoration: underline; text-underline-offset: 3px; }
+button.herkunft::after { content: ''; position: absolute; inset: calc(-1 * var(--a4)) calc(-1 * var(--a3)); }
 .schlaf-zahl { font-size: var(--t-titel); font-weight: 700; line-height: 1.15; }
 .phasen-wrap { margin-top: var(--a3); }
 .phasen { display: flex; height: 14px; border-radius: var(--r-pille); overflow: hidden; background: var(--bahn); }

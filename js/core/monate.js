@@ -4,7 +4,7 @@ import { plusTage, MONATE } from './datum.js';
 import { fmt, runde } from './zahl.js';
 import { zielWert } from './ziele.js';
 import { tagBewertung } from './bewertung.js';
-import { nacht } from './schlaf.js';
+import { nacht, dauerText } from './schlaf.js';
 import { bauchMessungen } from './trends.js';
 import { kraftIndex } from './kraftindex.js';
 import { phasen, EREIGNIS_ARTEN } from './ereignisse.js';
@@ -87,7 +87,8 @@ export function monatsPfeil(feld, m, vorher) {
     return d ? { pfeil: d > 0 ? '↑' : '↓', status: d < 0 ? 'gruen' : 'rot' } : null;
   }
   if (!vorher || !zahl(m[feld]) || !zahl(vorher[feld])) return null;
-  const neu = runde(m[feld], stellen), alt = runde(vorher[feld], stellen);
+  const wie = (v) => (feld === 'schlaf' ? Math.round(v * 60) / 60 : runde(v, stellen)); // Schlaf wird minutengenau angezeigt
+  const neu = wie(m[feld]), alt = wie(vorher[feld]);
   if (neu === alt) return null;
   const [von, bis] = bereich(m);
   let gut;
@@ -105,6 +106,7 @@ export function monatsText(feld, m) {
   const { einheit, stellen } = MONATS_ZEILEN[feld];
   if (!zahl(m[feld])) return '–';
   if (feld === 'training') return `${m.training_erledigt}/${m.training_geplant} (${fmt(m.training)} %)`;
+  if (feld === 'schlaf') return dauerText(m.schlaf);
   const r = runde(m[feld], stellen);
   const t = feld === 'gewicht_diff' ? `${r > 0 ? '+' : r < 0 ? '−' : '±'}${fmt(Math.abs(r), 1, true)}` : fmt(r, stellen, stellen > 0);
   return `${t}${einheit ? ` ${einheit}` : ''}`;

@@ -8,6 +8,7 @@ import { kraftIndexKarte } from './kraftindex.js';
 import { ablesbar, vorleseListe } from './ablesen.js';
 import { fmt } from '../core/zahl.js';
 import { deKurz, deMitTag, diffTage, plusTage, montag, MONATE } from '../core/datum.js';
+import { dauerText, dauerKurz } from '../core/schlaf.js';
 import { phasen, phasenZeit } from '../core/ereignisse.js';
 import { ZEITRAEUME, REIHEN, trendWahl, trendZeitraum, trendReihen, trendTag, abschnitte, zeitMarken } from '../core/trends.js';
 
@@ -23,7 +24,7 @@ function merke(aenderung) {
 const zeitraumWahl = (wahl) => h('div', { class: 'filter', role: 'group', 'aria-label': 'Zeitraum' },
   ZEITRAEUME.map(([k, name]) => h('button', { type: 'button', class: k === wahl ? 'an' : '', 'aria-pressed': String(k === wahl), onclick: () => merke({ zeitraum: k }) }, name)));
 
-const mitEinheit = (reihe, wert) => `${fmt(wert, REIHEN[reihe].stellen, REIHEN[reihe].stellen > 0)}${REIHEN[reihe].einheit ? ` ${REIHEN[reihe].einheit}` : ''}`;
+const mitEinheit = (reihe, wert) => (reihe === 'schlaf' ? dauerText(wert) : `${fmt(wert, REIHEN[reihe].stellen, REIHEN[reihe].stellen > 0)}${REIHEN[reihe].einheit ? ` ${REIHEN[reihe].einheit}` : ''}`);
 
 /** Alle Werte des angetippten Tages. */
 function tagWerteTafel(datum, { von, bis }, waehle) {
@@ -101,7 +102,7 @@ export function kombiGraph(reihen, an, zeitraum) {
         const stufen = f.hoehe > 100 ? 4 : k === 'kraft' ? 2 : 1;
         for (let i = 0; i <= stufen; i++) {
           const v = lo + ((hi - lo) * i) / stufen;
-          svg.append(s('text', { class: klasse, x: rechts ? B - R + 5 : L - 5, y: rund(py(v) + 3), 'text-anchor': rechts ? 'start' : 'end' }, fmt(v, f.hoehe > 100 || k === 'schlaf' ? 1 : 0)));
+          svg.append(s('text', { class: klasse, x: rechts ? B - R + 5 : L - 5, y: rund(py(v) + 3), 'text-anchor': rechts ? 'start' : 'end' }, k === 'schlaf' ? dauerKurz(v) : fmt(v, f.hoehe > 100 ? 1 : 0)));
         }
         if (k !== 'kraft') for (const p of punkte) merkeWert(k, p.datum, p.wert, py(p.wert));
         if (k === 'kraft') {

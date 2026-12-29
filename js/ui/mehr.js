@@ -2,7 +2,7 @@
 // sicherung, vergleich, dazu #cloud), Gesundheit (blutwerte, supplements). Unten: #mehr/info.
 
 import { S, heuteIso, neu, speichern, setzeState, wechsleModus, demoZuruecksetzen, allesLoeschen, meldung } from '../store.js';
-import { h, karte, zahlFeld, textFeld, datumFeld, diagramm, kopiere } from './dom.js';
+import { h, karte, zahlFeld, dauerFeld, textFeld, datumFeld, diagramm, kopiere } from './dom.js';
 import { bestaetige, melde, plusKnopf, sheet, listenZeile } from './bausteine.js';
 import { importiereHealthData, dateiKnopf } from './heute.js';
 import { vergleichScreen } from './vergleich.js';
@@ -20,6 +20,7 @@ import { urlaubReferenz, URLAUB_EINHEITEN_START } from '../core/urlaub.js';
 import { bandReihe } from '../core/band.js';
 import { SAMMLUNGEN, neueId } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
+import { dauerText } from '../core/schlaf.js';
 import { de, plusTage, WT_LANG, istDatum } from '../core/datum.js';
 
 const zurueck = 'mehr';
@@ -265,18 +266,20 @@ let offenesZiel = null;
 function zielZeile(schluessel, d) {
   const st = S.state;
   const info = ZIEL_INFO[schluessel];
+  const dauer = info.einheit === 'Std.'; // Schlafbedarf: Stunden und Minuten
+  const text = (w, ohne = false) => (dauer ? dauerText(w) : `${fmt(w, 1)}${ohne ? '' : ` ${info.einheit}`}`);
   const verlauf = zielVerlauf(st.ziele, schluessel);
   const aktuell = zielWert(st.ziele, schluessel, d);
   const kommend = verlauf.filter((z) => z.gueltig_ab > d);
   const offen = offenesZiel === schluessel;
   const f = { wert: null, ab: d };
   return h('li', { class: 'umbruch' },
-    h('span', { class: 'wachs' }, info.name, kommend.length ? h('div', { class: 'klein' }, kommend.map((z) => `ab ${de(z.gueltig_ab)}: ${fmt(z.wert, 1)}`).join(' · ')) : null),
-    h('b', null, `${fmt(aktuell, 1)} ${info.einheit}`),
+    h('span', { class: 'wachs' }, info.name, kommend.length ? h('div', { class: 'klein' }, kommend.map((z) => `ab ${de(z.gueltig_ab)}: ${text(z.wert, true)}`).join(' · ')) : null),
+    h('b', null, text(aktuell)),
     h('button', { type: 'button', class: 'knopf schmal', onclick: () => { offenesZiel = offen ? null : schluessel; neu(); } }, offen ? 'Schließen' : 'Ändern'),
     offen ? h('div', { class: 'ganz' },
       h('div', { class: 'raster2' },
-        zahlFeld({ label: 'Neuer Wert', einheit: info.einheit, wert: null, onChange: (v) => { f.wert = v; } }),
+        dauer ? dauerFeld({ label: 'Neuer Wert', wert: null, onChange: (v) => { f.wert = v; } }) : zahlFeld({ label: 'Neuer Wert', einheit: info.einheit, wert: null, onChange: (v) => { f.wert = v; } }),
         datumFeld({ label: 'Gültig ab', wert: d, onChange: (v) => { f.ab = v; } }),
       ),
       h('button', { type: 'button', class: 'knopf haupt breit', onclick: () => {
@@ -285,7 +288,7 @@ function zielZeile(schluessel, d) {
         setzeZiel(st.ziele, schluessel, f.ab, f.wert); speichern('ziele'); meldung(`Gilt ab ${de(f.ab)}. Frühere Tage behalten das alte Ziel.`); neu();
       } }, 'Speichern'),
       h('p', { class: 'klein abstand' }, 'Bisherige Werte:'),
-      h('ul', { class: 'liste' }, verlauf.map((z) => h('li', null, h('span', { class: 'wachs' }, `ab ${de(z.gueltig_ab)}`), h('b', null, `${fmt(z.wert, 1)} ${info.einheit}`),
+      h('ul', { class: 'liste' }, verlauf.map((z) => h('li', null, h('span', { class: 'wachs' }, `ab ${de(z.gueltig_ab)}`), h('b', null, text(z.wert)),
         verlauf.length > 1 ? h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Eintrag löschen', onclick: async () => { if (await bestaetige('Diesen Eintrag löschen?', 'Löschen')) { st.ziele = st.ziele.filter((x) => x !== z); speichern('ziele'); neu(); } } }, '✕') : null))),
     ) : null,
   );

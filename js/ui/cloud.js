@@ -109,7 +109,7 @@ function autoKarte() {
       return h('li', null, h('span', { class: 'wachs' }, `${p.anzahl} ${p.anzahl === 1 ? 'älterer Auto-Import' : 'ältere Auto-Importe'} für ${deKurz(p.datum)} übersprungen`, h('div', { class: 'klein' }, zeit(p.zeit))));
     }
     return h('li', null, h('span', { class: 'wachs' }, h('b', null, `Auto-Import für ${deKurz(p.datum)} übernommen`),
-      (p.felder || []).map((x) => h('div', { class: 'diff' }, `${FELD_NAMEN[x.feld] || x.feld}: `, x.alt === null || x.alt === undefined ? null : [h('s', null, wertText(x.alt)), ' → '], h('b', null, wertText(x.neu)))),
+      (p.felder || []).map((x) => h('div', { class: 'diff' }, `${FELD_NAMEN[x.feld] || x.feld}: `, x.alt === null || x.alt === undefined ? null : [h('s', null, wertText(x.alt, x.feld)), ' → '], h('b', null, wertText(x.neu, x.feld)))),
       (p.geschuetzt || []).map(geschuetztZeile),
       (p.auffaellig || []).map(auffaelligZeile),
       h('div', { class: 'klein' }, zeit(p.zeit))));

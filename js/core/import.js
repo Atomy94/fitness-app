@@ -79,7 +79,7 @@ export const FELDER = {
 export const FELD_NAMEN = {
   kcal: 'Kalorien', eiweiss_g: 'Eiweiß (g)', kh_g: 'Kohlenhydrate (g)', fett_g: 'Fett (g)',
   ballaststoffe_g: 'Ballaststoffe (g)', ges_fett_g: 'Gesättigte Fette (g)', zucker_g: 'Zucker (g)', salz_g: 'Salz (g)',
-  schritte: 'Schritte', gewicht_kg: 'Gewicht (kg)', bauch_cm: 'Bauchumfang (cm)', schlaf_h: 'Schlaf (Std.)',
+  schritte: 'Schritte', gewicht_kg: 'Gewicht (kg)', bauch_cm: 'Bauchumfang (cm)', schlaf_h: 'Schlaf',
   schlaf_qualitaet: 'Schlafqualität', stress: 'Stress',
   schlaf_tief_min: 'Tiefschlaf (Min.)', schlaf_rem_min: 'REM-Schlaf (Min.)', schlaf_leicht_min: 'Leichtschlaf (Min.)', schlaf_wach_min: 'Wach (Min.)',
   einschlafen: 'Eingeschlafen', aufwachen: 'Aufgewacht', ruhepuls: 'Ruhepuls', hrv_ms: 'HRV (ms)', kreatin: 'Kreatin', fussball: 'Fußball gespielt',
