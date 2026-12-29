@@ -1,7 +1,7 @@
 // Bausteine für die Oberfläche: Elemente erzeugen, Eingabefelder, Statuspunkte, Diagramme.
 // Texte werden immer als Text eingefügt (nie als HTML) – Notizen können nichts kaputt machen.
 
-import { parseZahl, fmt, fmtEingabe, runde } from '../core/zahl.js';
+import { parseZahl, fmt, fmtEingabe, runde, zeitText, leseZeit, zeitEingabe } from '../core/zahl.js';
 import { deKurz, diffTage, plusTage } from '../core/datum.js';
 import { phasen, phasenFlaechen, phasenZeit, beschriftungen } from '../core/ereignisse.js';
 import { S, heuteIso, speichern } from '../store.js';
@@ -73,6 +73,27 @@ export function zahlFeld({ label, wert, einheit, onChange, platzhalter = '', gan
     onkeydown: (e) => { if (e.key === 'Enter') input.blur(); },
   });
   if (!label) return input;
+  return h('label', { class: 'feld' }, h('span', null, label), einheit ? h('div', { class: 'mit-einheit' }, input, h('em', null, einheit)) : input);
+}
+
+/**
+ * Zeitfeld mm:ss bzw. h:mm:ss; onChange(Sekunden | null). Ziffern reichen ("2830" → "28:30"), die Zahlentastatur hat keinen Doppelpunkt.
+ */
+export function zeitFeld({ label, wert, einheit, onChange, platzhalter = 'mm:ss', min = 1, max = 86399 }) {
+  const input = h('input', {
+    type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', placeholder: platzhalter, value: zeitText(wert),
+    oninput: () => { input.value = zeitEingabe(input.value); },
+    onchange: () => {
+      const text = input.value.trim();
+      const sek = text === '' ? null : leseZeit(text);
+      const ungueltig = text !== '' && (sek === null || sek < min || sek > max);
+      input.classList.toggle('falsch', ungueltig);
+      if (ungueltig) return;
+      input.value = zeitText(sek);
+      onChange(sek);
+    },
+    onkeydown: (e) => { if (e.key === 'Enter') input.blur(); },
+  });
   return h('label', { class: 'feld' }, h('span', null, label), einheit ? h('div', { class: 'mit-einheit' }, input, h('em', null, einheit)) : input);
 }
 

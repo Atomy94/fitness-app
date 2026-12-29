@@ -10,6 +10,7 @@ import { standardSnacks, quarkHinweisEntfernen } from './vorschlag.js';
 import { modiAusMinimal } from './modus.js';
 import { BAENDER_START } from './band.js';
 import { bilderEintragen } from './uebungsbilder.js';
+import { schmerzAusNotiz } from './cardio.js';
 import { urlaubVorlage, URLAUB_EINHEITEN_START, referenzenFestschreiben } from './urlaub.js';
 
 export const SAMMLUNGEN = ['tage', 'trainings', 'messungen', 'blutwerte', 'ziele', 'einstellungen', 'checkins', 'rezepte', 'lebensmittel', 'essen', 'vorlagen', 'ereignisse', 'uebungsinfos'];
@@ -113,6 +114,7 @@ export function ergaenze(state, heuteIso) {
     if (m) { u.band = m[1]; u.notiz = m[2]; }
   }
   referenzenFestschreiben(state, heuteIso);
+  schmerzAusNotiz(state);
   bilderEintragen(state); // mitgelieferte Übungsfotos (seit 1.50)
   // Körpergewicht immer mit höchstens einer Nachkommastelle (ältere Stände hatten teils mehr)
   const eineStelle = (o) => { if (o && typeof o.gewicht_kg === 'number') o.gewicht_kg = Math.round(o.gewicht_kg * 10) / 10; };

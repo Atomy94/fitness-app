@@ -78,6 +78,8 @@ Sonderfall: Ist ein Tag als „Werte ungenau“ markiert und der Import liefert 
 | `verkuerzt` | true/false | verkürzt = Bereich Training gelb |
 | `uebungen` | Liste | je Übung: `name` (Pflicht), `saetze` (Liste), `notiz`, `pause_geplant_sek` (ab 1.19: Pause laut Plan) |
 | `uebungen[].saetze[]` | Objekt | `wdh` (ganze Zahl), `kg` (Zahl, 0 = Körpergewicht), `sek` (für Halteübungen); ab 1.19 optional `start` (Zeitpunkt), `dauer_sek` (Satzdauer), `pause_sek` (gemessene Pause bis zum nächsten Satz; beim allerletzten Satz `null`); ab 1.26 optional `band` (Text, Bandstärke, z. B. `"schwarz"`, `"ohne"`) |
+| `puls_schnitt` / `puls_max` | ganze Zahl | ab 1.56: Puls Ø / max laut Uhr (30–230 bzw. 30–240) |
+| `kcal_aktiv` | Zahl | ab 1.56: aktive Kalorien laut Uhr; ohne Einfluss auf die Ernährung |
 | `start`, `ende` | Zeitpunkt `"2026-11-21T17:05:12"` | ab 1.19: Beginn und Ende der Einheit (Ortszeit Berlin) |
 | `notiz` | Text | |
 | `check_muskelkater` | ganze Zahl 1–5 | ab 1.16, Check vor dem Training: 5 = kein Muskelkater, 1 = stark |
@@ -92,22 +94,29 @@ Alle `check_`-Felder sind optional; ältere App-Versionen ignorieren sie.
 
 **Zeiten (ab 1.19):** Die App schreibt sie nur bei live aufgezeichneten Einheiten (siehe CLAUDE.md, „Satz- und Pausenzeiten“). Fehlen sie, bleiben die Felder weg. Wird eine Einheit später in der App bearbeitet (ab 1.46), behalten die vorhandenen Sätze ihre Zeiten; ergänzte Sätze haben keine. Ein Import darf sie mitliefern (z. B. beim Ersetzen einer Einheit), damit sie erhalten bleiben; `pause_sek: null` wird wie „fehlt“ behandelt.
 
-**Gleiches Datum und gleiche Einheit:** Die vorhandene Einheit wird **ersetzt** (nicht ergänzt). Die Vorschau fragt mit einem Haken „Vorhandene Einheit ersetzen“ nach; ohne Haken wird der Eintrag übersprungen.
+**Gleiches Datum und gleiche Einheit:** Die vorhandene Einheit wird **ersetzt** (nicht ergänzt). Die Vorschau fragt mit einem Haken „Vorhandene Einheit ersetzen“ nach; ohne Haken wird der Eintrag übersprungen. Werte der Uhr, die der Import nicht nennt, bleiben erhalten (ab 1.56).
 
 ### `cardio` – Ausdauer und Sport
 
 | Feld | Typ | Bedeutung |
 |---|---|---|
-| `art` | Text, Pflicht | „Laufband“, „Hallenfußball“, „Spaziergang“ (diese drei wertet die App aus), sonst frei |
+| `art` | Text, Pflicht | „Laufen“ (draußen, ab 1.56), „Laufband“, „Hallenfußball“, „Spaziergang“ (diese vier wertet die App aus), sonst frei |
 | `dauer_min` | Zahl | |
 | `km` | Zahl | Strecke; beim Fußball freiwillig |
 | `km_geschaetzt` | true/false | ab 1.25: Strecke nur geschätzt (z. B. aus Schritten). Anzeige „ca.“ mit Symbol, zählt nicht zu Bestwerten und km-Summen (wird dort getrennt als „geschätzt“ geführt) |
 | `quelle` | Text | ab 1.25: `Laufband`, `Uhr`, `Schritte` oder `manuell` (sonst Fehler) |
 | `puls_schnitt` / `puls_max` | ganze Zahl | ab 1.25: Puls Ø / max (30–230 bzw. 30–240). Beim Fußball gibt es einen Verlauf des Ø-Pulses |
 | `kcal_aktiv` | ganze Zahl | ab 1.25: aktive Kalorien laut Uhr; nur Anzeige, ohne Einfluss auf die Ernährung |
+| `zeit_sek` | ganze Zahl | ab 1.56, Laufen/Laufband: Zeit in Sekunden (28:30 = 1710). `dauer_min` wird daraus berechnet |
+| `tempo_min_km` | Text oder Zahl | ab 1.56, Laufen/Laufband: Minuten je km, `"7:12"` oder `7.2` (2–60). Nur ohne Strecke nötig; mit Strecke und Zeit rechnet die App das Tempo selbst und lässt den Wert weg |
+| `schmerz` | Text | ab 1.56, Laufen/Laufband: `nein`, `leicht` oder `ja` (Abbruch); Schmerzen in Knie, Schienbein oder Achillessehne |
 | `notiz` | Text | |
 
 Beispiel: `{ "typ": "cardio", "datum": "2026-11-15", "art": "Hallenfußball", "dauer_min": 60, "km": 5.5, "km_geschaetzt": true, "quelle": "Uhr", "puls_schnitt": 148, "puls_max": 182, "kcal_aktiv": 620 }`
+
+Beispiel Laufen: `{ "typ": "cardio", "datum": "2026-11-13", "art": "Laufen", "km": 3.9, "zeit_sek": 1710, "puls_schnitt": 138, "schmerz": "nein" }`
+
+Wird nur `dauer_min` geändert und passt sie nicht mehr zur gespeicherten Zeit, entfällt `zeit_sek`. Nach zwei Laufeinheiten in Folge mit `nein` zeigt die App am nächsten Lauftag „Steigerung möglich – mit Claude abstimmen“; Einheiten ohne `schmerz` zählen dabei nicht mit. Eine Planänderung am Lauftag (`plantag` mit `gueltig_ab`) startet die Zählung neu.
 
 Gleiches Datum und gleiche Art: Felder werden ergänzt bzw. überschrieben (kein zweiter Eintrag).
 

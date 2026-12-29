@@ -2,7 +2,7 @@
 // Bestwerte, Steigerung, Kraft-Index und stand.md werden überall aus S.state.trainings berechnet und stimmen nach dem Speichern von selbst.
 
 import { S, speichern, meldung } from '../store.js';
-import { h, zahlFeld, textFeld } from './dom.js';
+import { h, karte, zahlFeld, textFeld } from './dom.js';
 import { bestaetige } from './bausteine.js';
 import { symbol, kachel, uebungsArt } from './symbole.js';
 import { bandReihe } from '../core/band.js';
@@ -11,6 +11,14 @@ import { deMitTag } from '../core/datum.js';
 
 // Bleibt beim Wechsel des Bildschirms erhalten, bis gespeichert oder verworfen wird
 let offen = null;
+
+/** Die drei freiwilligen Felder der Uhr; ziel bekommt die Werte. Auch in der Zusammenfassung und bei Cardio benutzt. */
+export const uhrFelder = (ziel) => [
+  h('div', { class: 'raster2' },
+    zahlFeld({ label: 'Ø-Puls', einheit: '/Min.', wert: ziel.puls_schnitt, ganz: true, min: 30, max: 230, onChange: (v) => { ziel.puls_schnitt = v; } }),
+    zahlFeld({ label: 'Max. Puls', einheit: '/Min.', wert: ziel.puls_max, ganz: true, min: 30, max: 240, onChange: (v) => { ziel.puls_max = v; } })),
+  zahlFeld({ label: 'Aktive Kalorien', einheit: 'kcal', wert: ziel.kcal_aktiv, ganz: true, min: 0, max: 10000, onChange: (v) => { ziel.kcal_aktiv = v; } }),
+];
 
 /** Gibt es zu dieser Einheit ungespeicherte Änderungen? */
 export const hatOffeneAenderung = (t) => passtZu(offen, t) && istGeaendert(offen);
@@ -53,9 +61,10 @@ export function bearbeitenScreen(id) {
   const zurueck = `training/einheit/${t.id}`;
   const fertig = () => { offen = null; location.hash = `#${zurueck}`; };
   const uebungen = h('div', null, b.uebungen.map((u, i) => uebungKarte(u, vorher[i].saetze || [])));
+  const felder = h('div', null, uebungen, karte('Werte von der Uhr (freiwillig)', uhrFelder(b.uhr)));
   const speichere = () => {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // laufende Eingabe übernehmen
-    const f = uebungen.querySelector('.falsch') ? 'Ein Feld enthält keine gültige Zahl. Bitte korrigieren.' : bearbeitungFehler(b);
+    const f = felder.querySelector('.falsch') ? 'Ein Feld enthält keine gültige Zahl. Bitte korrigieren.' : bearbeitungFehler(b);
     if (f) { meldung(f); return; }
     if (istGeaendert(b)) {
       uebernehme(t, b);
@@ -71,7 +80,7 @@ export function bearbeitenScreen(id) {
   };
   return { titel: 'Bearbeiten', ueber: `${t.einheit} · ${deMitTag(t.datum)}`, zurueck, knoten: h('div', null,
     h('p', { class: 'klein abstand-u' }, 'Gespeichert wird erst mit „Änderungen speichern“. Satzdauer, Pausen und Gesamtdauer aus dem Training bleiben erhalten.'),
-    uebungen,
+    felder,
     h('button', { type: 'button', class: 'knopf haupt breit gross', onclick: speichere }, symbol('haken'), 'Änderungen speichern'),
     h('button', { type: 'button', class: 'knopf breit abstand', onclick: verwerfe }, 'Abbrechen'),
   ) };

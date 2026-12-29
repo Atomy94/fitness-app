@@ -40,6 +40,7 @@ document.documentElement = document.createElement('html');
 document.querySelector ||= () => null;
 document.addEventListener ||= () => {};
 await import('../js/thema.js'); // läuft im Browser schon im <head>
+const { heute } = await import('../js/core/datum.js');
 const { S, laden, wechsleModus, verbinde, raeumeAuf } = await import('../js/store.js');
 const { uebungsSchluessel } = await import('../js/core/state.js');
 const { SCREENS } = await import('../js/ui/bildschirme.js');
@@ -166,6 +167,18 @@ test('Jede Funktion ist über die Leiste erreichbar und lässt sich aufrufen', a
   // kein Bildschirm, der nur noch über seine Adresse erreichbar ist
   assert.deepEqual(Object.keys(SCREENS).filter((s) => ![...gesehen.keys()].some((a) => a.split('/')[0] === s)), []);
   for (const { a, r } of gesehen.values()) assert.doesNotMatch(r.knoten.el.outerHTML, /undefined|NaN|\[object/, a);
+});
+
+test('Laufen eintragen: Zeit, Tempo, Schmerz-Check', async () => {
+  const { el } = (await zeige(`training/cardio/Laufen/${heute()}`)).knoten;
+  el.alle((k) => k.tag === 'div').forEach((k) => { k.querySelector = () => null; });
+  const setze = (label, wert) => { const i = feld(label)(el); i.value = wert; if (i.hoerer.input) i.hoerer.input({}); i.hoerer.change({}); };
+  setze('Strecke', '5'); setze('Zeit', '3600'); setze('Ø-Puls', '140');
+  assert.match(text(el), /7:12 min\/km · 8,3 km\/h/);
+  await tippe(el, 'Nein');
+  await tippe(el, 'Speichern');
+  const t = S.state.trainings.at(-1);
+  assert.deepEqual([t.art, t.km, t.zeit_sek, t.dauer_min, t.puls_schnitt, t.schmerz], ['Laufen', 5, 2160, 36, 140, 'nein']);
 });
 
 test('„Mehr“ hat genau drei Gruppen mit der bestätigten Zuordnung', async () => {

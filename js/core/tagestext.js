@@ -9,7 +9,7 @@ import { modusAm, modusTitel } from './modus.js';
 import { nacht, dauerText } from './schlaf.js';
 import { satzText } from './kraft.js';
 import { checkZeile } from './check.js';
-import { kmText } from './cardio.js';
+import { kmText, dauerText as cardioDauer, tempoText, uhrText, SCHMERZ } from './cardio.js';
 
 const zahl = (v) => typeof v === 'number' && Number.isFinite(v);
 const reihe = (...teile) => teile.filter(Boolean).join(' · ');
@@ -70,16 +70,19 @@ function einheitZeilen(t) {
     // je Wert eine Zeile; was fehlt, entfällt
     return [
       `${t.art}${t.notiz ? ` – ${t.notiz}` : ''}`,
-      ...(t.dauer_min ? [`- Dauer: ${fmt(t.dauer_min)} Min.`] : []),
+      ...(t.dauer_min ? [`- Dauer: ${cardioDauer(t)}`] : []),
       ...(zahl(t.puls_schnitt) ? [`- Ø-Puls: ${fmt(t.puls_schnitt)}`] : []),
       ...(zahl(t.puls_max) ? [`- Max. Puls: ${fmt(t.puls_max)}`] : []),
       ...(kmText(t) ? [`- Strecke: ${kmText(t)}`] : []),
+      ...(tempoText(t) ? [`- Tempo: ${tempoText(t)}`] : []),
+      ...(t.schmerz ? [`- Schmerzen (Knie, Schienbein, Achillessehne): ${SCHMERZ[t.schmerz]}`] : []),
       ...(zahl(t.kcal_aktiv) ? [`- Aktive Kalorien: ${fmt(t.kcal_aktiv)} kcal`] : []),
     ];
   }
   const check = checkZeile(t);
   return [
     `${t.einheit}${t.ersetzt ? ' (durch Bewegung ersetzt)' : t.verkuerzt ? ' (verkürzt)' : ''}${t.dauer_min ? ` · ${fmt(t.dauer_min)} Min.` : ''}${t.notiz ? ` – ${t.notiz}` : ''}`,
+    ...(uhrText(t) ? [uhrText(t)] : []),
     ...(check ? [check] : []),
     ...(t.uebungen || []).filter((u) => (u.saetze || []).length || u.notiz).map((u) => `- ${u.name}: ${satzText(u.saetze) || 'keine Sätze'}${u.notiz ? ` (${u.notiz})` : ''}`),
   ];

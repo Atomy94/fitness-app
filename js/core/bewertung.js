@@ -1,6 +1,7 @@
 // Bewertungsregeln. Drei Bereiche werden GETRENNT bewertet: Ernährung, Training, Schritte.
 // Reine Funktionen ohne Bildschirm-Code – vollständig durch tests/ abgedeckt.
 
+import { istLauf } from './cardio.js';
 import { fmt } from './zahl.js';
 import { tagesZiele, planTag, minimalAktiv, urlaubAktiv, zielWert } from './ziele.js';
 import { plusTage, wochenTage, diffTage, wochentag } from './datum.js';
@@ -89,7 +90,7 @@ export function kcalWocheStatus(schnittWert, z) {
 }
 
 const istFussball = (t) => t.typ === 'cardio' && /fu(ß|ss)ball/i.test(t.art || '');
-const istLaufband = (t) => t.typ === 'cardio' && /laufband/i.test(t.art || '');
+const istLaufeinheit = (t) => t.typ === 'cardio' && istLauf(t.art); // Laufband oder draußen (seit 1.56)
 const istSpaziergang = (t) => t.typ === 'cardio' && /spazier/i.test(t.art || '');
 const minuten = (liste) => liste.reduce((s, t) => s + (t.dauer_min || 0), 0);
 
@@ -147,7 +148,7 @@ export function trainingStatus(state, datum, heuteIso) {
     if (minimal) {
       status = GRAU; // Laufband ohne Wertung
     } else {
-      const lb = einheiten.filter(istLaufband);
+      const lb = einheiten.filter(istLaufeinheit);
       const min = minuten(lb);
       const gruenAb = zielWert(state.ziele, 'laufband_min', datum);
       const gelbAb = zielWert(state.ziele, 'laufband_gelb_min', datum);

@@ -2,23 +2,24 @@
 // Liste aller Einheiten, Verlauf und Bestwert pro Übung.
 
 import { S, heuteIso, neu, speichern, speichereEntwurf, beiVerlassen, meldung } from '../store.js';
-import { h, karte, zahlFeld, textFeld, datumFeld, diagramm, wahl as wahlFeld, STATUS_TEXT } from './dom.js';
+import { h, karte, zahlFeld, textFeld, datumFeld, zeitFeld, diagramm, wahl as wahlFeld, STATUS_TEXT } from './dom.js';
 import { bestaetige, sheet, halbring } from './bausteine.js';
 import { nacht, schlafBedarf, schlafNote, dauerText } from '../core/schlaf.js';
 import { FRAGEN, REGIONEN, checkGrenzen, checkStufe, fragtRegionen, checkText, wendeVorschlagAn, checkFelder, checkZeile } from '../core/check.js';
-import { bearbeitenScreen, hatOffeneAenderung } from './bearbeiten.js';
+import { bearbeitenScreen, hatOffeneAenderung, uhrFelder } from './bearbeiten.js';
+import { setzeUhr } from '../core/bearbeiten.js';
 import { symbol, kachel, uebungsArt } from './symbole.js';
 import { ausfuehrungKnopf } from './ausfuehrung.js';
 import { tagBewertung } from '../core/bewertung.js';
 import { einheitText } from './tag.js';
 import { minimalAktiv, planTag, planAuswahl } from '../core/ziele.js';
 import { neueId, uebungsSchluessel, uebungsName, setzeVonHand } from '../core/state.js';
-import { fmt } from '../core/zahl.js';
+import { fmt, runde } from '../core/zahl.js';
 import { satzText, uebungsVerlaeufe, vergleich, variante, zuletztSchwer, ergaenzePlanUebung, rekord, markiereRekorde, steigerungHinweis } from '../core/kraft.js';
 import { urlaubHeute, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
 import { modusTitel } from '../core/modus.js';
 import { bandReihe, bandStufe, bandSteigerung, bandVorbelegung, istBandUebung, bandVerlauf } from '../core/band.js';
-import { CARDIO_QUELLEN, kmText, pulsText, cardioStatistik, pulsVerlauf, istFussball } from '../core/cardio.js';
+import { CARDIO_QUELLEN, UHR_FELDER, SCHMERZ, SCHMERZ_FRAGE, kmText, uhrText, pulsFehler, dauerText as cardioDauer, minutenAus, tempoText, laufVerlauf, istLauf, cardioStatistik, pulsVerlauf, istFussball } from '../core/cardio.js';
 import { pausenSignal } from '../core/signal.js';
 import { haltenStand, haltenZeiten, haltenErgebnis, jeSeite } from '../core/halten.js';
 import { wachhalter } from '../core/wach.js';
@@ -29,7 +30,7 @@ const wach = wachhalter(navigator, document);
 import { WT_LANG, WT_KURZ, wochentag, wochenTage, montag, de, deKurz, deMitTag, istDatum } from '../core/datum.js';
 
 const enc = encodeURIComponent;
-const CARDIO_ARTEN = ['Laufband', 'Hallenfußball', 'Spaziergang', 'Radfahren', 'Sonstiges'];
+const CARDIO_ARTEN = ['Laufen', 'Laufband', 'Hallenfußball', 'Spaziergang', 'Radfahren', 'Sonstiges'];
 
 // ---------- Hilfen ----------
 
@@ -195,7 +196,7 @@ function uebersicht() {
     h('h2', { class: 'abschnitt' }, 'Krafttraining'),
     einheiten.map((n) => einheitKarte(n, d)),
     h('h2', { class: 'abschnitt' }, 'Cardio eintragen'),
-    h('div', { class: 'kacheln3' }, CARDIO_ARTEN.slice(0, 3).map((a) => h('a', { class: 'ckachel', href: `#training/cardio/${enc(a)}/${d}` }, kachel(a), h('span', null, a)))),
+    h('div', { class: 'kacheln2' }, CARDIO_ARTEN.slice(0, 4).map((a) => h('a', { class: 'ckachel', href: `#training/cardio/${enc(a)}/${d}` }, kachel(a), h('span', null, a)))),
     steigerungKarte(),
     karte('Letzte Einheiten',
       letzte.length ? h('div', { class: 'liste' }, letzte.map(einheitZeile)) : h('p', { class: 'leer' }, 'Noch keine Einheiten'),
@@ -219,7 +220,8 @@ function uebersicht() {
 const einheitZeile = (t) => h('a', { href: `#training/einheit/${t.id}` },
   einheitKachel(t, 'klein'),
   h('span', { class: 'wachs' }, h('b', null, t.typ === 'kraft' ? t.einheit : t.art),
-    h('div', { class: 'klein' }, `${WT_LANG[wochentag(t.datum) - 1].slice(0, 2)}, ${deKurz(t.datum)}${t.dauer_min ? ` · ${t.dauer_min} Min.` : ''}${kmText(t) ? ` · ${kmText(t)}` : ''}${t.ersetzt ? ' · ersetzt' : t.verkuerzt ? ' · verkürzt' : ''}`, t.km_geschaetzt && kmText(t) ? schaetzMarke() : null)),
+    h('div', { class: 'klein' }, `${WT_LANG[wochentag(t.datum) - 1].slice(0, 2)}, ${deKurz(t.datum)}${cardioDauer(t) ? ` · ${cardioDauer(t)}` : ''}${kmText(t) ? ` · ${kmText(t)}` : ''}${t.ersetzt ? ' · ersetzt' : t.verkuerzt ? ' · verkürzt' : ''}`, t.km_geschaetzt && kmText(t) ? schaetzMarke() : null),
+    tempoText(t, true) || uhrText(t) ? h('div', { class: 'klein' }, [tempoText(t, true), uhrText(t)].filter(Boolean).join(' · ')) : null),
   h('span', { class: 'pfeil' }, '›'));
 
 function listeScreen() {
@@ -534,6 +536,9 @@ const laufzeit = (en) => (en.angehaltenSeit || Date.now()) - en.startMs - (en.an
 
 const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
+// Gerade beendete Einheit: Die Detailansicht ist dann die Zusammenfassung und fragt nach den Werten der Uhr
+let geradeBeendet = null;
+
 async function beende(nurBestaetigte) {
   const en = S.entwurf;
   const live = en.datum === heuteIso() && en.dauer_min === null;
@@ -560,6 +565,7 @@ async function beende(nurBestaetigte) {
   speichern('trainings');
   S.entwurf = null;
   speichereEntwurf();
+  geradeBeendet = t.id;
   meldung('Training gespeichert');
   location.hash = `#training/einheit/${t.id}`;
 }
@@ -823,42 +829,81 @@ function nachtragScreen(datumArg) {
 // ---------- Cardio ----------
 
 function cardioScreen(artArg, datumArg) {
-  const f = { art: CARDIO_ARTEN.includes(artArg) ? artArg : 'Laufband', datum: istDatum(datumArg) ? datumArg : heuteIso(), dauer_min: null, km: null, km_geschaetzt: false, quelle: '', puls_schnitt: null, puls_max: null, kcal_aktiv: null, notiz: '' };
-  const artWahl = h('select', { onchange: () => { f.art = artWahl.value; } }, CARDIO_ARTEN.map((a) => h('option', { value: a }, a)));
+  const f = { art: CARDIO_ARTEN.includes(artArg) ? artArg : 'Laufband', datum: istDatum(datumArg) ? datumArg : heuteIso(), dauer_min: null, zeit_sek: null, tempo_sek: null, km: null, km_geschaetzt: false, quelle: '', puls_schnitt: null, puls_max: null, kcal_aktiv: null, schmerz: null, notiz: '' };
+  // Notiz an einem Lauftag aus dem Wochenplan; folgt Art und Datum, bis der Nutzer sie selbst ändert
+  let ausPlan = '';
+  const planNotiz = () => {
+    const p = planTag(S.state.einstellungen, f.datum);
+    if (f.notiz !== ausPlan) return;
+    ausPlan = f.notiz = istLauf(f.art) && p && p.typ === 'laufband' ? p.text || '' : '';
+  };
+  const artWahl = h('select', { onchange: () => { f.art = artWahl.value; planNotiz(); zeichne(); } }, CARDIO_ARTEN.map((a) => h('option', { value: a }, a)));
   artWahl.value = f.art;
-  const bild = h('div', { class: 'mitte abstand-u' }, kachel(f.art, 'gross'));
-  artWahl.addEventListener('change', () => bild.replaceChildren(kachel(artWahl.value, 'gross')));
+  const bild = h('div', { class: 'mitte abstand-u' });
+  const felder = h('div');
+  const tempo = h('div');
+  const zeigeTempo = () => tempo.replaceChildren(f.km
+    ? h('div', { class: 'feld' }, h('span', null, 'Tempo'), h('p', { class: 'fett', 'aria-live': 'polite' }, tempoText({ ...f }) || 'wird aus Strecke und Zeit berechnet'))
+    : zeitFeld({ label: 'Tempo (ohne Strecke von Hand)', einheit: 'min/km', wert: f.tempo_sek, min: 120, max: 3600, onChange: (v) => { f.tempo_sek = v; } }));
+  const geschaetzt = () => {
+    const haken = h('input', { type: 'checkbox', onchange: () => { f.km_geschaetzt = haken.checked; if (istLauf(f.art)) zeigeTempo(); } });
+    haken.checked = f.km_geschaetzt;
+    return h('label', { class: 'hakenzeile' }, haken, h('span', { class: 'wachs' }, 'Strecke nur geschätzt (zählt nicht zu Bestwerten und km-Summen)'));
+  };
+  const quelle = () => {
+    const q = h('select', { onchange: () => { f.quelle = q.value; } }, [h('option', { value: '' }, '– keine Angabe –'), ...CARDIO_QUELLEN.map((x) => h('option', { value: x }, x))]);
+    q.value = f.quelle;
+    return h('label', { class: 'feld' }, h('span', null, 'Quelle der Werte'), q);
+  };
+  const notiz = () => textFeld({ label: 'Notiz', wert: f.notiz, mehrzeilig: istLauf(f.art), onChange: (v) => { f.notiz = v; } });
+  const strecke = (label, danach) => zahlFeld({ label, einheit: 'km', wert: f.km, min: 0, max: 500, onChange: (v) => { f.km = v; if (danach) danach(); } });
+  function zeichne() {
+    bild.replaceChildren(kachel(f.art, 'gross'));
+    if (istLauf(f.art)) {
+      zeigeTempo();
+      felder.replaceChildren(
+        h('div', { class: 'raster2' },
+          strecke('Strecke', zeigeTempo),
+          zeitFeld({ label: 'Zeit', wert: f.zeit_sek, min: 60, onChange: (v) => { f.zeit_sek = v; if (f.km) zeigeTempo(); } })),
+        h('p', { class: 'klein abstand-u' }, 'Zeit: nur Ziffern tippen, 2830 wird 28:30.'),
+        tempo,
+        ...uhrFelder(f),
+        wahlFeld({ label: SCHMERZ_FRAGE, werte: Object.keys(SCHMERZ), texte: Object.values(SCHMERZ), wert: f.schmerz, onChange: (v) => { f.schmerz = v; } }),
+        notiz(),
+        h('details', { class: 'abstand-u' }, h('summary', null, 'Mehr Angaben: Strecke geschätzt, Quelle'), geschaetzt(), quelle()));
+    } else {
+      felder.replaceChildren(
+        h('div', { class: 'raster2' },
+          zahlFeld({ label: 'Dauer', einheit: 'Min.', wert: f.dauer_min, min: 0, max: 1440, onChange: (v) => { f.dauer_min = v; } }),
+          strecke('Strecke (optional)')),
+        geschaetzt(),
+        h('details', { class: 'abstand' }, h('summary', null, 'Mehr Angaben: Quelle, Puls, aktive Kalorien'), quelle(), ...uhrFelder(f)),
+        notiz());
+    }
+  }
+  planNotiz();
+  zeichne();
   const knoten = karte('Cardio eintragen',
     bild,
     h('label', { class: 'feld' }, h('span', null, 'Art'), artWahl),
-    datumFeld({ label: 'Datum', wert: f.datum, onChange: (v) => { f.datum = v; } }),
-    h('div', { class: 'raster2' },
-      zahlFeld({ label: 'Dauer', einheit: 'Min.', wert: null, min: 0, max: 1440, onChange: (v) => { f.dauer_min = v; } }),
-      zahlFeld({ label: 'Strecke (optional)', einheit: 'km', wert: null, min: 0, max: 500, onChange: (v) => { f.km = v; } }),
-    ),
-    (() => {
-      const haken = h('input', { type: 'checkbox', onchange: () => { f.km_geschaetzt = haken.checked; } });
-      return h('label', { class: 'hakenzeile' }, haken, h('span', { class: 'wachs' }, 'Strecke nur geschätzt (zählt nicht zu Bestwerten und km-Summen)'));
-    })(),
-    h('details', { class: 'abstand' }, h('summary', null, 'Mehr Angaben: Quelle, Puls, aktive Kalorien'),
-      (() => {
-        const q = h('select', { onchange: () => { f.quelle = q.value; } }, [h('option', { value: '' }, '– keine Angabe –'), ...CARDIO_QUELLEN.map((x) => h('option', { value: x }, x))]);
-        return h('label', { class: 'feld' }, h('span', null, 'Quelle der Werte'), q);
-      })(),
-      h('div', { class: 'raster2' },
-        zahlFeld({ label: 'Puls Ø', einheit: '/Min.', wert: null, ganz: true, min: 30, max: 230, onChange: (v) => { f.puls_schnitt = v; } }),
-        zahlFeld({ label: 'Puls max', einheit: '/Min.', wert: null, ganz: true, min: 30, max: 240, onChange: (v) => { f.puls_max = v; } }),
-      ),
-      zahlFeld({ label: 'Aktive Kalorien', einheit: 'kcal', wert: null, ganz: true, min: 0, max: 10000, onChange: (v) => { f.kcal_aktiv = v; } }),
-    ),
-    textFeld({ label: 'Notiz', wert: '', onChange: (v) => { f.notiz = v; } }),
+    datumFeld({ label: 'Datum', wert: f.datum, onChange: (v) => { f.datum = v; planNotiz(); zeichne(); } }),
+    felder,
     h('button', { type: 'button', class: 'knopf haupt breit', onclick: () => {
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      if (!f.dauer_min) { meldung('Bitte die Dauer in Minuten eintragen.'); return; }
-      const t = { id: neueId(), typ: 'cardio', datum: f.datum, art: f.art, dauer_min: f.dauer_min, km: f.km };
+      const lauf = istLauf(f.art);
+      if (felder.querySelector('.falsch')) { meldung('Ein Feld enthält keinen gültigen Wert. Bitte korrigieren.'); return; }
+      if (lauf && !f.zeit_sek) { meldung('Bitte die Zeit eintragen, zum Beispiel 28:30.'); return; }
+      if (!lauf && !f.dauer_min) { meldung('Bitte die Dauer in Minuten eintragen.'); return; }
+      if (pulsFehler(f)) { meldung(pulsFehler(f)); return; }
+      const t = { id: neueId(), typ: 'cardio', datum: f.datum, art: f.art, dauer_min: lauf ? minutenAus(f.zeit_sek) : f.dauer_min, km: f.km };
+      if (lauf) {
+        t.zeit_sek = f.zeit_sek;
+        if (!f.km && f.tempo_sek) t.tempo_min_km = runde(f.tempo_sek / 60, 3);
+        if (f.schmerz) t.schmerz = f.schmerz;
+      }
       if (f.km && f.km_geschaetzt) t.km_geschaetzt = true;
       if (f.quelle) t.quelle = f.quelle;
-      for (const k of ['puls_schnitt', 'puls_max', 'kcal_aktiv']) if (typeof f[k] === 'number') t[k] = f[k];
+      for (const k of UHR_FELDER) if (typeof f[k] === 'number') t[k] = f[k];
       if (f.notiz) t.notiz = f.notiz;
       S.state.trainings.push(t);
       const p = planTag(S.state.einstellungen, f.datum);
@@ -877,14 +922,18 @@ function cardioScreen(artArg, datumArg) {
 function cardioKarten(t) {
   const zeile = (name, wert, zusatz) => h('li', null, h('span', { class: 'wachs' }, name, zusatz ? h('div', { class: 'klein' }, zusatz) : null), h('span', { class: 'fett' }, wert));
   const s = cardioStatistik(S.state, t.art);
+  const lauf = istLauf(t.art);
+  const laeufe = lauf ? laufVerlauf(S.state).filter((x) => x.tempo !== null || x.puls !== null).reverse() : [];
   const verlauf = istFussball(t.art) ? pulsVerlauf(S.state) : [];
   return [
     karte('Werte',
       h('ul', { class: 'liste' },
-        zeile('Dauer', t.dauer_min ? `${t.dauer_min} Min.` : '–'),
+        zeile(lauf ? 'Zeit' : 'Dauer', cardioDauer(t) || '–'),
+        lauf ? zeile('Tempo', tempoText(t, true) || '–', tempoText(t) ? tempoText(t).split(' · ')[1] : null) : null,
         zeile('Strecke', kmText(t) ? h('span', null, kmText(t), t.km_geschaetzt ? schaetzMarke() : null) : '–', t.km_geschaetzt ? 'geschätzt – zählt nicht zu Bestwerten und km-Summen' : istFussball(t.art) ? 'beim Fußball freiwillig' : null),
         zeile('Puls Ø / max', `${t.puls_schnitt ?? '–'} / ${t.puls_max ?? '–'}`, t.puls_schnitt || t.puls_max ? 'Schläge pro Minute' : null),
         zeile('Aktive Kalorien', typeof t.kcal_aktiv === 'number' ? `${fmt(t.kcal_aktiv)} kcal` : '–'),
+        t.schmerz ? zeile('Schmerzen', SCHMERZ[t.schmerz], 'Knie, Schienbein oder Achillessehne') : null,
         t.quelle ? zeile('Quelle', t.quelle) : null,
       )),
     s.anzahl > 1 ? karte(`Bisher: ${t.art}`,
@@ -892,8 +941,15 @@ function cardioKarten(t) {
         zeile('Einheiten', `${s.anzahl} · ${fmt(s.minuten)} Min.`),
         zeile('Strecke gemessen', `${fmt(s.km, 1)} km`, s.kmGeschaetzt ? `davon getrennt: geschätzt ca. ${fmt(s.kmGeschaetzt, 1)} km (${s.anzahlGeschaetzt}×)` : null),
         s.laengste ? zeile('Längste gemessene Strecke', `${fmt(s.laengste.km, 2)} km`, deKurz(s.laengste.datum)) : null,
+        s.tempoSchnitt !== null ? zeile('Tempo Ø', tempoText(s.tempoSchnitt, true), 'nur gemessene Strecken') : null,
+        s.bestesTempo ? zeile('Schnellstes Tempo', tempoText(s.bestesTempo.tempo, true), `${deKurz(s.bestesTempo.datum)} · nur gemessene Strecken`) : null,
         s.pulsSchnitt !== null ? zeile('Puls Ø über alle Einheiten', fmt(s.pulsSchnitt)) : null,
       )) : null,
+    laeufe.length ? karte('Verlauf Laufen',
+      h('div', { class: 'liste' }, laeufe.map((x) => h('a', { href: `#training/einheit/${x.t.id}` },
+        h('span', { class: 'datumspalte' }, deKurz(x.t.datum)),
+        h('span', { class: 'wachs' }, h('b', null, tempoText(x.t, true) || 'Tempo –'), h('div', { class: 'klein' }, [x.t.art, kmText(x.t), x.puls !== null ? `Puls Ø ${fmt(x.puls)}` : ''].filter(Boolean).join(' · '))),
+        h('span', { class: 'pfeil' }, '›'))))) : null,
     verlauf.length ? karte('Puls beim Fußball',
       diagramm({ einheit: 'Schläge pro Minute', ablesen: { einheit: 'Schläge/Min.' }, serien: [
         { name: 'Ø', klasse: 'c1', radius: 4, dick: 3, punkte: verlauf.filter((v) => v.schnitt !== null).map((v) => ({ x: v.datum, y: v.schnitt })) },
@@ -919,6 +975,26 @@ function zeitKarte(t) {
     h('p', { class: 'klein abstand' }, 'Satzbeginn = Ende der Satzpause (Timer abgelaufen oder „Pause aus“), Satzende = ✓. Bei Supersätzen zählt die Pause bis zum nächsten Satz, egal welcher Übung.'));
 }
 
+/** Zusammenfassung nach dem Training: Werte der Uhr eintragen (freiwillig). */
+function uhrKarte(t) {
+  const w = Object.fromEntries(UHR_FELDER.map((f) => [f, t[f] ?? null]));
+  const felder = h('div', null, uhrFelder(w));
+  return karte('Werte von der Uhr',
+    h('p', { class: 'klein abstand-u' }, 'Freiwillig. Über „Bearbeiten“ kannst du sie auch später eintragen.'),
+    felder,
+    h('div', { class: 'knopfreihe' },
+      h('button', { type: 'button', class: 'knopf', onclick: () => { geradeBeendet = null; neu(); } }, 'Überspringen'),
+      h('button', { type: 'button', class: 'knopf haupt', onclick: () => {
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        const f = felder.querySelector('.falsch') ? 'Ein Feld enthält keine gültige Zahl. Bitte korrigieren.' : pulsFehler(w);
+        if (f) { meldung(f); return; }
+        setzeUhr(t, w);
+        geradeBeendet = null;
+        speichern('trainings');
+        neu();
+      } }, 'Speichern')));
+}
+
 function einheitScreen(id) {
   const t = S.state.trainings.find((x) => x.id === id);
   if (!t) return { titel: 'Einheit', zurueck: 'training', knoten: h('p', { class: 'leer' }, 'Diese Einheit gibt es nicht mehr.') };
@@ -933,11 +1009,13 @@ function einheitScreen(id) {
     karte(deMitTag(t.datum),
       h('div', { class: 'ukopf' }, einheitKachel(t, 'gross'), h('h3', { class: 'wachs' }, einheitText(t))),
       t.notiz ? h('p', { class: 'klein abstand' }, t.notiz) : null,
+      t.typ === 'kraft' && uhrText(t) ? h('p', { class: 'fett abstand' }, uhrText(t)) : null,
       checkZeile(t) ? h('p', { class: 'klein abstand' }, checkZeile(t)) : null,
       t.typ === 'kraft' && (t.uebungen || []).length ? h('a', { class: 'knopf breit abstand', href: `#training/bearbeiten/${enc(t.id)}` }, hatOffeneAenderung(t) ? 'Weiter bearbeiten' : 'Bearbeiten') : null,
       hatOffeneAenderung(t) ? h('p', { class: 'klein abstand-s' }, 'Deine Änderungen sind noch nicht gespeichert.') : null,
       h('a', { class: 'knopf schmal breit abstand', href: `#tag/${t.datum}` }, 'Zum Tag'),
     ),
+    t.typ === 'kraft' && geradeBeendet === t.id ? uhrKarte(t) : null,
     t.typ === 'cardio' ? cardioKarten(t) : null,
     t.typ === 'kraft' ? zeitKarte(t) : null,
     t.typ === 'kraft'

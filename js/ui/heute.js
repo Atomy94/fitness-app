@@ -7,6 +7,7 @@ import { tagesLage, laufendeFarbe, laufendeBereiche, naehrZiel, kcalRest } from 
 import { gewichtKurz } from '../core/gewicht.js';
 import { S, heuteIso, neu, setzeState, wechsleModus, speichern, meldung } from '../store.js';
 import { h, karte, punkt, STATUS_TEXT } from './dom.js';
+import { istLauf, steigerungMoeglich, STEIGERUNG_LAUF } from '../core/cardio.js';
 import { tagFormular, einheitText } from './tag.js';
 import { symbol } from './symbole.js';
 import { tagBewertung, naehrwerte } from '../core/bewertung.js';
@@ -185,6 +186,7 @@ function planKarte(b, d) {
   let unter = null; // höchstens eine Zeile
   let zusatz = null; // steht nur im Fenster
   let knoepfe = null;
+  let hinweis = null; // Lauftag: Steigerung möglich
   if (p.typ === 'kraft' || p.typ === 'bonus') {
     const auswahl = planAuswahl(p);
     const anzahl = (e.plan.einheiten[p.einheit] || []).length;
@@ -203,6 +205,7 @@ function planKarte(b, d) {
   } else if (p.typ === 'laufband') {
     unter = b.minimal ? 'ohne Wertung' : p.minuten && !titel.includes(`${p.minuten} Min`) ? `${p.minuten} Min.` : null;
     if (b.minimal) zusatz = 'Minimalversion: ohne Wertung';
+    if (!erledigt && steigerungMoeglich(S.state, d)) hinweis = h('div', { class: 'klein abstand-s erfolg' }, STEIGERUNG_LAUF);
     knoepfe = knopf('Eintragen', `#training/cardio/Laufband/${d}`);
   } else if (p.typ === 'fussball') {
     const aus = b.tag.fussball === false;
@@ -213,7 +216,7 @@ function planKarte(b, d) {
     }
     knoepfe = knopf('Eintragen', `#training/cardio/${aus ? 'Spaziergang' : encodeURIComponent('Hallenfußball')}/${d}`);
   }
-  return planHalb(titel, unter, [p.text || p.einheit || titel, zusatz], erledigtListe(b), unten(knoepfe));
+  return planHalb(titel, unter, [p.text || p.einheit || titel, zusatz], [hinweis, erledigtListe(b)], unten(knoepfe));
 }
 
 function schritteKarte(b) {
@@ -281,7 +284,7 @@ function teileHeute(d) {
   }
 
   // Regel: nach 15 Uhr und unter 2.000 Schritten → Laufband am Abend ist Pflicht.
-  const hatLaufband = b.einheiten.some((e) => e.typ === 'cardio' && /laufband/i.test(e.art || ''));
+  const hatLaufband = b.einheiten.some((e) => e.typ === 'cardio' && istLauf(e.art));
   const bereit = S.modus === 'demo' || st.einstellungen.eingerichtet;
   const u = urlaubHeute(st, d);
   if (u) {

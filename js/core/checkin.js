@@ -8,6 +8,7 @@ import { wochenProzent, streak } from './wertung.js';
 import { wocheImUrlaub, urlaubStand, studioText } from './urlaub.js';
 import { tagWerte } from './essen.js';
 import { modusTitel } from './modus.js';
+import { dauerText } from './cardio.js';
 
 export function wochenWerte(state, mo, heuteIso) {
   const tage = wochenTage(mo);
@@ -129,7 +130,7 @@ export function checkinJson(w, frei = {}) {
     tage: wt.tage.map((t) => ({
       datum: t.datum, kcal: t.tag.kcal ?? null, eiweiss_g: t.tag.eiweiss_g ?? null, schritte: t.tag.schritte ?? null,
       gewicht_kg: t.tag.gewicht_kg ?? null, ernaehrung: t.ernaehrung, training: t.training, schritte_status: t.schritte,
-      einheiten: t.einheiten.map((e) => (e.typ === 'kraft' ? e.einheit : `${e.art}${e.dauer_min ? ' ' + e.dauer_min + ' Min.' : ''}`)),
+      einheiten: t.einheiten.map((e) => (e.typ === 'kraft' ? e.einheit : `${e.art} ${dauerText(e)}`.trim())),
     })),
     verdauung_saettigung: frei.verdauung || '', besonderheiten: frei.besonderheiten || '',
   };

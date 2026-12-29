@@ -526,7 +526,7 @@ button.chip { border: 1px solid var(--glas-rand); min-height: var(--tipp); min-w
 .ekarte b { font-size: var(--t-text-l); }
 .ebuchstabe { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: var(--r-feld); flex: none; font-size: var(--t-karte); font-weight: 700; color: var(--auf-hell); background: var(--akzent); }
 .esymbole { display: flex; flex-wrap: wrap; gap: var(--a2); margin-top: var(--a3); }
-.kacheln3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--a3); margin-bottom: var(--a3); }
+.kacheln2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a3); margin-bottom: var(--a3); }
 .ckachel { display: flex; flex-direction: column; align-items: center; gap: var(--a2); padding: var(--a4) var(--a1); font-size: var(--t-label); font-weight: 600; text-align: center; }
 .planzeile { align-items: flex-start !important; }
 .planzeile .chips { margin-top: var(--a1); }

@@ -5,13 +5,13 @@
 import { quelleAm, findeNachName, einheitVon, neuerEintrag, trageEin, eintraegeAm, mengeText, MAHLZEITEN } from './essen.js';
 import { berlinIso } from './satzzeit.js';
 import { istDatum, de, plusTage, WT_KURZ, WT_LANG } from './datum.js';
-import { parseZahl, fmt, runde } from './zahl.js';
+import { parseZahl, fmt, runde, leseZeit } from './zahl.js';
 import { ZIEL_INFO, setzeZiel } from './ziele.js';
 import { neueId, merkeHerkunft } from './state.js';
 import { KATEGORIEN, neuesRezept } from './rezepte.js';
 import { alsAuswahl, parseMenge, neuesLebensmittel, pruefeVollstaendig, findeLebensmittel, mischePortionen, barcodeLesen, WERTE_100G } from './lebensmittel.js';
 import { REGIONEN } from './check.js';
-import { CARDIO_QUELLEN } from './cardio.js';
+import { CARDIO_QUELLEN, SCHMERZ, UHR_FELDER, tempoVon, zeitAngleichen } from './cardio.js';
 import { EREIGNIS_ARTEN, EREIGNIS_FARBEN, ereignisFehler, findeEreignis, modusDazu } from './ereignisse.js';
 import { MUSKELN, MAX_TIPPS, muskelName, istBildPfad, infoEintragen } from './uebungsinfo.js';
 import { MODUS_ARTEN, modusEintragen, modusFehler, modusTitel, zeitraumText } from './modus.js';
@@ -38,9 +38,11 @@ export const FELDER = {
     check_muskelkater: G(1, 5), check_schlaf: G(1, 5), check_energie: G(1, 5), check_regionen: ['regionen'],
     check_vorschlag: ['checkstufe'], check_angenommen: ['bool'], ersetzt: ['bool'],
     start: ['zeitpunkt'], ende: ['zeitpunkt'],
+    puls_schnitt: G(30, 230), puls_max: G(30, 240), kcal_aktiv: G(0, 10000), // ab 1.56: Werte von der Uhr
   },
   // ab 1.25: km_geschaetzt, quelle, puls_schnitt, puls_max, kcal_aktiv (siehe js/core/cardio.js)
-  cardio: { art: ['text*'], dauer_min: Z(0, 1440), km: Z(0, 500), km_geschaetzt: ['bool'], quelle: ['cardioquelle'], puls_schnitt: G(30, 230), puls_max: G(30, 240), kcal_aktiv: G(0, 10000), notiz: ['text'] },
+  cardio: { art: ['text*'], dauer_min: Z(0, 1440), km: Z(0, 500), km_geschaetzt: ['bool'], quelle: ['cardioquelle'], puls_schnitt: G(30, 230), puls_max: G(30, 240), kcal_aktiv: G(0, 10000), notiz: ['text'],
+    zeit_sek: G(1, 86400), tempo_min_km: ['tempo', 2, 60], schmerz: ['schmerz'] }, // ab 1.56, für Laufen und Laufband
   messung: {
     bauch_cm: Z(30, 250), koerperfett_pct: Z(1, 80), gewicht_kg: Z(20, 400), muskelmasse_kg: Z(5, 200),
     fettmasse_kg: Z(0, 200), fettfrei_kg: Z(5, 300), viszeral: Z(0, 60), grundumsatz_kcal: Z(500, 6000),
@@ -84,7 +86,7 @@ export const FELD_NAMEN = {
   ungenau: 'Werte ungenau', notiz: 'Notiz', einheit: 'Einheit', dauer_min: 'Dauer (Min.)', verkuerzt: 'Verkürzt',
   check_muskelkater: 'Check: Muskelkater', check_schlaf: 'Check: Schlaf', check_energie: 'Check: Energie', check_regionen: 'Check: Muskelkater-Regionen',
   check_vorschlag: 'Check: Vorschlag', check_angenommen: 'Check: Vorschlag angenommen', ersetzt: 'Durch Bewegung ersetzt', start: 'Beginn', ende: 'Ende',
-  uebungen: 'Übungen', art: 'Art', km: 'Strecke (km)', km_geschaetzt: 'Strecke geschätzt', quelle: 'Quelle', puls_schnitt: 'Puls Ø', puls_max: 'Puls max', kcal_aktiv: 'Aktive kcal', koerperfett_pct: 'Körperfett (%)',
+  uebungen: 'Übungen', art: 'Art', km: 'Strecke (km)', km_geschaetzt: 'Strecke geschätzt', quelle: 'Quelle', puls_schnitt: 'Puls Ø', puls_max: 'Puls max', kcal_aktiv: 'Aktive kcal', zeit_sek: 'Zeit (Sek.)', tempo_min_km: 'Tempo (Min. je km)', schmerz: 'Schmerzen', koerperfett_pct: 'Körperfett (%)',
   muskelmasse_kg: 'Muskelmasse (kg)', fettmasse_kg: 'Fettmasse (kg)', fettfrei_kg: 'Fettfreie Masse (kg)',
   viszeral: 'Viszeralfett', grundumsatz_kcal: 'Grundumsatz (kcal)', liegestuetze_max: 'Liegestütze am Stück',
   kniebeugen_max: 'Kniebeugen am Stück', quelle: 'Quelle', ungueltig: 'Ungültig', grund: 'Grund',
@@ -186,6 +188,17 @@ function pruefeWert(spec, wert, wo, fehler) {
   if (typ === 'cardioquelle') {
     if (!CARDIO_QUELLEN.includes(wert)) { fehler.push(`${wo}: muss einer von ${CARDIO_QUELLEN.map((q) => `"${q}"`).join(', ')} sein (ist: ${JSON.stringify(wert)}).`); return undefined; }
     return wert;
+  }
+  if (typ === 'schmerz') {
+    const k = typeof wert === 'string' ? wert.trim().toLowerCase() : '';
+    if (!Object.hasOwn(SCHMERZ, k)) { fehler.push(`${wo}: muss "nein", "leicht" oder "ja" sein (ist: ${JSON.stringify(wert)}).`); return undefined; }
+    return k;
+  }
+  if (typ === 'tempo') { // "7:12" oder 7.2 (Dezimalminuten)
+    const sek = typeof wert === 'string' && wert.includes(':') ? leseZeit(wert) : null;
+    const n = sek !== null ? sek / 60 : parseZahl(wert);
+    if (n === null || n < spec[1] || n > spec[2]) { fehler.push(`${wo}: muss ein Tempo in Minuten je km sein, z. B. "7:12" oder 7.2 (ist: ${JSON.stringify(wert)}).`); return undefined; }
+    return runde(n, 3);
   }
   if (typ === 'modusart') {
     if (!MODUS_ARTEN.includes(wert)) { fehler.push(`${wo}: muss einer von ${MODUS_ARTEN.join(', ')} sein.`); return undefined; }
@@ -540,7 +553,7 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       p.titel = `Training ${e.einheit}, ${de(e.datum)}`;
       const i = state.trainings.findIndex((t) => t.typ === 'kraft' && t.datum === e.datum && t.einheit === e.einheit);
       const neu = { id: neueId(), typ: 'kraft', datum: e.datum, einheit: e.einheit, dauer_min: e.dauer_min ?? null, verkuerzt: e.verkuerzt ?? false, uebungen: e.uebungen || [], notiz: e.notiz || '' };
-      for (const f of [...CHECK_FELDER, 'start', 'ende']) if (e[f] !== undefined && e[f] !== null) neu[f] = e[f];
+      for (const f of [...CHECK_FELDER, ...UHR_FELDER, 'start', 'ende']) if (e[f] !== undefined && e[f] !== null) neu[f] = e[f];
       const anzahl = (n) => (n === 1 ? '1 Übung' : `${n} Übungen`);
       p.felder = [{ feld: 'uebungen', alt: null, neu: anzahl(neu.uebungen.length) }];
       if (i >= 0) {
@@ -551,6 +564,7 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
         else {
           // Leere Werte ändern nichts, auch wenn die Einheit sonst ersetzt wird
           for (const f of e.leer || []) if (f in FELDER.training && alt[f] !== undefined) neu[f] = alt[f];
+          for (const f of UHR_FELDER) if (neu[f] === undefined && alt[f] !== undefined) neu[f] = alt[f]; // Werte der Uhr gehen nicht verloren
           p.felder[0].neu = anzahl(neu.uebungen.length);
           neu.id = alt.id; state.trainings[i] = neu; p.art = 'ersetzt'; }
       } else {
@@ -561,7 +575,10 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       let c = state.trainings.find((t) => t.typ === 'cardio' && t.datum === e.datum && t.art === e.art);
       const vorhanden = !!c;
       if (!c) { c = { id: neueId(), typ: 'cardio', datum: e.datum, art: e.art }; state.trainings.push(c); }
-      p.felder = mische(c, e, ['dauer_min', 'km', 'km_geschaetzt', 'quelle', 'puls_schnitt', 'puls_max', 'kcal_aktiv', 'notiz']);
+      p.felder = mische(c, e, ['dauer_min', 'km', 'km_geschaetzt', 'quelle', 'puls_schnitt', 'puls_max', 'kcal_aktiv', 'notiz', 'zeit_sek', 'tempo_min_km', 'schmerz']);
+      zeitAngleichen(c, e);
+      // Mit Strecke und Zeit rechnet die App das Tempo selbst
+      if (c.tempo_min_km !== undefined && tempoVon(c) !== c.tempo_min_km) { delete c.tempo_min_km; p.felder = p.felder.filter((x) => x.feld !== 'tempo_min_km'); }
       p.art = !vorhanden ? 'neu' : p.felder.length ? 'aenderung' : 'gleich';
     } else if (e.typ === 'messung') {
       p.titel = `Messung ${de(e.datum)}${e.quelle ? ' (' + e.quelle + ')' : ''}`;
