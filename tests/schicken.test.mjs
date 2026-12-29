@@ -3,7 +3,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './dom-nachbau.mjs';
-import { tagesText } from '../js/core/tagestext.js';
+import { tagesText, restZeile } from '../js/core/tagestext.js';
 import { stand, kraft, cardio, DI, MI } from './hilfe.mjs';
 
 globalThis.location = { hash: '' };
@@ -24,12 +24,13 @@ test('Voller Tag: alles aus der Vorgabe steht im Text', () => {
   s.trainings = [kraft(DI, 'Kraft A', { dauer_min: 32, uebungen: [
     { name: 'Kurzhantel-Rudern', saetze: [{ kg: 16, wdh: 12 }, { kg: 18, wdh: 10 }], notiz: 'sauber' },
     { name: 'Klimmzüge', saetze: [{ band: 'rot', wdh: 6 }] }, { name: 'Seitstütz', saetze: [{ sek: 40 }, { sek: 35 }] }] }),
-  cardio(DI, 'Laufband', 30, { km: 3.2, puls_schnitt: 120 })];
+  cardio(DI, 'Laufband', 30, { km: 3.2, puls_schnitt: 120, puls_max: 141 })];
   const t = tagesText(s, DI, { uhrzeit: '20:15' });
   for (const z of ['TAGESSTAND Dienstag, 10. November 2026, Stand 20:15 Uhr (Tag läuft noch)', 'Modus: Normal', 'Gewicht: 90,0 kg', 'Bauchumfang: 101,5 cm', 'Qualität 4 von 5', 'Schritte: 6.500 (Ziel 5.000)', 'NÄHRWERTE (aus der App)',
     '- Kohlenhydrate: 16 g (kein Ziel)', '- Zucker: 15 g (kein Ziel)', '- Brötchen (Bäcker), 2 Stück (120 g), 120 kcal', '- Skyr, 200 g, 120 kcal',
-    'Kraft A · 32 Min.', '- Kurzhantel-Rudern: 16 kg × 12 · 18 kg × 10 (sauber)', '- Klimmzüge: Band rot × 6', '- Seitstütz: 40 / 35 Sek.', 'Laufband · 30 Min. · 3,2 km · Puls Ø 120']) assert.ok(t.includes(z), `fehlt: ${z}\n${t}`);
+    'Kraft A · 32 Min.', '- Kurzhantel-Rudern: 16 kg × 12 · 18 kg × 10 (sauber)', '- Klimmzüge: Band rot × 6', '- Seitstütz: 40 / 35 Sek.', 'Laufband\n- Dauer: 30 Min.\n- Ø-Puls: 120\n- Max. Puls: 141\n- Strecke: 3,2 km']) assert.ok(t.includes(z), `fehlt: ${z}\n${t}`);
   for (const n of ['Kalorien', 'Fett', 'Gesättigte Fette', 'Kohlenhydrate', 'Zucker', 'Ballaststoffe', 'Eiweiß', 'Salz']) assert.match(t, new RegExp(`^- ${n}: .+\\(.+\\)$`, 'm'));
+  assert.match(t, /^- Salz: .+\nVerbleibend: [\d.]+ kcal bis Ziel \(max\. [\d.]+ bis grün\), \d+ g Eiweiß$/m, 'direkt nach den Nährwerten');
   assert.ok(t.indexOf('Frühstück:') < t.indexOf('Snacks:'));
   assert.doesNotMatch(t, /undefined|null|NaN|Testdaten/);
 });
@@ -46,6 +47,28 @@ test('Leerer Tag, Bauch nur wenn heute gemessen, Import-Quelle, Modus und Testda
   t = tagesText(s, MI, { testdaten: true });
   assert.match(t, /Modus: Minimalversion \(bis 11\.11\.2026\)/);
   assert.match(t, /NÄHRWERTE \(aus dem Import\)/); assert.match(t, /Kalorien: 1\.500 kcal/); assert.match(t, /zählen heute nicht mit/); assert.match(t, /erfundene Testdaten/);
+});
+
+test('Verbleibend: bis Ziel und Obergrenze, drüber, erreicht, fehlende und unvollständige Werte', () => {
+  const zeile = (tag) => restZeile({ tag, ziele: { kcal: { ziel: 2200, max: 2450 }, eiweiss: { ziel: 160 } } });
+  assert.equal(zeile({ kcal: 1325, eiweiss_g: 94 }), 'Verbleibend: 875 kcal bis Ziel (max. 1.125 bis grün), 66 g Eiweiß');
+  assert.equal(zeile({ kcal: 1324.6, eiweiss_g: 93.6 }), 'Verbleibend: 875 kcal bis Ziel (max. 1.125 bis grün), 66 g Eiweiß');
+  assert.equal(zeile({}), 'Verbleibend: 2.200 kcal bis Ziel (max. 2.450 bis grün), 160 g Eiweiß');
+  assert.equal(zeile({ kcal: 2300, eiweiss_g: 165 }), 'Verbleibend: 0 kcal bis Ziel (100 drüber, max. 150 bis grün), Eiweißziel erreicht');
+  assert.equal(zeile({ kcal: 2500, eiweiss_g: 160 }), 'Verbleibend: 0 kcal (50 über der Obergrenze grün), Eiweißziel erreicht');
+  assert.equal(zeile({ kcal: 2200 }), 'Verbleibend: 0 kcal bis Ziel (max. 250 bis grün)');
+  assert.match(zeile({ kcal: 1000, eiweiss_g: 50, mindestens: ['kcal'] }), /höchstens/);
+});
+
+test('Training: fehlende Werte ergeben keine Zeile, geschätzte Strecke mit „ca.“, Geplantes bleibt geplant', () => {
+  const s = stand();
+  assert.match(tagesText(s, DI), /TRAINING\nNoch nichts eingetragen, geplant: /);
+  s.trainings = [cardio(DI, 'Laufband', 30), cardio(DI, 'Spaziergang', 45, { km: 4, km_geschaetzt: true }),
+    kraft(DI, 'Kraft A', { uebungen: [{ name: 'Goblet Squat', saetze: [{ kg: 16, wdh: 12 }, { kg: 16, wdh: 10 }] }, { name: 'Dips', saetze: [] }] })];
+  const t = tagesText(s, DI);
+  assert.match(t, /\nLaufband\n- Dauer: 30 Min\.\nSpaziergang\n- Dauer: 45 Min\.\n- Strecke: ca\. 4 km\n/);
+  assert.match(t, /- Goblet Squat: 16 kg × 12 \/ 10/);
+  assert.doesNotMatch(t, /Puls|Dips|geplant|undefined|null|NaN/);
 });
 
 let kopiert, geteilt, ablauf;

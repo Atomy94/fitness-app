@@ -42,7 +42,7 @@ function referenzGewicht(state, heuteIso) {
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
 export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', lebensmittel: '/lebensmittel.md', uebungen: '/uebungen.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 28;
+export const LIESMICH_VERSION = 29;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -288,7 +288,7 @@ Die App läuft auf seinem iPhone und gleicht diesen Ordner ab, sobald sie geöff
 
 ## Daten lesen
 
-Schickt dir der Nutzer im Chat einen Text, der mit \`TAGESSTAND\` oder \`WOCHEN-CHECK-IN\` beginnt (ab 1.47, Knopf „An Claude schicken“), ist das eine Momentaufnahme aus der App zum Lesen, kein Import. Beim Tagesstand läuft der Tag noch: Unerreichte Ziele sind offen, nicht verfehlt. Er kann neuer sein als \`stand.md\`. Für alles darüber hinaus:
+Schickt dir der Nutzer im Chat einen Text, der mit \`TAGESSTAND\` oder \`WOCHEN-CHECK-IN\` beginnt (ab 1.47, Knopf „An Claude schicken“), ist das eine Momentaufnahme aus der App zum Lesen, kein Import. Beim Tagesstand läuft der Tag noch: Unerreichte Ziele sind offen, nicht verfehlt. Die Zeile „Verbleibend“ (ab 1.55) nennt, was heute noch bis zum Kalorien- und Eiweißziel fehlt. Er kann neuer sein als \`stand.md\`. Für alles darüber hinaus:
 
 Lies \`stand.md\`. Die Zeile „Erzeugt am …“ zeigt, wie aktuell der Stand ist. Ist er älter als erwartet, bitte den Nutzer, die App kurz zu öffnen.
 

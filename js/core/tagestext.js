@@ -9,7 +9,7 @@ import { modusAm, modusTitel } from './modus.js';
 import { nacht, dauerText } from './schlaf.js';
 import { satzText } from './kraft.js';
 import { checkZeile } from './check.js';
-import { kmText, pulsText } from './cardio.js';
+import { kmText } from './cardio.js';
 
 const zahl = (v) => typeof v === 'number' && Number.isFinite(v);
 const reihe = (...teile) => teile.filter(Boolean).join(' · ');
@@ -34,6 +34,30 @@ function naehrZeilen(b) {
   });
 }
 
+/**
+ * „Verbleibend: 875 kcal bis Ziel (max. 1.125 bis grün), 66 g Eiweiß“. Gerechnet mit den gerundeten Werten, wie sie darüber stehen.
+ * Noch nichts eingetragen: volles Ziel (wie auf „Heute“). Fehlt nur einer der beiden Werte, entfällt sein Teil.
+ */
+export function restZeile(b) {
+  const { kcal, eiweiss_g: eiweiss, mindestens = [] } = b.tag;
+  const z = b.ziele;
+  const leer = !zahl(kcal) && !zahl(eiweiss);
+  const rest = (ziel, wert) => Math.round(ziel) - Math.round(wert || 0);
+  const teile = [];
+  if (leer || zahl(kcal)) {
+    const ziel = rest(z.kcal.ziel, kcal), gruen = rest(z.kcal.max, kcal);
+    teile.push(ziel >= 0 ? `${fmt(ziel)} kcal bis Ziel (max. ${fmt(gruen)} bis grün)`
+      : gruen >= 0 ? `0 kcal bis Ziel (${fmt(-ziel)} drüber, max. ${fmt(gruen)} bis grün)`
+        : `0 kcal (${fmt(-gruen)} über der Obergrenze grün)`);
+  }
+  if (leer || zahl(eiweiss)) {
+    const g = rest(z.eiweiss.ziel, eiweiss);
+    teile.push(g > 0 ? `${fmt(g)} g Eiweiß` : 'Eiweißziel erreicht');
+  }
+  const ungenau = (zahl(kcal) && mindestens.includes('kcal')) || (zahl(eiweiss) && mindestens.includes('eiweiss_g'));
+  return `Verbleibend: ${teile.join(', ')}${ungenau ? ' – höchstens, bei einem Lebensmittel fehlen Werte' : ''}`;
+}
+
 function mahlzeitZeilen(state, datum) {
   return MAHLZEITEN.flatMap((m) => {
     const liste = eintraegeAm(state, datum, m);
@@ -43,13 +67,21 @@ function mahlzeitZeilen(state, datum) {
 
 function einheitZeilen(t) {
   if (t.typ !== 'kraft') {
-    return [`${reihe(t.art, t.dauer_min ? `${fmt(t.dauer_min)} Min.` : null, kmText(t), pulsText(t), zahl(t.kcal_aktiv) ? `${fmt(t.kcal_aktiv)} kcal aktiv` : null)}${t.notiz ? ` – ${t.notiz}` : ''}`];
+    // je Wert eine Zeile; was fehlt, entfällt
+    return [
+      `${t.art}${t.notiz ? ` – ${t.notiz}` : ''}`,
+      ...(t.dauer_min ? [`- Dauer: ${fmt(t.dauer_min)} Min.`] : []),
+      ...(zahl(t.puls_schnitt) ? [`- Ø-Puls: ${fmt(t.puls_schnitt)}`] : []),
+      ...(zahl(t.puls_max) ? [`- Max. Puls: ${fmt(t.puls_max)}`] : []),
+      ...(kmText(t) ? [`- Strecke: ${kmText(t)}`] : []),
+      ...(zahl(t.kcal_aktiv) ? [`- Aktive Kalorien: ${fmt(t.kcal_aktiv)} kcal`] : []),
+    ];
   }
   const check = checkZeile(t);
   return [
     `${t.einheit}${t.ersetzt ? ' (durch Bewegung ersetzt)' : t.verkuerzt ? ' (verkürzt)' : ''}${t.dauer_min ? ` · ${fmt(t.dauer_min)} Min.` : ''}${t.notiz ? ` – ${t.notiz}` : ''}`,
     ...(check ? [check] : []),
-    ...(t.uebungen || []).map((u) => `- ${u.name}: ${satzText(u.saetze) || 'keine Sätze'}${u.notiz ? ` (${u.notiz})` : ''}`),
+    ...(t.uebungen || []).filter((u) => (u.saetze || []).length || u.notiz).map((u) => `- ${u.name}: ${satzText(u.saetze) || 'keine Sätze'}${u.notiz ? ` (${u.notiz})` : ''}`),
   ];
 }
 
@@ -76,6 +108,7 @@ export function tagesText(state, datum, { uhrzeit = '', testdaten = false } = {}
     '',
     `NÄHRWERTE${quelle}${t.ungenau ? ', ungenau' : ''}`,
     ...naehrZeilen(b),
+    restZeile(b),
     '',
     `MAHLZEITEN${eintraege && t.ernaehrung_quelle === 'import' ? ' (in der App eingetragen, zählen heute nicht mit)' : ''}`,
     ...(eintraege ? mahlzeitZeilen(state, datum) : ['Keine Einträge in der App']),
