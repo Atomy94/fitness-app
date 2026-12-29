@@ -29,7 +29,7 @@ Der Block darf in Code-Zäunen (```) stehen und Leerzeilen davor haben.
 
 - `gewicht_kg` (bei `tag` und `messung`) wird beim Import auf eine Nachkommastelle gerundet (ab 1.16.1).
 
-1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `mahlzeit`: `mahlzeit` und `eintraege`; bei `rezept`, `lebensmittel` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum; bei `modus`: `art` und `von` statt `datum`; bei `ereignis`: `von`, `bis`, `art` und `name` statt `datum`). Alles andere ist optional.
+1. **Pflicht sind nur `typ` und `datum`** (bei `ziel`: `gueltig_ab`, `schluessel`, `wert`; bei `training`: `einheit`; bei `cardio`: `art`; bei `blutwert`: `name`; bei `mahlzeit`: `mahlzeit` und `eintraege`; bei `rezept`, `lebensmittel` und `einheit`: `name`, kein Datum; bei `plantag`: `wochentag`, kein Datum; bei `modus`: `art` und `von` statt `datum`; bei `ereignis`: `von`, `bis`, `art` und `name` statt `datum`; bei `uebung_info`: `name`, kein Datum). Alles andere ist optional.
 2. **Nur vorhandene Felder werden übernommen.** Fehlende Felder lassen vorhandene Werte unverändert.
 3. **`null` bedeutet „nicht ändern“.** Ein Wert lässt sich per Import nicht löschen (das geht in der App).
    **Leere Werte (ab 1.38.1):** Steht nach dem Doppelpunkt nichts (`"schritte": ,` oder `"schritte": }`), liest die App das bei allen Typen wie `null`. Die Vorschau zeigt den Hinweis „schritte: kein Wert, wird übersprungen“, alle anderen Werte werden normal übernommen. Auch beim Ersetzen eines Trainings behält ein leeres Feld den bisherigen Wert. Leere Pflichtfelder (z. B. `datum`) bleiben ein Fehler. Das ist nur ein Auffangnetz für den Kurzbefehl; Claude lässt unbekannte Felder weg oder schreibt `null`.
@@ -314,6 +314,29 @@ Nur gelieferte Felder ändern sich. Verweist der Eintrag auf eine Einheit, die e
 - Schlüssel ist Art + Beginn + Name (Groß-/Kleinschreibung egal): Ende und Farbe werden dann geändert. Gleicher Import zweimal: „unverändert“.
 - Fehler (ganzer Block abgelehnt): fehlendes Pflichtfeld, unbekannte `art` oder `farbe`, `bis` vor `von`.
 
+### `uebung_info` – Ausführung und Muskeln einer Übung (ab App-Version 1.49, **ohne `datum`**)
+
+```json
+{ "typ": "uebung_info", "name": "Liegestütze", "aliase": [ "Liegestütze mit Pause" ], "muskeln_haupt": [ "Brust", "Trizeps" ], "muskeln_hilf": [ "vordere Schulter", "gerade Bauchmuskeln" ], "tipps": [ "Körper bildet eine gerade Linie.", "Ellbogen schräg nach hinten führen." ], "fehler": "Die Hüfte hängt durch." }
+```
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `name` | Pflicht, Text | Name der Übung wie im Trainingsplan (siehe `uebungen.md`) |
+| `aliase` | Liste von Texten | weitere Übungsnamen, für die dieselbe Info gilt |
+| `muskeln_haupt`, `muskeln_hilf` | Liste | nur Namen aus der festen Liste unten; jeder Muskel nur einmal |
+| `tipps` | Liste von Texten | 2–4 kurze Sätze (mehr als 4 ist ein Fehler) |
+| `fehler` | Text | ein typischer Fehler |
+| `bilder` | Liste von Pfaden | nur Bilder, die mit der App ausgeliefert werden (z. B. `bilder/uebungen/name-1.jpg`), meist Start und Ende; Internet-Adressen sind ein Fehler |
+| `quelle_bild` | Text | z. B. „Free Exercise DB“ oder leer |
+
+**Muskeln:** Brust, vordere Schulter, seitliche Schulter, hintere Schulter, Trizeps, Bizeps, Unterarme, Trapez, Latissimus, oberer Rücken, unterer Rücken, gerade Bauchmuskeln, seitliche Bauchmuskeln, Gesäß, Quadrizeps, hintere Oberschenkel, Adduktoren, Abduktoren, Waden, Hüftbeuger.
+
+- Eine Info gilt in **jeder** Einheit, in der die Übung vorkommt. Zuordnung über den Namen (Groß-/Kleinschreibung, Zusätze nach einem Komma und Hinweis-Klammern wie „(je Seite)“ egal), sonst über `aliase`. Ähnliche Namen werden nicht geraten.
+- Gleicher Name: genannte Felder **ersetzen** die alten (Listen als Ganzes), nicht genannte und `null` bleiben. `[]` bzw. `""` löscht das Feld. Gleicher Import zweimal: „unverändert“.
+- Ein Alias gehört immer nur zu einer Info; wird er neu vergeben, verschwindet er bei der alten (Hinweis in der Vorschau). Hat eine Übung eine eigene Info, geht diese vor.
+- Fehler (ganzer Block abgelehnt): fehlender `name`, unbekannter Muskel, Muskel in beiden Listen, mehr als 4 Tipps, Bild außerhalb der App.
+
 ## Nicht per Import änderbar
 
 Die Liste der Urlaubs-Einheiten (`einstellungen.urlaubEinheiten`) und die Kraftvorgaben der Minimalversion werden in der App eingestellt (Mehr → Modus).
@@ -366,4 +389,5 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 - **„Heute“ (ganz unten) → „An Claude schicken“ (ab 1.47):** kurzer lesbarer Text, beginnt mit `TAGESSTAND`: Uhrzeit, Modus, Gewicht, Bauchumfang (wenn heute gemessen), Schlaf, Schritte, alle 8 Nährwerte mit Ziel, Mahlzeiten mit Menge, Training mit allen Sätzen. Kein JSON, nicht importierbar.
 - **Wochen-Check-in → „An Claude schicken“ (ab 1.47) oder „Für Claude kopieren“:** Text mit allen Wochenwerten plus eine Zeile `JSON:` mit kompaktem JSON der Woche.
 - **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.39 im JSON `ereignisse` (Liste mit `von`, `bis`, `art`, `name`, `farbe`, ohne Modus-Zeiträume); ab 1.41 `tempo_gewicht_kg_woche`, `tempo_bauch_cm_woche`, `prognose_bauch_von`, `prognose_bauch_bis`, `prognose_gewicht_von`, `prognose_gewicht_bis` (`null` = keine verlässliche Prognose); ab 1.42 `kraft_index` (Liste je Woche: `woche_ab`, `index`, `krafteinheiten`, `familien`, bei Bedarf `wenig_daten`, `laeuft`); ab 1.43 `monatswerte` (Liste je Monat: `monat`, Durchschnitte, `bauch_cm`, `training_erledigt`/`training_geplant`, `kraft_index`, `phasen_tage`, bei Bedarf `laeuft`); ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), je Tag `ernaehrung_quelle` (`"app"` seit 1.35, `"import"` seit 1.37), `ernaehrungsquelle_heute` (`auto`/`import`/`app`) und `mindestens` (Felder mit unvollständigen Angaben, die Summe ist eine Untergrenze), ab 1.38 an Tagen mit Einträgen `mahlzeiten` (je Mahlzeit `name`, `marke`, `gramm`, bei Portionen `menge`, `kcal`, `eiweiss_g`), `app_tagessumme` (die 8 Werte aus den Einträgen) und, wenn die App zählt, `yazio_tageswerte`; dazu der Abschnitt „Essen heute“, `rezepte.md`, `lebensmittel.md` (ab 1.34), `sicherung/fitness-sicherung.json`.
+- **Dropbox, `uebungen.md` (ab 1.49):** alle Übungen aus allen Einheiten mit den Spalten Bilder, Muskeln, Tipps, typischer Fehler („ja“/„fehlt“), Übungen nur aus gespeicherten Trainings und alle vorhandenen Infos.
 - **Mehr → Export:** Block `FITNESS-EXPORT v1` mit Zielen, Plan, Wochenwertungen, Tagen, Trainings, Messungen und Blutwerten. Die Feldnamen der Tage entsprechen dem Import.

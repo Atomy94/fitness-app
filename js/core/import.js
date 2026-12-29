@@ -13,6 +13,7 @@ import { alsAuswahl, parseMenge, neuesLebensmittel, pruefeVollstaendig, findeLeb
 import { REGIONEN } from './check.js';
 import { CARDIO_QUELLEN } from './cardio.js';
 import { EREIGNIS_ARTEN, EREIGNIS_FARBEN, ereignisFehler, findeEreignis, modusDazu } from './ereignisse.js';
+import { MUSKELN, MAX_TIPPS, muskelName, istBildPfad, infoEintragen } from './uebungsinfo.js';
 import { MODUS_ARTEN, modusEintragen, modusFehler, modusTitel, zeitraumText } from './modus.js';
 
 const CHECK_STUFEN = ['normal', 'leicht', 'reduziert', 'ersatz'];
@@ -68,6 +69,8 @@ export const FELDER = {
   modus: { art: ['modusart*'], von: ['datum*'], bis: ['datum'], name: ['text'] },
   // ab 1.39: Markierung für die Graphen (ohne Einfluss auf Ziele und Bewertung), siehe js/core/ereignisse.js
   ereignis: { von: ['datum*'], bis: ['datum*'], art: ['ereignisart*'], name: ['text*'], farbe: ['ereignisfarbe'] },
+  // ab 1.49: Ausführung und Muskeln einer Übung, siehe js/core/uebungsinfo.js
+  uebung_info: { name: ['text*'], aliase: ['texte'], bilder: ['bildpfade'], muskeln_haupt: ['muskeln'], muskeln_hilf: ['muskeln'], tipps: ['tipps'], fehler: ['text'], quelle_bild: ['text'] },
   blutwert: { name: ['text*'], wert: Z(-1e9, 1e9), wert_text: ['text'], einheit: ['text'], norm_min: Z(-1e9, 1e9), norm_max: Z(-1e9, 1e9) },
 };
 
@@ -90,12 +93,13 @@ export const FELD_NAMEN = {
   marke: 'Marke', barcode: 'Barcode', portionen: 'Portionen', topf_g: 'Ganzer Topf (g)', portion_g: 'Portion (g)',
   essen: 'Eintrag', neuesLebensmittel: 'Neues Lebensmittel', mahlzeit: 'Mahlzeit', eintraege: 'Einträge',
   plantag: 'Plan', modus: 'Modus', von: 'Von', bis: 'Bis', hinweis: 'Achtung', wochentag: 'Wochentag', minuten: 'Minuten', wahl: 'Auswahl', gueltig_ab: 'Gültig ab', text: 'Anzeigetext', kurz: 'Kurzname', zeitraum: 'Zeitraum', farbe: 'Farbe',
+  aliase: 'Gilt auch für', bilder: 'Bilder', muskeln_haupt: 'Hauptmuskeln', muskeln_hilf: 'Hilfsmuskeln', tipps: 'Tipps', fehler: 'Typischer Fehler', quelle_bild: 'Bildquelle',
 };
 
-const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', lebensmittel: 'Lebensmittel', mahlzeit: 'Mahlzeit', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus', ereignis: 'Ereignis' };
+const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', lebensmittel: 'Lebensmittel', mahlzeit: 'Mahlzeit', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus', ereignis: 'Ereignis', uebung_info: 'Übungsinfo' };
 const MESSWERTE = new Set(['schlaf_h', 'schlaf_tief_min', 'schlaf_rem_min', 'schlaf_leicht_min', 'schlaf_wach_min', 'einschlafen', 'aufwachen', 'ruhepuls', 'hrv_ms']);
 const CHECK_FELDER = ['check_muskelkater', 'check_schlaf', 'check_energie', 'check_regionen', 'check_vorschlag', 'check_angenommen', 'ersetzt'];
-const OHNE_DATUM = ['ziel', 'rezept', 'lebensmittel', 'einheit', 'plantag', 'modus', 'ereignis'];
+const OHNE_DATUM = ['ziel', 'rezept', 'lebensmittel', 'einheit', 'plantag', 'modus', 'ereignis', 'uebung_info'];
 const PLAN_ARTEN = ['kraft', 'laufband', 'bonus', 'fussball', 'frei'];
 const PLAN_ART_NAMEN = { kraft: 'Kraft (Pflicht)', laufband: 'Laufband', bonus: 'Kraft (Bonus)', fussball: 'Fußball', frei: 'kein Trainingsziel' };
 
@@ -210,6 +214,7 @@ function pruefeWert(spec, wert, wo, fehler) {
     if (!m) { fehler.push(`${wo}: unbekannte Mahlzeit ${JSON.stringify(wert)}. Erlaubt: ${MAHLZEITEN.join(', ')}.`); return undefined; }
     return m;
   }
+  if (typ === 'texte' || typ === 'tipps' || typ === 'bildpfade' || typ === 'muskeln') return pruefeTextliste(typ, wert, wo, fehler);
   if (typ === 'essenliste') return pruefeEssen(wert, wo, fehler);
   if (typ === 'kategorie') {
     const k = KATEGORIEN.find((x) => x.toLowerCase() === String(wert).trim().toLowerCase());
@@ -247,6 +252,22 @@ function pruefeWert(spec, wert, wo, fehler) {
     return aus;
   }
   return undefined;
+}
+
+/** Listen der Übungsinfo: Aliase, Tipps, Bildpfade, Muskeln. Eine leere Liste ist erlaubt und löscht den Inhalt. */
+function pruefeTextliste(typ, wert, wo, fehler) {
+  if (!Array.isArray(wert)) { fehler.push(`${wo}: muss eine Liste sein.`); return undefined; }
+  if (typ === 'tipps' && wert.length > MAX_TIPPS) { fehler.push(`${wo}: höchstens ${MAX_TIPPS} kurze Sätze (sind: ${wert.length}).`); return undefined; }
+  const aus = [];
+  wert.forEach((x, i) => {
+    const w = `${wo}[${i + 1}]`;
+    if (typeof x !== 'string' || !x.trim()) { fehler.push(`${w}: muss ein Text sein.`); return; }
+    if (typ === 'bildpfade' && !istBildPfad(x)) { fehler.push(`${w}: ${JSON.stringify(x)} ist kein Bild in der App (Pfad wie "bilder/uebungen/name-1.jpg", keine Internet-Adresse).`); return; }
+    const v = typ === 'muskeln' ? muskelName(x) : x.trim();
+    if (!v) { fehler.push(`${w}: unbekannter Muskel ${JSON.stringify(x)}. Erlaubt: ${MUSKELN.join(', ')}.`); return; }
+    if (!aus.includes(v)) aus.push(v);
+  });
+  return aus;
 }
 
 /** Einträge einer Mahlzeit: name, marke, Menge als gramm oder menge + einheit, freiwillig eigene Werte pro 100 g. */
@@ -431,6 +452,10 @@ export function leseImport(text) {
     if (roh.typ === 'ereignis' && e.art && e.von && e.bis && e.name) {
       const f = ereignisFehler(e);
       if (f) fehler.push(`${wo}: ${f}`);
+    }
+    if (roh.typ === 'uebung_info') {
+      const doppelt = (e.muskeln_haupt || []).filter((m) => (e.muskeln_hilf || []).includes(m));
+      if (doppelt.length) fehler.push(`${wo}: ${doppelt.join(', ')} steht bei Haupt- und Hilfsmuskeln. Jeden Muskel nur einmal nennen.`);
     }
     if (unbekannt.length) hinweise.push(`${wo}${e.datum ? ' ' + de(e.datum) : ''}: unbekannte Felder ignoriert: ${unbekannt.join(', ')}`);
     e.index = i;
@@ -646,6 +671,12 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       if (e.farbe && x.farbe !== e.farbe) { p.felder.push({ feld: 'farbe', alt: x.farbe ? EREIGNIS_FARBEN[x.farbe] : null, neu: EREIGNIS_FARBEN[e.farbe] }); x.farbe = e.farbe; }
       p.art = !alt ? 'neu' : p.felder.length ? 'aenderung' : 'gleich';
       if (p.art !== 'gleich' && modusDazu(state, x)) p.felder.push({ feld: 'hinweis', alt: null, neu: 'Dieser Zeitraum ist schon als Modus eingetragen und erscheint in den Graphen nur einmal.' });
+    } else if (e.typ === 'uebung_info') {
+      p.titel = `Übungsinfo „${e.name}“`;
+      const r = infoEintragen(state, e);
+      p.felder = r.felder;
+      p.art = r.neu ? 'neu' : r.felder.length ? 'aenderung' : 'gleich';
+      for (const neu of r.hinweise) p.felder.push({ feld: 'hinweis', alt: null, neu });
     } else if (e.typ === 'blutwert') {
       p.titel = `Blutwert ${e.name}, ${de(e.datum)}`;
       let b = state.blutwerte.find((x) => x.datum === e.datum && x.name === e.name);

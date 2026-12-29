@@ -1,11 +1,11 @@
 // Abgleich mit dem Dropbox-Ordner (Schnittstelle zu Claude).
-// Hochladen: stand.md, rezepte.md, lebensmittel.md, Sicherung, Anleitung. Abholen: Dateien aus "eingang/".
+// Hochladen: stand.md, rezepte.md, lebensmittel.md, uebungen.md, Sicherung, Anleitung. Abholen: Dateien aus "eingang/".
 // Der Nutzer bestätigt jede Datei nach der Vorschau. Einzige Ausnahme: Auto-Importe des Kurzbefehls,
 // wenn er die Einstellung "Auto-Importe ohne Vorschau übernehmen" eingeschaltet hat (siehe core/eingang.js).
 
 import { S, heuteIso, speichernStill, speichereCloud, beiAenderung, meldung, neu } from './store.js';
 import { pkce, anmeldeUrl, tauscheCode, erneuereToken, dropbox, DropboxFehler } from './core/dropbox.js';
-import { DATEI, LIESMICH_VERSION, standDatei, rezepteDatei, lebensmittelDatei, liesmichDatei, sicherungText } from './core/claude-dateien.js';
+import { DATEI, LIESMICH_VERSION, standDatei, rezepteDatei, lebensmittelDatei, uebungenDatei, liesmichDatei, sicherungText } from './core/claude-dateien.js';
 import { verarbeiteEingang, verschiebeNachErledigt, erledigtNamen } from './core/eingang.js';
 import { verarbeite } from './core/import.js';
 import { deKurz } from './core/datum.js';
@@ -103,6 +103,7 @@ export function abgleichen({ stumm = true } = {}) {
       await d.hochladen(DATEI.stand, standDatei(S.state, heuteIso(), zeit, VERSION));
       await d.hochladen(DATEI.rezepte, rezepteDatei(S.state, heuteIso()));
       await d.hochladen(DATEI.lebensmittel, lebensmittelDatei(S.state, heuteIso()));
+      await d.hochladen(DATEI.uebungen, uebungenDatei(S.state, heuteIso()));
       await d.hochladen(DATEI.sicherung, sicherungText(S.state, jetzt.toISOString()));
       if (c.liesmichVersion !== `${VERSION}/${LIESMICH_VERSION}`) {
         await d.hochladen(DATEI.liesmich, liesmichDatei());

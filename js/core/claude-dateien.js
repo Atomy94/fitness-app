@@ -1,6 +1,7 @@
 // Inhalte der Dateien, die die App für Claude in den Dropbox-Ordner legt:
 //   stand.md                 aktueller Stand (letzte 8 Wochen im Detail, alle Wochen als Übersicht)
 //   rezepte.md               alle Rezepte
+//   uebungen.md              alle Übungen mit Ausführung und Muskeln, und was davon fehlt
 //   LIESMICH-fuer-Claude.md  Anleitung: wie lesen, wie Einträge ablegen (Importformat)
 //   sicherung/fitness-sicherung.json   vollständige Sicherung
 // Claude legt neue Einträge als Datei in "eingang/" ab; die App holt sie ab.
@@ -16,6 +17,7 @@ import { monatswerteFuerClaude } from './monate.js';
 import { KATEGORIEN, NAEHRWERTE } from './rezepte.js';
 import { alleTage, quelleWahl, quelleAm, eintraegeAm, summe, mengeText, MAHLZEITEN } from './essen.js';
 import { WERTE_100G, fehlendeWerte } from './lebensmittel.js';
+import { MUSKELN, MAX_TIPPS, alleUebungen, fehltBei } from './uebungsinfo.js';
 import { fmt, runde } from './zahl.js';
 import { de, montag, plusTage, kw, WT_LANG } from './datum.js';
 import { modusAm, modusListe, modusTitel, zeitraumText } from './modus.js';
@@ -39,8 +41,8 @@ function referenzGewicht(state, heuteIso) {
 }
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
-export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', lebensmittel: '/lebensmittel.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 25;
+export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', lebensmittel: '/lebensmittel.md', uebungen: '/uebungen.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
+export const LIESMICH_VERSION = 26;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -220,6 +222,43 @@ export function lebensmittelDatei(state, heuteIso) {
   ].join('\n');
 }
 
+/** uebungen.md: alle Übungen aus allen Einheiten, ihre Infos und was noch fehlt. */
+export function uebungenDatei(state, heuteIso) {
+  const zelle = (t) => String(t || '').replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+  const alle = alleUebungen(state);
+  const plan = alle.filter((x) => x.einheiten.length);
+  const frueher = alle.filter((x) => !x.einheiten.length);
+  const genutzt = new Set(alle.map((x) => x.info).filter(Boolean));
+  const ungenutzt = (state.uebungsinfos || []).filter((i) => !genutzt.has(i));
+  const haken = (da) => (da ? 'ja' : 'fehlt');
+  const zeile = (x) => {
+    const i = x.info;
+    return `| ${zelle(x.name)} | ${zelle(x.einheiten.join(', ')) || '–'} | ${i ? zelle(i.name) : 'keine'} | ${haken(i && i.bilder.length)} | ${haken(i && i.muskeln_haupt.length)} | ${haken(i && i.tipps.length)} | ${haken(i && i.fehler)} |`;
+  };
+  const tabelle = (liste) => ['| Übung | Einheiten | Info unter dem Namen | Bilder | Muskeln | Tipps | Typischer Fehler |', '|---|---|---|---|---|---|---|', ...liste.map(zeile)];
+  const zeilen = ['# Fitness-App: Übungen', '',
+    `Stand ${de(heuteIso)}, ${plan.length} Übungen in den Einheiten, davon ${plan.filter((x) => !fehltBei(x.info).length).length} vollständig. Wird bei jedem Abgleich überschrieben. Fehlendes bitte als Import-Eintrag vom Typ \`uebung_info\` ablegen (siehe LIESMICH). Bilder kann nur eine neue App-Version mitbringen.`, '',
+    '## Übungen aus allen Einheiten', '', ...(plan.length ? tabelle(plan) : ['(keine)']), ''];
+  if (frueher.length) zeilen.push('## Nur in gespeicherten Trainings', '', 'Zurzeit in keiner Einheit des Plans.', '', ...tabelle(frueher), '');
+  zeilen.push('## Vorhandene Infos', '');
+  const liste = [...(state.uebungsinfos || [])].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  if (!liste.length) zeilen.push('(noch keine)', '');
+  for (const i of liste) {
+    zeilen.push(`### ${i.name}`, '');
+    if (i.aliase.length) zeilen.push(`- Gilt auch für: ${i.aliase.join(', ')}`);
+    if (i.muskeln_haupt.length) zeilen.push(`- Hauptmuskeln: ${i.muskeln_haupt.join(', ')}`);
+    if (i.muskeln_hilf.length) zeilen.push(`- Hilfsmuskeln: ${i.muskeln_hilf.join(', ')}`);
+    if (i.tipps.length) zeilen.push('- Tipps:', ...i.tipps.map((t) => `  - ${t}`));
+    if (i.fehler) zeilen.push(`- Typischer Fehler: ${i.fehler}`);
+    if (i.bilder.length) zeilen.push(`- Bilder: ${i.bilder.join(', ')}${i.quelle_bild ? ` (Quelle: ${i.quelle_bild})` : ''}`);
+    const fehlt = fehltBei(i);
+    if (fehlt.length) zeilen.push(`- Fehlt noch: ${fehlt.join(', ')}`);
+    if (ungenutzt.includes(i)) zeilen.push('- Achtung: passt zu keiner Übung. Schreibweise des Namens prüfen oder den Namen der Übung als Alias eintragen.');
+    zeilen.push('');
+  }
+  return zeilen.join('\n');
+}
+
 export function sicherungText(state, erstelltIso) {
   const daten = {};
   for (const s of SAMMLUNGEN) daten[s] = state[s];
@@ -241,6 +280,7 @@ Die App läuft auf seinem iPhone und gleicht diesen Ordner ab, sobald sie geöff
 | \`stand.md\` | Aktueller Stand: heute, laufende Woche, Daten der letzten 8 Wochen als JSON | App (überschreibt) |
 | \`rezepte.md\` | Alle Rezepte mit Mengen und Nährwerten | App (überschreibt) |
 | \`lebensmittel.md\` | Alle Lebensmittel mit Nährwerten pro 100 g und Portionen (ab 1.34) | App (überschreibt) |
+| \`uebungen.md\` | Alle Übungen aus allen Einheiten mit Ausführung und Muskeln und was davon fehlt (ab 1.49) | App (überschreibt) |
 | \`sicherung/fitness-sicherung.json\` | Vollständige Sicherung aller Daten | App (überschreibt) |
 | \`eingang/\` | Neue Einträge von dir | **Du** (neue Datei anlegen) |
 | \`erledigt/\` | Von der App verarbeitete Einträge | App (verschiebt) |
@@ -257,11 +297,11 @@ Tempo und Prognose (ab 1.41, im JSON): \`tempo_gewicht_kg_woche\` und \`tempo_ba
 Kraft-Index (ab 1.42, im JSON unter \`kraft_index\`): je Woche (\`woche_ab\` = Montag) \`index\` und je Übungsfamilie der Wert in Prozent der Basis (100 = Durchschnitt der ersten 2 Wochen). Es zählt der beste Satz der Woche: mit Gewicht das geschätzte Maximum nach Epley, sonst Wiederholungen oder Sekunden, jeweils mal Varianten- bzw. Bandfaktor. Neue Geräte starten auf dem Stand der Familie. Wochen mit \`wenig_daten: true\` (unter 2 Krafteinheiten oder unter 3 Familien) und \`laeuft: true\` nicht als Trend werten. Bei Klimmzügen und Dips bitte immer \`band\` je Satz angeben, sonst zählen die Sätze nicht.
 
 Monatswerte (ab 1.43, im JSON unter \`monatswerte\`): je Kalendermonat Durchschnitte, letzte Bauchmessung, \`training_erledigt\` von \`training_geplant\` Plantagen (nur grüne), \`kraft_index\` und \`phasen_tage\` (Tage je Art). \`laeuft: true\` = Monat noch nicht zu Ende, nicht voll vergleichbar.
-Für Rezepte lies \`rezepte.md\`, für Lebensmittel \`lebensmittel.md\`. Die Sicherung brauchst du nur für Fragen zu Tagen, die länger als 8 Wochen zurückliegen.
+Für Rezepte lies \`rezepte.md\`, für Lebensmittel \`lebensmittel.md\`, für Übungen \`uebungen.md\`. Die Sicherung brauchst du nur für Fragen zu Tagen, die länger als 8 Wochen zurückliegen.
 
 ## Daten hinzufügen oder ändern
 
-Ändere **nie** \`stand.md\`, \`rezepte.md\`, \`lebensmittel.md\` oder die Sicherung – die App überschreibt sie.
+Ändere **nie** \`stand.md\`, \`rezepte.md\`, \`lebensmittel.md\`, \`uebungen.md\` oder die Sicherung – die App überschreibt sie.
 Lege stattdessen **eine neue Textdatei** im Ordner \`eingang/\` an, z. B. \`eingang/import-2026-11-15-1930.md\`.
 Der Dateiinhalt ist genau ein Block in diesem Format (kein weiterer Text davor oder danach):
 
@@ -282,7 +322,8 @@ FITNESS-IMPORT v1
     { "typ": "einheit", "name": "Kraft A", "uebungen": [ { "name": "Liegestütze", "saetze": 3, "wdh": "8-12", "kg": 0, "pause_sek": 60, "notiz": "2 Wdh. Reserve", "schwer": { "name": "Liegestütze Füße erhöht", "wdh": "6-10", "notiz": "Füße auf einem Stuhl" } }, { "name": "Seitstütz", "saetze": 2, "sek": 40, "pause_sek": 30 } ] },
     { "typ": "plantag", "wochentag": "Sa", "art": "bonus", "einheit": "Kraft C", "text": "Kraft C oder Studio (Bonus)", "wahl": [ { "text": "Alleine", "einheit": "Kraft C" }, { "text": "Im Studio", "einheit": "Studio" } ], "gueltig_ab": "2026-11-21" },
     { "typ": "modus", "art": "urlaub", "von": "2026-12-31", "bis": "2027-01-09", "name": "Reise" },
-    { "typ": "ereignis", "von": "2026-12-24", "bis": "2026-12-27", "art": "feiertage", "name": "Weihnachten" }
+    { "typ": "ereignis", "von": "2026-12-24", "bis": "2026-12-27", "art": "feiertage", "name": "Weihnachten" },
+    { "typ": "uebung_info", "name": "Liegestütze", "aliase": [ "Liegestütze mit Pause" ], "muskeln_haupt": [ "Brust", "Trizeps" ], "muskeln_hilf": [ "vordere Schulter", "gerade Bauchmuskeln" ], "tipps": [ "Körper bildet eine gerade Linie.", "Ellbogen schräg nach hinten führen." ], "fehler": "Die Hüfte hängt durch." }
   ]
 }
 \`\`\`
@@ -291,7 +332,7 @@ Der Nutzer sieht beim nächsten Öffnen der App eine Vorschau (alter Wert → ne
 
 ### Regeln
 
-- Pflicht sind nur \`typ\` und \`datum\` (JJJJ-MM-TT). Ausnahmen: \`ziel\` braucht \`gueltig_ab\`, \`schluessel\`, \`wert\`; \`rezept\`, \`lebensmittel\` und \`einheit\` brauchen \`name\` und haben kein Datum; \`plantag\` braucht \`wochentag\` und hat kein Datum; \`modus\` braucht \`art\` und \`von\` statt \`datum\`; \`ereignis\` braucht \`von\`, \`bis\`, \`art\` und \`name\` statt \`datum\`; \`training\` braucht \`einheit\`, \`cardio\` braucht \`art\`, \`blutwert\` braucht \`name\`.
+- Pflicht sind nur \`typ\` und \`datum\` (JJJJ-MM-TT). Ausnahmen: \`ziel\` braucht \`gueltig_ab\`, \`schluessel\`, \`wert\`; \`rezept\`, \`lebensmittel\` und \`einheit\` brauchen \`name\` und haben kein Datum; \`plantag\` braucht \`wochentag\` und hat kein Datum; \`modus\` braucht \`art\` und \`von\` statt \`datum\`; \`ereignis\` braucht \`von\`, \`bis\`, \`art\` und \`name\` statt \`datum\`; \`uebung_info\` braucht \`name\` und hat kein Datum; \`training\` braucht \`einheit\`, \`cardio\` braucht \`art\`, \`blutwert\` braucht \`name\`.
 - Nur Felder angeben, die du wirklich kennst. Fehlende Felder und \`null\` lassen vorhandene Werte unverändert. Nichts schätzen oder erfinden.
 - Der Nutzer korrigiert Tageswerte auch von Hand. Dateien, deren Name mit \`import-auto-\` beginnt (nur für den Kurzbefehl, nicht für dich), überschreiben solche Werte ab 1.38.2 nicht. Deine Dateien überschreiben sie nach der Vorschau: Schicke deshalb nur Felder, die wirklich geändert werden sollen.
 - Zahlen mit Punkt (93.4). Ein einziger ungültiger Eintrag führt dazu, dass die App die ganze Datei ablehnt.
@@ -311,6 +352,7 @@ Der Nutzer sieht beim nächsten Öffnen der App eine Vorschau (alter Wert → ne
 - **plantag** (Wochenplan, kein Datum): wochentag (Pflicht: 1–7 oder Mo…So), art (kraft = Pflicht, bonus, laufband, fussball, frei), einheit (bei kraft/bonus), minuten (bei laufband), text (Anzeigetext, darf ausführlich sein: „Heute“ zeigt nur den Kurznamen, Antippen den ganzen Text), kurz (ab 1.43.2, optional: Kurzname für „Heute“, am besten bis 25 Zeichen, z. B. „Lauf-Geh-Einheit“; ohne kurz nimmt die App den Teil von text vor dem ersten Doppelpunkt, sonst den Namen der Einheit oder die ersten Wörter; leerer Text entfernt ihn; beim Ändern von text auch kurz prüfen, gesetzte stehen in stand.md unter wochenplan_kurz), wahl [ { text, einheit } ] (2–4 Möglichkeiten: die App fragt beim Start, welche Einheit es wird; leere Liste entfernt die Auswahl), gueltig_ab (ab diesem Datum; frühere Tage werden weiter nach dem alten Plan bewertet). Nur gelieferte Felder ändern sich. Einheiten, auf die verwiesen wird, müssen im Plan vorhanden sein oder im selben Block als \`einheit\` davor stehen. Nur auf ausdrücklichen Wunsch des Nutzers ändern.
 - **modus** (ab 1.22, kein Datum): art (Pflicht: urlaub, minimal oder normal), von (Pflicht, JJJJ-MM-TT, inklusive), bis (inklusive; bei urlaub Pflicht, bei minimal leer = bis auf Weiteres), name (optional, z. B. Reiseziel). Setzt den Modus für diesen Zeitraum. Liegt dort schon ein anderer Modus, wird er an dieser Stelle unterbrochen bzw. gekürzt (die Vorschau zeigt das). art "normal" beendet oder entfernt einen Modus im angegebenen Zeitraum (z. B. Urlaub früher beendet: { "typ": "modus", "art": "normal", "von": "2027-01-06", "bis": "2027-01-09" }). Zwei Modi im selben Block dürfen sich nicht überschneiden. Nur auf Wunsch des Nutzers.
 - **ereignis** (ab 1.39, kein Datum): von, bis (beide JJJJ-MM-TT, inklusive), art (urlaub, minimal, feiertage, krank, verletzung, sonstiges) und name sind Pflicht; farbe ist optional (${Object.keys(EREIGNIS_FARBEN).join(', ')}). Markiert den Zeitraum als blasse Fläche in allen Verlaufs-Graphen und ändert **keine** Ziele und keine Bewertung. Für Urlaub und Minimalversion mit eigenen Zielen den Typ modus nehmen; er erscheint von selbst in den Graphen, trage ihn nicht zusätzlich als Ereignis ein. Gleiche Art, gleicher Beginn und gleicher Name: Ende und Farbe werden geändert. Die Liste steht in stand.md unter ereignisse. Nur auf Wunsch des Nutzers.
+- **uebung_info** (ab 1.49, kein Datum): Ausführung und Muskeln einer Übung, gilt in jeder Einheit. name (Pflicht, am besten genau wie in \`uebungen.md\`), aliase [ Texte ] (andere Namen, für die dieselbe Info gilt, z. B. „… mit Pause“; ähnliche Namen werden nie geraten), muskeln_haupt und muskeln_hilf [ Texte nur aus dieser Liste: ${MUSKELN.join(', ')} ] (unbekannte Namen sind ein Fehler, jeden Muskel nur einmal nennen), tipps [ 2–${MAX_TIPPS} kurze Sätze auf Deutsch ], fehler (ein typischer Fehler als Satz), bilder und quelle_bild (**nicht ausfüllen**: nur Bilder, die mit der App ausgeliefert werden; Internet-Adressen werden abgelehnt). Gleicher Name: Die genannten Felder ersetzen die alten, Listen immer als Ganzes, alles andere bleibt. Eine leere Liste oder ein leerer Text löscht das Feld. Was fehlt, steht in \`uebungen.md\`.
 - **ziel**: gilt ab \`gueltig_ab\`; frühere Tage behalten den alten Wert. Erlaubte Schlüssel:
 
 ${ziele}

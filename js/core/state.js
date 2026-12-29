@@ -11,7 +11,7 @@ import { modiAusMinimal } from './modus.js';
 import { BAENDER_START } from './band.js';
 import { urlaubVorlage, URLAUB_EINHEITEN_START, referenzenFestschreiben } from './urlaub.js';
 
-export const SAMMLUNGEN = ['tage', 'trainings', 'messungen', 'blutwerte', 'ziele', 'einstellungen', 'checkins', 'rezepte', 'lebensmittel', 'essen', 'vorlagen', 'ereignisse'];
+export const SAMMLUNGEN = ['tage', 'trainings', 'messungen', 'blutwerte', 'ziele', 'einstellungen', 'checkins', 'rezepte', 'lebensmittel', 'essen', 'vorlagen', 'ereignisse', 'uebungsinfos'];
 
 export function neueId() {
   if (globalThis.crypto && globalThis.crypto.randomUUID) return globalThis.crypto.randomUUID();
@@ -81,6 +81,7 @@ export function leererState(heuteIso) {
     essen: {}, // Einträge je Datum (js/core/essen.js)
     vorlagen: [], // gespeicherte Mahlzeiten
     ereignisse: [], // Markierungen für die Graphen (js/core/ereignisse.js)
+    uebungsinfos: [], // Ausführung und Muskeln je Übung (js/core/uebungsinfo.js)
   };
 }
 

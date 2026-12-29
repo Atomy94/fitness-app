@@ -129,7 +129,10 @@ export function demoState(heuteIso) {
     l(6, 'Reis roh', '', [350, 0.7, 0.2, 78, 0.2, 1.4, 7, 0.01]),
   ];
   lebensmittel[0].favorit = true;
-  const state = { tage, trainings, messungen, blutwerte, ziele, einstellungen: e, checkins: {}, rezepte, lebensmittel, essen: {}, vorlagen: [], ereignisse: [{ id: 'demo-e1', von: plusTage(heuteIso, -9), bis: plusTage(heuteIso, -7), art: 'feiertage', name: 'Familienfeier' }] };
+  const state = { tage, trainings, messungen, blutwerte, ziele, einstellungen: e, checkins: {}, rezepte, lebensmittel, essen: {}, vorlagen: [], ereignisse: [{ id: 'demo-e1', von: plusTage(heuteIso, -9), bis: plusTage(heuteIso, -7), art: 'feiertage', name: 'Familienfeier' }], uebungsinfos: [
+    { id: 'demo-i1', name: 'Liegestütze', aliase: ['Liegestütze Füße erhöht', 'Liegestütze (Studio)'], bilder: [], muskeln_haupt: ['Brust', 'Trizeps'], muskeln_hilf: ['vordere Schulter', 'gerade Bauchmuskeln'], tipps: ['Der Körper bildet eine gerade Linie von Kopf bis Ferse.', 'Ellbogen schräg nach hinten führen, nicht zur Seite.', 'Bauch und Gesäß fest anspannen.'], fehler: 'Die Hüfte hängt durch.', quelle_bild: '' },
+    { id: 'demo-i2', name: 'Goblet Squat', aliase: [], bilder: [], muskeln_haupt: ['Quadrizeps', 'Gesäß'], muskeln_hilf: ['Adduktoren', 'gerade Bauchmuskeln'], tipps: [], fehler: '', quelle_bild: '' },
+  ] };
   const eintrag = (nr, menge, einheit) => neuerEintrag(alsAuswahl(lebensmittel[nr]), menge, einheit, 'Frühstück', '');
   speichereVorlage(state, 'Haferflocken mit Banane', 'Frühstück', [eintrag(1, 60, 'g'), eintrag(0, 1, 'Stück'), eintrag(2, 1, 'Becher')]);
   state.vorlagen[0].id = 'demo-v1';
