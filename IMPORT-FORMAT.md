@@ -90,6 +90,8 @@ Sonderfall: Ist ein Tag als „Werte ungenau“ markiert und der Import liefert 
 | `check_angenommen` | true/false | Vorschlag übernommen (false = trotzdem normal trainiert) |
 | `ersetzt` | true/false | Kraft durch Spaziergang/Laufband ersetzt; zählt wie verkürzt (gelb, 50 %), auch am Bonus-Tag |
 
+**Nur in stand.md, nicht importieren (ab 1.57):** `bewegtes_gewicht_kg` und `bewegtes_gewicht_diff_kg` berechnet die App selbst aus den Sätzen.
+
 Alle `check_`-Felder sind optional; ältere App-Versionen ignorieren sie.
 
 **Zeiten (ab 1.19):** Die App schreibt sie nur bei live aufgezeichneten Einheiten (siehe CLAUDE.md, „Satz- und Pausenzeiten“). Fehlen sie, bleiben die Felder weg. Wird eine Einheit später in der App bearbeitet (ab 1.46), behalten die vorhandenen Sätze ihre Zeiten; ergänzte Sätze haben keine. Ein Import darf sie mitliefern (z. B. beim Ersetzen einer Einheit), damit sie erhalten bleiben; `pause_sek: null` wird wie „fehlt“ behandelt.

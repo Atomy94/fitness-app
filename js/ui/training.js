@@ -20,6 +20,7 @@ import { urlaubHeute, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioTex
 import { modusTitel } from '../core/modus.js';
 import { bandReihe, bandStufe, bandSteigerung, bandVorbelegung, istBandUebung, bandVerlauf } from '../core/band.js';
 import { CARDIO_QUELLEN, UHR_FELDER, SCHMERZ, SCHMERZ_FRAGE, kmText, uhrText, pulsFehler, dauerText as cardioDauer, minutenAus, tempoText, laufVerlauf, istLauf, cardioStatistik, pulsVerlauf, istFussball } from '../core/cardio.js';
+import { volumenText } from '../core/volumen.js';
 import { pausenSignal } from '../core/signal.js';
 import { haltenStand, haltenZeiten, haltenErgebnis, jeSeite } from '../core/halten.js';
 import { wachhalter } from '../core/wach.js';
@@ -1010,6 +1011,7 @@ function einheitScreen(id) {
       h('div', { class: 'ukopf' }, einheitKachel(t, 'gross'), h('h3', { class: 'wachs' }, einheitText(t))),
       t.notiz ? h('p', { class: 'klein abstand' }, t.notiz) : null,
       t.typ === 'kraft' && uhrText(t) ? h('p', { class: 'fett abstand' }, uhrText(t)) : null,
+      volumenText(S.state, t) ? h('p', { class: 'klein abstand' }, volumenText(S.state, t)) : null,
       checkZeile(t) ? h('p', { class: 'klein abstand' }, checkZeile(t)) : null,
       t.typ === 'kraft' && (t.uebungen || []).length ? h('a', { class: 'knopf breit abstand', href: `#training/bearbeiten/${enc(t.id)}` }, hatOffeneAenderung(t) ? 'Weiter bearbeiten' : 'Bearbeiten') : null,
       hatOffeneAenderung(t) ? h('p', { class: 'klein abstand-s' }, 'Deine Änderungen sind noch nicht gespeichert.') : null,

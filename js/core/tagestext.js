@@ -9,6 +9,7 @@ import { modusAm, modusTitel } from './modus.js';
 import { nacht, dauerText } from './schlaf.js';
 import { satzText } from './kraft.js';
 import { checkZeile } from './check.js';
+import { volumenText } from './volumen.js';
 import { kmText, dauerText as cardioDauer, tempoText, uhrText, SCHMERZ } from './cardio.js';
 
 const zahl = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -65,7 +66,7 @@ function mahlzeitZeilen(state, datum) {
   });
 }
 
-function einheitZeilen(t) {
+function einheitZeilen(state, t) {
   if (t.typ !== 'kraft') {
     // je Wert eine Zeile; was fehlt, entfällt
     return [
@@ -83,13 +84,14 @@ function einheitZeilen(t) {
   return [
     `${t.einheit}${t.ersetzt ? ' (durch Bewegung ersetzt)' : t.verkuerzt ? ' (verkürzt)' : ''}${t.dauer_min ? ` · ${fmt(t.dauer_min)} Min.` : ''}${t.notiz ? ` – ${t.notiz}` : ''}`,
     ...(uhrText(t) ? [uhrText(t)] : []),
+    ...(volumenText(state, t) ? [volumenText(state, t)] : []),
     ...(check ? [check] : []),
     ...(t.uebungen || []).filter((u) => (u.saetze || []).length || u.notiz).map((u) => `- ${u.name}: ${satzText(u.saetze) || 'keine Sätze'}${u.notiz ? ` (${u.notiz})` : ''}`),
   ];
 }
 
-function trainingZeilen(b) {
-  if (b.einheiten.length) return b.einheiten.flatMap(einheitZeilen);
+function trainingZeilen(state, b) {
+  if (b.einheiten.length) return b.einheiten.flatMap((t) => einheitZeilen(state, t));
   return [b.plan ? `Noch nichts eingetragen, geplant: ${b.plan.text || b.plan.einheit || b.plan.typ}` : 'Nichts eingetragen, heute ist nichts geplant'];
 }
 
@@ -117,7 +119,7 @@ export function tagesText(state, datum, { uhrzeit = '', testdaten = false } = {}
     ...(eintraege ? mahlzeitZeilen(state, datum) : ['Keine Einträge in der App']),
     '',
     'TRAINING',
-    ...trainingZeilen(b),
+    ...trainingZeilen(state, b),
     ...(t.notiz ? ['', `Notiz: ${t.notiz}`] : []),
   ].join('\n');
 }
