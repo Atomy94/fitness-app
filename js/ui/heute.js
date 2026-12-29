@@ -260,7 +260,7 @@ function gewichtKarte(d) {
       h('div', null, h('span', { class: 'grosszahl' }, `${fmt(g.wert, 1, true)} kg`), ' ',
         g.diff === null ? null : h('b', { class: `wert-s s-${g.diff < 0 ? 'gruen' : g.diff > 0 ? 'gelb' : 'leer'}` }, vz(g.diff))),
       h('div', { class: 'klein' }, g.diff === null ? 'noch kein Vergleich' : 'zur Vorwoche')),
-    funke(g.punkte.map((p) => ({ x: p.datum, y: p.wert })), 'Verlauf der letzten 4 Wochen'));
+    funke(g.punkte.map((p) => ({ x: p.datum, y: p.wert })), 'Verlauf der letzten 4 Wochen', (y) => `Ø ${fmt(y, 1, true)} kg`));
 }
 
 /** Inhalt über und unter der Schnelleingabe; pille = Status-Pille für den Kopf */

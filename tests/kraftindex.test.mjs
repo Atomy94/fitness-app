@@ -1,5 +1,5 @@
 // Kraft-Index: Leistung je Satz, Basis, Varianten, Band, Halteübungen, neue Geräte, wenig Daten.
-import './dom-nachbau.mjs';
+import { finger } from './dom-nachbau.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { satzLeistung, kraftIndex, nichtZugeordnet, saetzeOhneBand, kraftIndexFuerClaude } from '../js/core/kraftindex.js';
@@ -120,9 +120,9 @@ test('Graph: Tippen wählt den nächsten Punkt', () => {
   let gewaehlt = null;
   const el = diagramm({ serien: [{ klasse: 'c1', punkte: [{ x: '2027-01-04', y: 1 }, { x: '2027-01-11', y: 2 }, { x: '2027-01-18', y: 3 }] }], antippen: (x) => { gewaehlt = x; } });
   const svg = el.kinder[0];
-  svg.getBoundingClientRect = () => ({ left: 0, width: 340 });
-  svg.hoerer.click({ clientX: 170 });
+  finger(svg, [[170, 50]]);
   assert.equal(gewaehlt, '2027-01-11');
-  svg.hoerer.click({ clientX: 335 });
+  finger(svg, [[335, 50]]);
   assert.equal(gewaehlt, '2027-01-18');
+  svg.hoerer.pointercancel(); // Karte schließen
 });

@@ -5,6 +5,7 @@ import { parseZahl, fmt, fmtEingabe, runde } from '../core/zahl.js';
 import { deKurz, diffTage, plusTage } from '../core/datum.js';
 import { phasen, phasenFlaechen, phasenZeit, beschriftungen } from '../core/ereignisse.js';
 import { S, heuteIso, speichern } from '../store.js';
+import { ablesbar, vorleseListe } from './ablesen.js';
 
 function setze(el, attrs) {
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -137,6 +138,9 @@ export async function kopiere(text) {
 const phasenVon = (x0, x1, wochen) => (S.state ? phasenFlaechen(phasen(S.state, heuteIso()), x0, x1, wochen) : []);
 const phasenAn = () => !S.state || S.state.einstellungen.phasenAnzeigen !== false;
 
+/** Alle Phasen für die Wisch-Anzeige; leer, wenn sie ausgeblendet sind. */
+export const phasenSichtbar = () => (S.state && phasenAn() ? phasen(S.state, heuteIso()) : []);
+
 /** Flächen der Phasen für kleine Verlaufslinien ohne Beschriftung. x(tage) rechnet Tage ab x0 in px um. */
 export const phasenRechtecke = (x0, x1, x, y, hoehe) => (phasenAn() ? phasenVon(x0, x1).map((p) => s('rect', { class: `phase ph-${p.farbe}`, x: x(p.a).toFixed(1), y, width: Math.max(2, x(p.b) - x(p.a)).toFixed(1), height: hoehe })) : []);
 
@@ -184,7 +188,11 @@ export function phasenLegende({ vorhanden, flaechen }) {
  * Punkt mit vorlaeufig: true → hohl gezeichnet, die Linie dorthin gestrichelt (laufende Woche).
  * Serie mit form: 'quadrat' | 'raute' → andere Punktform, damit Linien auch ohne Farbe unterscheidbar sind.
  * Serie mit stufen: true → Treppenlinie (z. B. Bandstärke). Punkt mit text → Beschriftung über dem Punkt.
- * antippen: (x) => … Tippen wählt den nächstgelegenen Punkt; gewaehlt: x des schon gewählten Punkts (senkrechte Linie).
+ * Ablesen (js/ui/ablesen.js, für jeden Graphen automatisch): Wischen oder Antippen zeigt Datum und Werte.
+ *   ablesen: { einheit, stellen } = kurze Einheit und Nachkommastellen in der Karte (sonst stellen des Graphen).
+ *   Punkt mit wertText → eigener Text statt der Zahl, mit zusatz → „(…)“ dahinter.
+ *   Serie mit wertAm: (x) => Zahl | null → kein Haltepunkt, aber der Wert steht mit in der Karte (z. B. Zielpfad).
+ * antippen: (x) => … Ablesen wählt zusätzlich den Punkt; gewaehlt: x des schon gewählten Punkts (senkrechte Linie).
  * yTexte: [{ y, text }] eigene Beschriftung der Y-Achse (z. B. Bandnamen) statt Zahlen.
  */
 export function diagramm(angaben) {
@@ -195,7 +203,7 @@ export function diagramm(angaben) {
   return el;
 }
 
-function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null, wochen = false, antippen = null, gewaehlt = null }) {
+function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin = null, yMax = null, stellen = 0, einheit = '', xMarken = null, hinweis = '', yTexte = null, wochen = false, antippen = null, gewaehlt = null, ablesen = {} }) {
   const alle = serien.flatMap((se) => se.punkte).filter((p) => p.y !== null && p.y !== undefined);
   if (!alle.length) return null;
   const B = 340, L = yTexte ? 54 : 36, R = 10, U = 22;
@@ -266,25 +274,29 @@ function diagrammTeile({ serien, hLinien = [], baender = [], hoehe = 190, yMin =
       }
     }
   }
+  let beiPunkt = null;
   if (antippen) {
     const strich = s('line', { class: 'trwahl', y1: O, y2: hoehe - U, visibility: 'hidden' });
     const setze = (x) => { for (const k of ['x1', 'x2']) strich.setAttribute(k, px(x).toFixed(1)); strich.setAttribute('visibility', 'visible'); };
     if (gewaehlt) setze(gewaehlt);
     svg.append(strich);
     svg.setAttribute('class', 'antippbar');
-    svg.addEventListener('click', (ev) => {
-      const r = svg.getBoundingClientRect();
-      const x = ((ev.clientX - r.left) / r.width) * B;
-      const nah = alle.reduce((a, p) => (Math.abs(px(p.x) - x) < Math.abs(px(a.x) - x) ? p : a));
-      setze(nah.x);
-      antippen(nah.x);
-    });
+    beiPunkt = (x) => { setze(x); antippen(x); };
   }
+  const st = ablesen.stellen ?? stellen;
+  const wertText = (y) => `${fmt(y, st, st === 1)}${ablesen.einheit ? ` ${ablesen.einheit}` : ''}`;
+  const alsWert = (se, x, y, q = {}) => ({ datum: x, x: px(x), y: py(y), klasse: se.klasse, name: se.name || '', text: (q.wertText || wertText(y)) + (q.zusatz ? ` (${q.zusatz})` : '') });
+  const halte = new Set(serien.filter((se) => !se.wertAm).flatMap((se) => se.punkte).filter((q) => q.y !== null && q.y !== undefined).map((q) => q.x));
+  const werte = serien.flatMap((se) => (se.wertAm
+    ? [...halte].filter((x) => typeof se.wertAm(x) === 'number').map((x) => alsWert(se, x, se.wertAm(x)))
+    : se.punkte.filter((q) => q.y !== null && q.y !== undefined).map((q) => alsWert(se, q.x, q.y, q))));
+  const einzeln = serien.filter((se) => se.punkte.length).length === 1;
+  ablesbar(svg, { breite: B, oben: O, unten: hoehe - U, werte, wochen, einzeln, onPunkt: beiPunkt });
   const legende = h('div', { class: 'dlegende' },
     serien.filter((se) => se.name).map((se) => h('span', null, h('i', { class: `${se.klasse} ${se.strich ? 'strich' : ''} ${se.linie === false ? 'punkte' : ''} ${se.dick >= 3 ? 'dick' : ''}` }), se.form === 'quadrat' ? '■ ' : se.form === 'raute' ? '◆ ' : se.form === 'kreis' ? '● ' : '', se.name)),
     hLinien.filter((l) => l.name).map((l) => h('span', null, h('i', { class: 'ziel' }), l.name)),
     einheit ? h('span', null, `Angaben in ${einheit}`) : null,
     hinweis ? h('span', null, hinweis) : null,
   );
-  return [svg, legende, ...phasenLegende(bild)];
+  return [svg, legende, ...phasenLegende(bild), vorleseListe(werte, { wochen, einzeln })].filter(Boolean);
 }

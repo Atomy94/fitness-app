@@ -2,6 +2,7 @@
 // Glaskarte = karte() und Eingabefelder stehen in dom.js. Pillen-Knopf = Klasse "knopf" (haupt, weiss, gefahr, schmal, gross).
 
 import { h, s, phasenRechtecke } from './dom.js';
+import { ablesbar } from './ablesen.js';
 import { fmt } from '../core/zahl.js';
 import { diffTage } from '../core/datum.js';
 
@@ -106,11 +107,17 @@ export function setzeSchein(status) {
 export const umschalter = (teile, aktiv) => h('nav', { class: 'umschalter', 'aria-label': 'Bereich' },
   teile.map(([adresse, name]) => h('a', { href: `#${adresse}`, class: adresse === aktiv ? 'an' : '', 'aria-current': adresse === aktiv ? 'page' : null }, name)));
 
-/** Kleine Verlaufslinie ohne Achsen. punkte: [{ x: 'JJJJ-MM-TT', y }] */
-export function funke(punkte, label) {
+/**
+ * Kleine Verlaufslinie ohne Achsen. punkte: [{ x: 'JJJJ-MM-TT', y }]
+ * Wischen zeigt die Werte (wertText(y)); Antippen bleibt frei, weil die Karte darum meist ein Link ist.
+ */
+export function funke(punkte, label, wertText = (y) => fmt(y, 1)) {
   if (punkte.length < 2) return null;
   const ys = punkte.map((p) => p.y), lo = Math.min(...ys), hi = Math.max(...ys);
   const tage = diffTage(punkte[0].x, punkte.at(-1).x) || 1;
-  const weg = punkte.map((p, i) => `${i ? 'L' : 'M'}${(3 + (diffTage(punkte[0].x, p.x) / tage) * 114).toFixed(1)} ${(hi === lo ? 24 : 5 + ((hi - p.y) / (hi - lo)) * 38).toFixed(1)}`).join(' ');
-  return s('svg', { class: 'funke', viewBox: '0 0 120 48', role: 'img', 'aria-label': label }, phasenRechtecke(punkte[0].x, punkte.at(-1).x, (n) => 3 + (n / tage) * 114, 0, 48), s('path', { d: weg }));
+  const px = (p) => 3 + (diffTage(punkte[0].x, p.x) / tage) * 114, py = (p) => (hi === lo ? 24 : 5 + ((hi - p.y) / (hi - lo)) * 38);
+  const weg = punkte.map((p, i) => `${i ? 'L' : 'M'}${px(p).toFixed(1)} ${py(p).toFixed(1)}`).join(' ');
+  const svg = s('svg', { class: 'funke', viewBox: '0 0 120 48', role: 'img', 'aria-label': label }, phasenRechtecke(punkte[0].x, punkte.at(-1).x, (n) => 3 + (n / tage) * 114, 0, 48), s('path', { d: weg }));
+  ablesbar(svg, { breite: 120, oben: 0, unten: 48, einzeln: true, nurWischen: true, werte: punkte.map((p) => ({ datum: p.x, x: px(p), y: py(p), klasse: 'c1', name: '', text: wertText(p.y) })) });
+  return svg;
 }

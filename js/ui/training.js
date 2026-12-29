@@ -901,7 +901,7 @@ function cardioKarten(t) {
         s.pulsSchnitt !== null ? zeile('Puls Ø über alle Einheiten', fmt(s.pulsSchnitt)) : null,
       )) : null,
     verlauf.length ? karte('Puls beim Fußball',
-      diagramm({ einheit: 'Schläge pro Minute', serien: [
+      diagramm({ einheit: 'Schläge pro Minute', ablesen: { einheit: 'Schläge/Min.' }, serien: [
         { name: 'Ø', klasse: 'c1', radius: 4, dick: 3, punkte: verlauf.filter((v) => v.schnitt !== null).map((v) => ({ x: v.datum, y: v.schnitt })) },
         { name: 'max', klasse: 'c3', radius: 3, punkte: verlauf.filter((v) => v.max !== null).map((v) => ({ x: v.datum, y: v.max })) },
       ] }),
@@ -988,12 +988,12 @@ function uebungScreen(key) {
       const bv = bandVerlauf(eintraege, reihe);
       if (!bv.length) return null;
       return karte('Band', diagramm({ yMin: -0.3, yMax: reihe.length - 0.7, yTexte: reihe.map((b, i) => ({ y: i, text: b })),
-        serien: [{ klasse: 'c2', radius: 4, stufen: true, punkte: bv.map((v) => ({ x: v.datum, y: v.stufe, text: v.wdh.join('/') })) }] }),
+        serien: [{ klasse: 'c2', radius: 4, stufen: true, punkte: bv.map((v) => ({ x: v.datum, y: v.stufe, text: v.wdh.join('/'), wertText: `${reihe[v.stufe]} · ${v.wdh.join('/')} Wdh.` })) }] }),
         h('p', { class: 'klein abstand' }, `Höher = weniger Hilfe. Zahlen = Wiederholungen der Sätze mit diesem Band. Ziel: ${reihe.at(-1)}.`));
     })(),
-    art === 'kg' ? karte('Gewicht', diagramm({ einheit: 'kg (schwerster Satz je Einheit)', stellen: 1, serien: [{ klasse: 'c2', radius: 4, punkte: eintraege.map((e) => ({ x: e.datum, y: e.maxKg })) }] })) : null,
-    art !== 'sek' ? karte('Wiederholungen', diagramm({ einheit: 'Wiederholungen (alle Sätze zusammen)', yMin: 0, serien: [{ klasse: 'c3', radius: 4, punkte: eintraege.map((e) => ({ x: e.datum, y: e.wdhSumme })) }] })) : null,
-    karte(art === 'kg' ? 'Gewicht × Wiederholungen' : 'Verlauf', diagramm({ einheit, yMin: 0, serien: [{ klasse: 'c1', radius: 4, punkte: eintraege.map((e) => ({ x: e.datum, y: wert(besterSatz(e.saetze)) })) }] })),
+    art === 'kg' ? karte('Gewicht', diagramm({ einheit: 'kg (schwerster Satz je Einheit)', ablesen: { einheit: 'kg' }, stellen: 1, serien: [{ klasse: 'c2', radius: 4, punkte: eintraege.map((e) => ({ x: e.datum, y: e.maxKg })) }] })) : null,
+    art !== 'sek' ? karte('Wiederholungen', diagramm({ einheit: 'Wiederholungen (alle Sätze zusammen)', ablesen: { einheit: 'Wdh.' }, yMin: 0, serien: [{ klasse: 'c3', radius: 4, punkte: eintraege.map((e) => ({ x: e.datum, y: e.wdhSumme })) }] })) : null,
+    karte(art === 'kg' ? 'Gewicht × Wiederholungen' : 'Verlauf', diagramm({ einheit, yMin: 0, serien: [{ klasse: 'c1', radius: 4, punkte: eintraege.map((e) => ({ x: e.datum, y: wert(besterSatz(e.saetze)), wertText: text(besterSatz(e.saetze)) })) }] })),
     karte('Alle Einträge', h('div', { class: 'liste' }, [...eintraege].reverse().map((e, i, liste) => {
       const vor = liste[i + 1];
       return h('a', { href: `#training/einheit/${e.id}` },

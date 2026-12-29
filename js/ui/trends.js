@@ -5,6 +5,7 @@ import { h, s, karte, phasenBild, phasenLegende } from './dom.js';
 import { tempoKarte } from './tempo.js';
 import { monatsKarte } from './monate.js';
 import { kraftIndexKarte } from './kraftindex.js';
+import { ablesbar, vorleseListe } from './ablesen.js';
 import { fmt } from '../core/zahl.js';
 import { deKurz, deMitTag, diffTage, plusTage, montag, MONATE } from '../core/datum.js';
 import { phasen, phasenZeit } from '../core/ereignisse.js';
@@ -26,12 +27,14 @@ const mitEinheit = (reihe, wert) => `${fmt(wert, REIHEN[reihe].stellen, REIHEN[r
 
 /** Alle Werte des angetippten Tages. */
 function tagWerteTafel(datum, { von, bis }, waehle) {
-  if (!datum) return h('p', { class: 'klein abstand' }, 'Tippe in den Graphen, um alle Werte eines Tages zu sehen.');
+  if (!datum) return h('p', { class: 'klein abstand' }, 'Wische über den Graphen oder tippe hinein, um alle Werte eines Tages zu sehen.');
   const d = heuteIso();
   const zeilen = trendTag(S.state, datum, d);
   const dabei = phasen(S.state, d).filter((p) => p.von <= datum && p.bis >= datum);
   const wo = plusTage(montag(datum), 6);
-  const name = (z) => (z.reihe === 'kraft' ? `Krafteinheiten (Woche bis ${deKurz(wo)})` : z.vom ? `Bauchumfang (zuletzt ${deKurz(z.vom)})` : REIHEN[z.reihe].name);
+  const name = (z) => (z.reihe === 'kraft' ? `Krafteinheiten (Woche bis ${deKurz(wo)})` : REIHEN[z.reihe].name);
+  // „zuletzt 29.11.: 98,5 · nächste 06.12.: 96,5“
+  const messungen = (z) => [z.vom ? `zuletzt ${deKurz(z.vom)}: ${fmt(z.tag, 1, true)}` : '', z.naechste ? `nächste ${deKurz(z.naechste.datum)}: ${fmt(z.naechste.wert, 1, true)}` : ''].filter(Boolean).join(' · ');
   return h('div', { class: 'abstand' },
     h('div', { class: 'zeile' },
       h('button', { type: 'button', class: 'chip', 'aria-label': 'Tag davor', disabled: datum <= von, onclick: () => waehle(plusTage(datum, -1)) }, '‹'),
@@ -39,7 +42,7 @@ function tagWerteTafel(datum, { von, bis }, waehle) {
       h('button', { type: 'button', class: 'chip', 'aria-label': 'Tag danach', disabled: datum >= bis, onclick: () => waehle(plusTage(datum, 1)) }, '›')),
     h('table', { class: 'tabelle abstand trtafel' },
       h('thead', null, h('tr', null, h('th', null, ''), h('th', { class: 'r' }, 'Tag'), h('th', { class: 'r' }, 'Ø 7 Tage'))),
-      h('tbody', null, zeilen.map((z) => h('tr', null, h('td', null, name(z)),
+      h('tbody', null, zeilen.map((z) => h('tr', null, h('td', null, name(z), z.reihe === 'bauch' && messungen(z) ? h('div', { class: 'klein' }, messungen(z)) : null),
         h('td', { class: 'r' }, z.tag === null ? '–' : `${z.mindestens ? 'mind. ' : ''}${mitEinheit(z.reihe, z.tag)}`),
         h('td', { class: 'r' }, z.schnitt === null || z.schnitt === undefined ? '–' : mitEinheit(z.reihe, z.schnitt)))))),
     h('a', { class: 'knopf schmal abstand', href: `#tag/${datum}` }, 'Tag öffnen'));
@@ -71,7 +74,8 @@ export function kombiGraph(reihen, an, zeitraum) {
     const svg = s('svg', { viewBox: `0 0 ${B} ${hoehe}`, role: 'img', class: 'antippbar', 'aria-label': `Verlauf ${sichtbar.map((k) => REIHEN[k].name).join(', ')}` });
     bild.zeichne(svg, unten);
 
-    const bauchPunkte = [];
+    const bauchPunkte = [], werte = [], kraftWochen = []; // werte: für die Wisch-Anzeige
+    const merkeWert = (k, datum, wert, wy) => werte.push({ datum, x: px(datum), y: wy, klasse: `tr-${k}`, name: `${REIHEN[k].name}${k === 'bauch' ? '' : k === 'kraft' ? ' (Woche)' : ' Ø 7 Tage'}`, text: mitEinheit(k, wert) });
     for (const f of felder) {
       const gemeinsam = f.reihen.length > 1;
       for (let i = 0; i <= (f.hoehe > 100 ? 4 : 2); i++) {
@@ -99,7 +103,9 @@ export function kombiGraph(reihen, an, zeitraum) {
           const v = lo + ((hi - lo) * i) / stufen;
           svg.append(s('text', { class: klasse, x: rechts ? B - R + 5 : L - 5, y: rund(py(v) + 3), 'text-anchor': rechts ? 'start' : 'end' }, fmt(v, f.hoehe > 100 || k === 'schlaf' ? 1 : 0)));
         }
+        if (k !== 'kraft') for (const p of punkte) merkeWert(k, p.datum, p.wert, py(p.wert));
         if (k === 'kraft') {
+          for (const w of punkte) kraftWochen.push({ ...w, y: py(w.wert) });
           for (const w of punkte) {
             const a = Math.max(L, vonLinks(diffTage(von, w.datum) - 0.5) + 1), b = Math.min(B - R, vonLinks(diffTage(von, w.datum) + 6.5) - 1);
             if (w.wert && b > a) svg.append(s('rect', { class: `${klasse} trsaeule${w.laeuft ? ' laeuft' : ''}`, x: rund(a), y: rund(py(w.wert)), width: rund(b - a), height: rund(f.y + f.hoehe - py(w.wert)), rx: 2 }));
@@ -123,6 +129,13 @@ export function kombiGraph(reihen, an, zeitraum) {
         }
       }
     }
+    // Krafteinheiten zählen je Woche: an jedem anderen Haltepunkt mit anzeigen; ohne andere Reihen je Woche ein Haltepunkt
+    const tageMitWert = [...new Set(werte.map((w) => w.datum))];
+    for (const w of kraftWochen) {
+      const so = plusTage(w.datum, 6);
+      for (const t of tageMitWert.length ? tageMitWert.filter((x) => x >= w.datum && x <= so) : [w.datum < von ? von : w.datum]) merkeWert('kraft', t, w.wert, w.y);
+    }
+
     zeitMarken(von, bis).forEach((m, i, alle) => svg.append(s('text', { x: rund(px(m.x)), y: hoehe - 6, 'text-anchor': m.art === 'monat' ? 'middle' : i === 0 ? 'start' : i === alle.length - 1 ? 'end' : 'middle' },
       m.art === 'monat' ? MONATE[Number(m.x.slice(5, 7)) - 1].slice(0, 3) + (m.x.slice(5, 7) === '01' ? ` ${m.x.slice(2, 4)}` : '') : deKurz(m.x))));
 
@@ -135,25 +148,15 @@ export function kombiGraph(reihen, an, zeitraum) {
       if (datum) { strich.setAttribute('x1', rund(px(datum))); strich.setAttribute('x2', rund(px(datum))); }
       tafel.replaceChildren(tagWerteTafel(datum, zeitraum, waehle));
     };
-    const amFinger = (ev) => {
-      const r = svg.getBoundingClientRect();
-      const x = ((ev.clientX - r.left) / r.width) * B, yy = ((ev.clientY - r.top) / r.height) * hoehe;
-      // Bauchmessungen sind selten: ein Tipp in ihre Nähe trifft genau den Messtag
-      const nah = bauchPunkte.filter((p) => Math.abs(p.x - x) < 10 && Math.abs(p.y - yy) < 16).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
-      const tag = nah ? nah.datum : plusTage(von, Math.round(Math.min(1, Math.max(0, (x - L) / (B - L - R))) * tage));
-      if (tag !== gewaehlt) waehle(tag);
-    };
-    let start = null;
-    svg.addEventListener('pointerdown', (ev) => { start = ev.clientX; });
-    svg.addEventListener('pointermove', (ev) => { if (start !== null && ev.buttons && Math.abs(ev.clientX - start) > 8) amFinger(ev); });
-    svg.addEventListener('click', amFinger);
+    // Bauchmessungen sind selten: in ihrer Nähe rastet die Anzeige genau auf dem Messtag ein
+    ablesbar(svg, { breite: B, oben: bild.kopf, unten, werte, bevorzugt: bauchPunkte, onPunkt: (tag) => { if (tag !== gewaehlt) waehle(tag); } });
     waehle(gewaehlt && gewaehlt >= von && gewaehlt <= bis ? gewaehlt : null);
 
     const fehlt = an.filter((k) => !reihen[k].length);
     el.replaceChildren(svg, h('div', { class: 'dlegende' },
       sichtbar.includes('kcal') ? h('span', null, h('i', { class: 'trbandprobe' }), 'grüner Kalorienbereich') : null,
       fehlt.length ? h('span', null, `Noch keine Werte: ${fehlt.map((k) => REIHEN[k].name).join(', ')}`) : null),
-    ...phasenLegende(bild), tafel);
+    ...phasenLegende(bild), tafel, vorleseListe(werte));
   };
   el.zeichne();
   return el;

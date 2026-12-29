@@ -26,7 +26,7 @@ function wochenTafel(w) {
 
 /** Graph über die Wochen; Wochen mit wenig Daten nur als hohler Punkt ohne Linie. wert(w) = Zahl der Woche */
 function graph(wochen, wert, tafel, name) {
-  const p = (w) => ({ x: w.woche, y: wert(w), vorlaeufig: w.wenigDaten || w.laeuft });
+  const p = (w) => ({ x: w.woche, y: wert(w), vorlaeufig: w.wenigDaten || w.laeuft, zusatz: w.laeuft ? 'läuft noch' : '' });
   const fest = wochen.filter((w) => !w.wenigDaten), wenig = wochen.filter((w) => w.wenigDaten);
   return diagramm({ wochen: true, hoehe: 180,
     serien: [{ name: fest.length ? name : '', klasse: 'c1', punkte: fest.map(p), dick: 3, radius: 4 },

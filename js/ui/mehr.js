@@ -254,7 +254,7 @@ function gesundheitScreen() {
         h('div', { class: 'rechtsb' }, h('div', { class: 'kartenzahl' }, `${typeof b.wert === 'number' ? fmt(b.wert, 2) : b.wert_text || '–'} ${b.einheit || ''}`),
           l === 'hoch' ? h('span', { class: 'marke s-rot' }, '↑ über der Norm') : l === 'niedrig' ? h('span', { class: 'marke s-rot' }, '↓ unter der Norm') : l === 'normal' ? h('span', { class: 'marke s-gruen' }, 'in der Norm') : null),
       ),
-      mitZahl.length > 1 ? h('div', { class: 'abstand' }, diagramm({ hoehe: 150, stellen: 1,
+      mitZahl.length > 1 ? h('div', { class: 'abstand' }, diagramm({ hoehe: 150, stellen: 1, ablesen: { einheit: b.einheit || '', stellen: 2 },
         baender: typeof b.norm_max === 'number' || typeof b.norm_min === 'number' ? [{ von: b.norm_min ?? null, bis: b.norm_max ?? null }] : [],
         hLinien: [typeof b.norm_max === 'number' ? { y: b.norm_max, text: 'Norm bis' } : null, typeof b.norm_min === 'number' ? { y: b.norm_min, text: 'Norm ab' } : null].filter(Boolean),
         serien: [{ klasse: 'c1', radius: 4, punkte: mitZahl.map((x) => ({ x: x.datum, y: x.wert })) }] })) : null,

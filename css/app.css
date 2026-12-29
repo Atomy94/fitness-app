@@ -408,6 +408,29 @@ details > summary { cursor: pointer; min-height: var(--tipp); display: flex; ali
 .trsaeule { opacity: .75; } .trsaeule.laeuft { opacity: .35; }
 .trwahl { stroke: var(--text); stroke-width: 1.5; }
 .trtafel .r { white-space: nowrap; }
+/* Wisch-Anzeige: Linie, Punkt und Glaskarte (js/ui/ablesen.js). pan-y: senkrecht scrollt die Seite, bis abgelesen wird */
+.diagramm > svg, .funke { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.abebene { pointer-events: none; }
+.abebene .abpunkt { stroke: var(--text); stroke-width: 2; }
+.abebene .abpunkt[class*='tr-'] { fill: var(--tr); }
+.funke .abpunkt { fill: var(--akzent); }
+.abkarte {
+  position: fixed; z-index: 10; max-width: min(260px, calc(100vw - var(--a4))); padding: var(--a2) var(--a3); pointer-events: none;
+  background: var(--glas-dicht); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe);
+  border: 1px solid var(--glas-rand); border-radius: var(--r-feld); box-shadow: var(--schatten); font-size: var(--t-label);
+}
+.abdatum { color: var(--text2); font-size: var(--t-klein); font-weight: 600; white-space: nowrap; }
+.abzeile { display: flex; align-items: center; gap: var(--a2); }
+.abzeile > span { flex: 1; min-width: 0; color: var(--text2); }
+.abzeile > b { white-space: nowrap; }
+.abzeile > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tr, var(--grau)); }
+.abzeile > i.c1 { background: var(--c1); } .abzeile > i.c2 { background: var(--c2); } .abzeile > i.c3 { background: var(--c3); }
+.abzeile > i.ct { background: var(--text2); } .abzeile > i.ch { background: var(--text); }
+.abzeile > i.phasenpunkt { border-radius: 2px; background: var(--ph); }
+/* Nur für VoiceOver und Tastatur; mit der Tastatur angesteuert wird der Knopf sichtbar */
+.vorlesen { position: relative; }
+.nurvorlesen { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; background: none; }
+button.nurvorlesen:focus-visible { position: static; width: auto; height: auto; min-height: var(--tipp); clip-path: none; color: var(--akzent-hell); font-size: var(--t-klein); }
 .antippbar { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .dlegende i.trbandprobe { height: 10px; border: 0; background: var(--gruen-bg); }
 button.trschalter { color: var(--text2); }

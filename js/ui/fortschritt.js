@@ -25,7 +25,7 @@ function gewichtKarte(d) {
       h('div', { class: 'wachs' }, h('div', { class: 'titelzahl' }, `${fmt(aktuell.wert, 1, true)} kg`), h('div', { class: 'klein' }, `7-Tage-Schnitt (${de(aktuell.datum)})`)),
       vor7 ? h('div', { class: 'rechtsb' }, h('div', { class: 'fett' }, `${vz(aktuell.wert - vor7.wert)} kg`), h('div', { class: 'klein' }, 'in 7 Tagen')) : null,
     ),
-    h('div', { class: 'abstand' }, diagramm({ stellen: 1, serien: [
+    h('div', { class: 'abstand' }, diagramm({ stellen: 1, ablesen: { einheit: 'kg' }, serien: [
       { name: 'Tageswerte', klasse: 'cg', punkte: punkte.map((p) => ({ x: p.datum, y: p.wert })), linie: false, radius: 2.5 },
       { name: '7-Tage-Schnitt', klasse: 'c1', punkte: schnitt.map((p) => ({ x: p.datum, y: p.wert })), punkteZeigen: false, dick: 3 },
     ] })),
@@ -50,10 +50,10 @@ function bauchKarte(d) {
     ),
     abweichung !== null ? h('p', { class: 'abstand' }, h('span', { class: `marke s-${abweichung <= 0.25 ? 'gruen' : abweichung <= 1 ? 'gelb' : 'rot'}` },
       abweichung <= 0.25 ? 'im Zielpfad' : `${fmt(abweichung, 1)} cm über dem Zielpfad`)) : null,
-    h('div', { class: 'abstand' }, diagramm({ stellen: 0, baender: [{ von: null, bis: ziel }],
+    h('div', { class: 'abstand' }, diagramm({ stellen: 0, ablesen: { einheit: 'cm', stellen: 1 }, baender: [{ von: null, bis: ziel }],
       hLinien: [{ y: ziel, text: `Ziel ${fmt(ziel)} cm`, name: 'Ziel' }],
       serien: [
-        { name: 'Zielpfad', klasse: 'ct', punkte: [{ x: pfad.von, y: start }, { x: pfad.bis, y: ziel }], strich: '3 4', punkteZeigen: false, dick: 1.5 },
+        { name: 'Zielpfad', klasse: 'ct', punkte: [{ x: pfad.von, y: start }, { x: pfad.bis, y: ziel }], strich: '3 4', punkteZeigen: false, dick: 1.5, wertAm: (x) => zielpfad(x, pfad) },
         { name: 'Gemessen', klasse: 'c1', punkte: messungen.map((m) => ({ x: m.datum, y: m.bauch_cm })), dick: 3, radius: 4 },
       ] })),
     h('p', { class: 'klein abstand' }, `Zielpfad: gleichmäßig von ${fmt(start)} cm (${de(pfad.von)}) auf ${fmt(ziel)} cm (${de(pfad.bis)}).`),
@@ -86,7 +86,7 @@ function tanitaKarte() {
   const liste = S.state.messungen.filter((m) => felder.some(([f]) => typeof m[f] === 'number') && typeof m.koerperfett_pct === 'number').sort(nachDatum);
   if (!liste.length) return karte('Körperanalyse', h('p', { class: 'leer' }, 'Noch keine Messungen'));
   return karte('Körperanalyse (Tanita)',
-    diagramm({ stellen: 1, einheit: '% Körperfett', serien: [{ name: 'Körperfett', klasse: 'c2', dick: 2.5, radius: 4,
+    diagramm({ stellen: 1, einheit: '% Körperfett', ablesen: { einheit: '%' }, serien: [{ name: 'Körperfett', klasse: 'c2', dick: 2.5, radius: 4,
       punkte: liste.filter((m) => !m.ungueltig).map((m) => ({ x: m.datum, y: m.koerperfett_pct })) },
     { name: 'ungültige Messung', klasse: 'cg', linie: false, radius: 4, hohl: true, punkte: liste.filter((m) => m.ungueltig).map((m) => ({ x: m.datum, y: m.koerperfett_pct })) }] }),
     h('table', { class: 'tabelle abstand' },

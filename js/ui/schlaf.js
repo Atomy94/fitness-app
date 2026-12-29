@@ -66,7 +66,7 @@ function nachtKopf(n) {
 function dauerDiagramm(bis, anzahl, hoehe) {
   const v = schlafVerlauf(S.state, bis, anzahl);
   const bedarf = schlafBedarf(S.state, bis);
-  return diagramm({ hoehe, stellen: 1, einheit: 'Std.', baender: bedarf ? [{ von: bedarf, bis: null }] : [], hLinien: bedarf ? [{ y: bedarf, text: `Bedarf ${fmt(bedarf, 1)}` }] : [], serien: [
+  return diagramm({ hoehe, stellen: 1, einheit: 'Std.', ablesen: { einheit: 'Std.' }, baender: bedarf ? [{ von: bedarf, bis: null }] : [], hLinien: bedarf ? [{ y: bedarf, text: `Bedarf ${fmt(bedarf, 1)}` }] : [], serien: [
     { name: 'Nächte', klasse: 'cg', punkte: v.punkte.map((p) => ({ x: p.datum, y: p.stunden })), linie: false, radius: 3 },
     { name: '7-Tage-Schnitt', klasse: 'c1', punkte: v.schnitt7.map((p) => ({ x: p.datum, y: p.wert })), punkteZeigen: false, dick: 3 },
   ] });
@@ -99,11 +99,11 @@ function erholungKarten(d) {
   const v = schlafVerlauf(S.state, d, 30).punkte;
   const karten = [];
   if (v.some((p) => p.ruhepuls !== null)) {
-    karten.push(karte('Ruhepuls · 30 Tage', diagramm({ einheit: 'Schläge/Min.', serien: [{ name: 'Ruhepuls', klasse: 'c2', radius: 3, punkte: v.map((p) => ({ x: p.datum, y: p.ruhepuls })) }] }),
+    karten.push(karte('Ruhepuls · 30 Tage', diagramm({ einheit: 'Schläge/Min.', ablesen: { einheit: 'Schläge/Min.' }, serien: [{ name: 'Ruhepuls', klasse: 'c2', radius: 3, punkte: v.map((p) => ({ x: p.datum, y: p.ruhepuls })) }] }),
       h('p', { class: 'klein abstand' }, 'Ein über Tage erhöhter Ruhepuls kann auf zu wenig Erholung, Stress oder einen beginnenden Infekt hindeuten.')));
   }
   if (v.some((p) => p.hrv !== null)) {
-    karten.push(karte('HRV · 30 Tage', diagramm({ einheit: 'ms', serien: [{ name: 'HRV', klasse: 'c3', radius: 3, punkte: v.map((p) => ({ x: p.datum, y: p.hrv })) }] }),
+    karten.push(karte('HRV · 30 Tage', diagramm({ einheit: 'ms', ablesen: { einheit: 'ms' }, serien: [{ name: 'HRV', klasse: 'c3', radius: 3, punkte: v.map((p) => ({ x: p.datum, y: p.hrv })) }] }),
       h('p', { class: 'klein abstand' }, 'Herzfrequenzvariabilität: höher heißt meist erholter. Aussagekräftig ist nur dein eigener Verlauf, nicht der Vergleich mit anderen.')));
   }
   if (v.some((p) => p.stress !== null || p.qualitaet !== null)) {

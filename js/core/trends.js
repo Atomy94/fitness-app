@@ -99,7 +99,7 @@ export function abschnitte(punkte, hoechstens = 10) {
   return aus;
 }
 
-/** Alle Werte eines Tages für die Anzeige beim Antippen: [{ reihe, tag, schnitt, mindestens, vom }] */
+/** Alle Werte eines Tages für die Anzeige beim Antippen: [{ reihe, tag, schnitt, mindestens, vom, naechste }] (naechste = folgende Bauchmessung) */
 export function trendTag(state, datum, heuteIso) {
   const w = tagWerte(state, datum);
   const zeilen = Object.keys(TAGESWERT).map((reihe) => {
@@ -108,10 +108,11 @@ export function trendTag(state, datum, heuteIso) {
     const feld = { kcal: 'kcal', eiweiss: 'eiweiss_g' }[reihe];
     return { reihe, tag: zahl(tag) ? tag : null, schnitt: imFenster.length ? imFenster.reduce((a, p) => a + p.wert, 0) / imFenster.length : null, mindestens: !!feld && (w.mindestens || []).includes(feld) };
   });
-  const bauch = bauchMessungen(state).filter((m) => m.datum <= datum).at(-1);
+  const messungen = bauchMessungen(state);
+  const bauch = messungen.filter((m) => m.datum <= datum).at(-1);
   const mo = montag(datum);
   const reihen = Object.fromEntries([...zeilen,
-    { reihe: 'bauch', tag: bauch ? bauch.wert : null, vom: bauch && bauch.datum !== datum ? bauch.datum : null },
+    { reihe: 'bauch', tag: bauch ? bauch.wert : null, vom: bauch && bauch.datum !== datum ? bauch.datum : null, naechste: messungen.find((m) => m.datum > datum) || null },
     { reihe: 'kraft', tag: krafttage(state).filter((t) => t.datum >= mo && t.datum <= plusTage(mo, 6) && t.datum <= heuteIso).length }].map((z) => [z.reihe, z]));
   return Object.keys(REIHEN).map((k) => reihen[k]);
 }
