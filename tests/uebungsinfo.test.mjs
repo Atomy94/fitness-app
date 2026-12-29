@@ -216,3 +216,22 @@ test('Anzeige: ein Bild in voller Breite mit Vollbild und Zoom, zwei Fotos zum D
   d.alle((k) => k.tag === 'button').at(-1).hoerer.click({});
   assert.equal(document.body.klasse('vollbild').length, 0);
 });
+
+const { ausfuehrungInhalt } = await import('../js/ui/ausfuehrung.js');
+const inhalt = (mehr) => ausfuehrungInhalt({ name: 'X', aliase: [], bilder: [], muskeln_haupt: [], muskeln_hilf: [], tipps: [], fehler: '', quelle_bild: '', ...mehr }, 'X');
+const klartext = (el) => (el.tag === null ? el.text : el.kinder.map(klartext).join(''));
+
+test('Fenster „Ausführung“: alles in der richtigen Reihenfolge', () => {
+  const el = inhalt({ bilder: ['bilder/uebungen/eigene/latzug.webp'], muskeln_haupt: ['Latissimus'], muskeln_hilf: ['Bizeps', 'Trapez'], tipps: ['Brust raus.', 'Schultern tief.'], fehler: 'Schwung holen.' });
+  assert.deepEqual(el.kinder.map((k) => k.attrs.class || k.tag), ['ubilder', 'muskelkarte', 'mitte', 'tipps', 'p']);
+  assert.equal(klartext(el.kinder[2]), 'Haupt: Latissimus · Hilfs: Bizeps, Trapez');
+  assert.equal(el.kinder[3].kinder.length, 2);
+  assert.equal(klartext(el.kinder[4]), 'Typischer Fehler: Schwung holen.');
+});
+
+test('Fenster „Ausführung“: Fehlendes entfällt ohne Lücke, ohne alles kommt der Hinweis', () => {
+  assert.deepEqual(inhalt({ muskeln_hilf: ['Waden'], tipps: ['A.'] }).kinder.map((k) => k.attrs.class), ['muskelkarte', 'mitte', 'tipps']);
+  assert.equal(klartext(inhalt({ muskeln_hilf: ['Waden'] }).kinder[1]), 'Hilfs: Waden');
+  assert.deepEqual(inhalt({ bilder: ['bilder/uebungen/eigene/dips.webp'] }).kinder.map((k) => k.attrs.class), ['ubilder']);
+  for (const el of [inhalt({}), ausfuehrungInhalt(null, 'X')]) assert.equal(klartext(el), 'Noch keine Infos – Claude kann sie ergänzen');
+});

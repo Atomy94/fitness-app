@@ -14,6 +14,7 @@ Object.assign(K, {
 Object.defineProperty(K, 'classList', { get() { return { add() {}, remove() {}, toggle() {} }; } });
 Object.defineProperty(K, 'dataset', { get() { return (this.daten ||= {}); } });
 window.matchMedia = () => ({ matches: true });
+window.scrollTo = () => {};
 globalThis.requestAnimationFrame = () => 0;
 globalThis.location = { hash: '', hostname: 'localhost', search: '' };
 const ablage = { localStorage: {}, text: '', geteilt: null };
@@ -39,7 +40,8 @@ document.documentElement = document.createElement('html');
 document.querySelector ||= () => null;
 document.addEventListener ||= () => {};
 await import('../js/thema.js'); // läuft im Browser schon im <head>
-const { S, laden, wechsleModus, verbinde } = await import('../js/store.js');
+const { S, laden, wechsleModus, verbinde, raeumeAuf } = await import('../js/store.js');
+const { uebungsSchluessel } = await import('../js/core/state.js');
 const { SCREENS } = await import('../js/ui/bildschirme.js');
 const { teileVon, UMGEZOGEN } = await import('../js/core/navigation.js');
 const { umschalter } = await import('../js/ui/bausteine.js');
@@ -181,4 +183,32 @@ test('Alte Adressen führen auf einen eigenen Bildschirm, nicht aufs Menü', asy
     const r = await zeige(neu);
     assert.notEqual(r.titel, 'Mehr', alt);
   }
+});
+
+test('Knopf „ⓘ“: vor dem Start, im Live-Training, in der gespeicherten Einheit und im Übungsverlauf', async () => {
+  await wechsleModus('demo');
+  const einheit = Object.keys(S.state.einstellungen.plan.einheiten)[0];
+  const t = S.state.trainings.find((x) => x.typ === 'kraft' && (x.uebungen || []).length);
+  const pruefe = async (adresse, anzahl) => {
+    const { el } = (await zeige(adresse)).knoten;
+    const k = el.klasse('infoknopf');
+    assert.equal(k.length, anzahl, adresse);
+    k[0].hoerer.click({});
+    const f = fensterAuf();
+    assert.equal(`Ausführung: ${f.attrs['aria-label']}`, k[0].attrs['aria-label']);
+    assert.equal(f.klasse('ausfuehrung').length, 1);
+    f.close();
+    return el;
+  };
+  const start = `training/start/${encodeURIComponent(einheit)}`;
+  const el = await pruefe(start, S.state.einstellungen.plan.einheiten[einheit].length);
+  await pruefe(`training/einheit/${t.id}`, t.uebungen.length);
+  await pruefe(`training/uebung/${encodeURIComponent(uebungsSchluessel(t.uebungen[0].name))}`, 1);
+  await tippe(el, 'Training starten');
+  S.entwurf.pauseBis = Date.now() + 60000;
+  const vorher = structuredClone(S.entwurf);
+  await pruefe(start, S.entwurf.uebungen.length);
+  assert.deepEqual(S.entwurf, vorher, 'Trainingszeit und Satzpause laufen unverändert weiter');
+  S.entwurf = null;
+  raeumeAuf();
 });

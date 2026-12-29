@@ -537,8 +537,11 @@ button.chip { border: 1px solid var(--glas-rand); min-height: var(--tipp); min-w
 .ukarte { border-left: 4px solid var(--k, var(--akzent)); }
 .ukopf { display: flex; align-items: center; gap: var(--a3); color: var(--text); }
 .ukopf h3 { line-height: 1.2; }
+.ukopf > .wachs { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .unr { font-size: var(--t-klein); font-weight: 600; color: var(--k, var(--text2)); }
-.pips { display: flex; gap: var(--a1); flex: none; }
+.pips { display: flex; flex-wrap: wrap; gap: var(--a1); margin-top: var(--a1); }
+.infoknopf { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--tipp); height: var(--tipp); padding: 0; border: 0; border-radius: 50%; background: var(--feld); color: var(--text); cursor: pointer; }
+.infoknopf .sym { width: 24px; height: 24px; }
 .pips i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--grau); }
 .pips i.an { background: var(--gruen); border-color: var(--gruen); }
 
@@ -635,6 +638,10 @@ pre.block { white-space: pre-wrap; word-break: break-word; font: var(--t-klein)/
 .vollbild[open] { display: flex; flex-direction: column; gap: var(--a3); }
 .vollbild-feld { flex: 1; min-height: 0; display: flex; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 .vollbild-feld img { flex: none; width: 100%; height: auto; margin: auto; border-radius: var(--r-feld); }
+
+/* ---------- Fenster „Ausführung“ (js/ui/ausfuehrung.js) ---------- */
+.ausfuehrung { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a4); }
+.tipps { display: grid; gap: var(--a2); margin: 0; padding-left: var(--a5); }
 
 /* ---------- Muskelkarte (js/ui/muskelkarte.js) ---------- */
 .muskelkarte { margin: 0; }

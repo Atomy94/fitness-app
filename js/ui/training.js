@@ -8,6 +8,7 @@ import { nacht, schlafBedarf, schlafNote, dauerText } from '../core/schlaf.js';
 import { FRAGEN, REGIONEN, checkGrenzen, checkStufe, fragtRegionen, checkText, wendeVorschlagAn, checkFelder, checkZeile } from '../core/check.js';
 import { bearbeitenScreen, hatOffeneAenderung } from './bearbeiten.js';
 import { symbol, kachel, uebungsArt } from './symbole.js';
+import { ausfuehrungKnopf } from './ausfuehrung.js';
 import { tagBewertung } from '../core/bewertung.js';
 import { einheitText } from './tag.js';
 import { minimalAktiv, planTag, planAuswahl } from '../core/ziele.js';
@@ -402,6 +403,7 @@ function vorbereitung(einheit, datum) {
           h('div', { class: 'wachs' },
             h('div', { class: 'unr' }, `Übung ${i + 1} von ${liste.length}${hat ? (vorb.wahl[i] ? ' · anspruchsvoll' : ' · einfach') : ''}`),
             h('h3', null, u.name)),
+          ausfuehrungKnopf(u.name),
         ),
         zielChips(u),
         notizAnzeige(u.notiz, einheit),
@@ -733,8 +735,9 @@ function startScreen(einheit, datumArg) {
         kachel(u.name, 'gross'),
         h('div', { class: 'wachs' },
           h('div', { class: 'unr' }, `Übung ${en.uebungen.indexOf(u) + 1} von ${en.uebungen.length}${u.hatSchwer ? (u.schwer ? ' · anspruchsvoll' : ' · einfach') : ''}`),
-          h('h3', null, u.name)),
-        pips,
+          h('h3', null, u.name),
+          pips),
+        ausfuehrungKnopf(u.name),
       ),
       h('div', { class: 'chips' }, chip('wdh', u.satzZiel || u.ziel), u.kgZiel ? chip('gewicht', u.kgZiel) : null, chip('uhr', `Pause ${u.pauseSek ?? standardPause()} s`)),
       notizAnzeige(u.planNotiz, en.einheit),
@@ -939,7 +942,9 @@ function einheitScreen(id) {
     t.typ === 'kraft' ? zeitKarte(t) : null,
     t.typ === 'kraft'
       ? (t.uebungen || []).map((u) => h('section', { class: `karte ukarte k-${uebungsArt(u.name).farbe}` },
-        h('a', { class: 'ukopf abstand-u', href: `#training/uebung/${enc(uebungsSchluessel(u.name))}` }, kachel(u.name), h('h3', { class: 'wachs' }, u.name), h('span', { class: 'pfeil' }, '›')),
+        h('div', { class: 'ukopf abstand-u' },
+          h('a', { class: 'ukopf wachs', href: `#training/uebung/${enc(uebungsSchluessel(u.name))}` }, kachel(u.name), h('h3', { class: 'wachs' }, u.name), h('span', { class: 'pfeil' }, '›')),
+          ausfuehrungKnopf(u.name)),
         u.saetze && u.saetze.length ? h('p', { class: 'fett' }, satzText(u.saetze)) : null,
         (() => {
           // Vergleich mit der vorherigen Einheit, in der diese Übung vorkam
@@ -974,7 +979,7 @@ function uebungScreen(key) {
   const einheit = art === 'kg' ? 'kg × Wdh. (bester Satz je Einheit)' : art === 'wdh' ? 'Wiederholungen (bester Satz)' : 'Sekunden (bester Satz)';
 
   const knoten = h('div', null,
-    h('section', { class: `karte ukarte k-${uebungsArt(name).farbe}` }, h('div', { class: 'ukopf' }, kachel(name, 'gross'), h('div', { class: 'wachs' }, h('div', { class: 'unr' }, 'Bestwert'), h('div', { class: 'titelzahl' }, text(best.satz)), h('div', { class: 'klein' }, `am ${de(best.e.datum)}`)))),
+    h('section', { class: `karte ukarte k-${uebungsArt(name).farbe}` }, h('div', { class: 'ukopf' }, kachel(name, 'gross'), h('div', { class: 'wachs' }, h('div', { class: 'unr' }, 'Bestwert'), h('div', { class: 'titelzahl' }, text(best.satz)), h('div', { class: 'klein' }, `am ${de(best.e.datum)}`)), ausfuehrungKnopf(name))),
     eintraege.length > 1 ? karte('Seit dem ersten Eintrag', h('p', { class: 'zeile' }, h('span', { class: 'wachs' }, `${satzText(eintraege[0].saetze)} → ${satzText(eintraege.at(-1).saetze)}`), trendMarke(vergleich(eintraege[0], eintraege.at(-1))))) : null,
     (() => {
       const reihe = bandReihe(S.state.einstellungen);
