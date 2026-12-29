@@ -67,8 +67,7 @@ test('Hell: ändert nur Farben, jede Farbe hat ein Gegenstück, Uhr und Akku ble
   for (const [n, v] of Object.entries(dunkel)) if (/#|rgba|^var/.test(v) && !erlaubt.has(n)) assert.ok(n in h, `--${n} fehlt im hellen Farbsatz`);
   variablen = THEMEN.hell;
   const weiss = [255, 255, 255, 1];
-  assert.ok(kontrast(weiss, ueber(farbe(wert('streifen')), weiss)) >= 4.5);
-  assert.ok(kontrast(weiss, farbe(wert('streifen-fest'))) >= 4.5);
+  assert.ok(kontrast(weiss, farbe(wert('streifen'))) >= 4.5);
   variablen = dunkel;
 });
 
@@ -118,4 +117,17 @@ test('Tageslage: halber Tag ist auf Kurs, erst über dem grünen Bereich knapp b
   assert.equal(tagesLage(2450, z).text, 'Auf Kurs');
   assert.equal(tagesLage(2451, z).text, 'Knapp');
   assert.equal(tagesLage(2651, z).text, 'Drüber');
+});
+
+test('Statusleiste: deckender Streifen als echtes Element, damit iOS 26 oben nicht weichzeichnet', () => {
+  const html = readFileSync('index.html', 'utf8');
+  assert.match(html, /status-bar-style" content="default"/);
+  assert.match(html, /<body>\s*<div id="streifen" aria-hidden="true"><\/div>/);
+  const regel = rest.match(/#streifen \{([\s\S]*?)\}/)[1];
+  assert.match(regel, /position: fixed/); assert.match(regel, /inset: 0 0 auto/); assert.match(regel, /background-color: var\(--bg\)/);
+  assert.doesNotMatch(regel, /backdrop-filter|opacity/);
+  assert.match(variablen['streifen-h'], /^max\(var\(--oben\), 1[1-9]px\)$/);
+  for (const v of Object.values(THEMEN)) for (const n of ['bg', 'streifen']) assert.match(v[n], /^#[0-9A-F]{6}$/, 'deckend');
+  assert.doesNotMatch(rest, /body::after|mask-image/);
+  assert.match(rest, /#kopf \{[^}]*padding: var\(--kopf-oben\)/);
 });

@@ -12,7 +12,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Fitness">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- nicht "black-translucent": sonst zeichnet iOS 26 den oberen Rand weich (siehe #streifen in css/app.css). iOS liest das nur beim Hinzufügen zum Homescreen. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
@@ -34,6 +35,7 @@
   <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
+  <div id="streifen" aria-hidden="true"></div>
   <header id="kopf">
     <button id="zurueck" type="button" aria-label="Zurück" hidden>‹</button>
     <div id="kopf-text"><div id="ueber" hidden></div><h1 id="titel">Fitness</h1></div>

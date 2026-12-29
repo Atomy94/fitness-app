@@ -10,7 +10,7 @@
   --text: #F5F5F7; --text2: #A1A1AA; --inaktiv: #8E8E93; --auf-hell: #0B0D10;
   --glas: rgba(255,255,255,0.07); --glas-rand: rgba(255,255,255,0.10); --unschaerfe: blur(24px);
   --glas-dicht: rgba(20,23,28,0.82); /* für Flächen, unter denen Inhalt durchscrollt */
-  --streifen: var(--glas-dicht); --streifen-fest: var(--fest); /* hinter Uhrzeit und Akku; deren Schrift ist in der App immer weiß */
+  --streifen: #0B0D10; /* hinter Uhrzeit und Akku, nur bei Installationen bis 1.48 (black-translucent); deckend, sonst zeichnet iOS weich */
   --feld: rgba(255,255,255,0.07); --bahn: rgba(255,255,255,0.10); --raster: rgba(255,255,255,0.08);
   --abdunkeln: rgba(0,0,0,0.55); --foto-grund: rgba(0,0,0,0.92);
 
@@ -43,7 +43,10 @@
   /* Maße, Tippflächen, Bewegung */
   --tipp: 44px; --knopf-h: 48px; --knopf-gross: 56px; --kopf-h: 60px; --leiste-h: 68px;
   --schatten: 0 8px 24px rgba(0,0,0,0.35); --schatten-gruen: 0 6px 20px rgba(52,211,153,0.35);
-  --oben: env(safe-area-inset-top); --unten: env(safe-area-inset-bottom); --leiste-unten: max(16px, env(safe-area-inset-bottom));
+  /* --oben ist 0 bei Installationen ab 1.48.1 (die Seite beginnt unter der Statusleiste). Ältere Installationen laufen darunter durch:
+     Dort zeichnet iOS 26 bis etwa 43 px unter der Statusleiste alles weich, deshalb beginnt der Inhalt erst danach. */
+  --oben: env(safe-area-inset-top); --streifen-h: max(var(--oben), 12px); --kopf-oben: max(12px, calc(var(--oben) + min(44px, var(--oben) * 10)));
+  --unten: env(safe-area-inset-bottom); --leiste-unten: max(16px, env(safe-area-inset-bottom));
   --tempo: 200ms; --schein-staerke: 0.16;
   color-scheme: dark;
 }
@@ -54,7 +57,7 @@
   --text: #14171C; --text2: #535963; --inaktiv: #646B77; --auf-hell: #FFFFFF;
   --glas: rgba(255,255,255,0.72); --glas-rand: rgba(15,23,42,0.12);
   --glas-dicht: rgba(255,255,255,0.86);
-  --streifen: rgba(11,13,16,0.76); --streifen-fest: #14171C;
+  --streifen: #14171C;
   --feld: rgba(15,23,42,0.05); --bahn: rgba(15,23,42,0.11); --raster: rgba(15,23,42,0.10);
   --abdunkeln: rgba(15,23,42,0.40); --foto-grund: rgba(238,241,245,0.97);
 
@@ -73,10 +76,10 @@
 }
 /* Ohne Glas-Unterstützung oder bei „Transparenz reduzieren“: feste Flächen */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root, :root[data-thema] { --glas: var(--fest); --glas-dicht: var(--fest); --feld: var(--fest2); --streifen: var(--streifen-fest); --unschaerfe: none; }
+  :root, :root[data-thema] { --glas: var(--fest); --glas-dicht: var(--fest); --feld: var(--fest2); --unschaerfe: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root, :root[data-thema] { --glas: var(--fest); --glas-dicht: var(--fest); --feld: var(--fest2); --streifen: var(--streifen-fest); --unschaerfe: none; }
+  :root, :root[data-thema] { --glas: var(--fest); --glas-dicht: var(--fest); --feld: var(--fest2); --unschaerfe: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -88,7 +91,7 @@ html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 html:has(dialog[open]) { overflow: hidden; }
 body {
   margin: 0; color: var(--text); font: var(--t-text)/1.4 var(--schrift); font-variant-numeric: tabular-nums;
-  overscroll-behavior-y: none; overflow-x: hidden; min-height: 100vh;
+  overscroll-behavior-y: none; overflow-x: hidden; min-height: 100dvh;
 }
 h1, h2, h3, p { margin: 0; }
 h3 { font-size: var(--t-text-l); }
@@ -98,7 +101,7 @@ button, input, select, textarea { font: inherit; color: inherit; font-variant-nu
 
 /* Lichtschein hinter dem Kopfbereich: Farbe nach Tagesstatus (data-schein am body), sonst sehr dezent */
 body::before {
-  content: ''; position: fixed; z-index: -1; pointer-events: none; inset: -30vh -30vw auto; height: 90vh;
+  content: ''; position: fixed; z-index: -1; pointer-events: none; inset: 0 -30vw auto; height: 60vh; /* läuft oben auf null aus: kein Rand zum Streifen */
   background: radial-gradient(closest-side, var(--schein, var(--akzent)), transparent); opacity: .07;
 }
 body[data-schein]::before { opacity: var(--schein-staerke); }
@@ -106,14 +109,16 @@ body[data-schein="gruen"] { --schein: var(--gruen); }
 body[data-schein="gelb"] { --schein: var(--gelb); }
 body[data-schein="rot"] { --schein: var(--rot); }
 
-/* Glasstreifen hinter Uhrzeit und Akku: Der Inhalt rollt sonst unlesbar darunter durch (black-translucent) */
-body::after {
-  content: ''; position: fixed; z-index: 21; inset: 0 0 auto; height: var(--oben); pointer-events: none;
-  background: var(--streifen); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe);
+/* Deckender Streifen ganz oben. iOS 26 legt über den oberen Rand einer Homescreen-App einen Weichzeichner, außer dort liegt ein
+   echtes, fixiertes Element: volle Breite, höher als 10 px, deckende background-color, kein backdrop-filter. Kein ::before/::after
+   verwenden (iOS sucht das Element selbst). Die Statusleiste übernimmt seine Farbe. */
+#streifen {
+  position: fixed; z-index: 21; inset: 0 0 auto; height: var(--streifen-h); pointer-events: none; background-color: var(--bg);
+  background-image: linear-gradient(var(--streifen), var(--streifen)); background-repeat: no-repeat; background-size: 100% var(--oben);
 }
 
 /* ---------- Kopf, Inhalt, Navigation ---------- */
-#kopf { display: flex; align-items: center; gap: var(--a1); padding: calc(var(--oben) + var(--a2)) var(--a4) var(--a2); min-height: var(--kopf-h); }
+#kopf { display: flex; align-items: center; gap: var(--a1); padding: var(--kopf-oben) var(--a4) var(--a2); min-height: var(--kopf-h); }
 #kopf h1 { font-size: var(--t-titel); font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #kopf-text { flex: 1; min-width: 0; }
 #ueber { font-size: var(--t-label); font-weight: 600; color: var(--text2); }
@@ -534,7 +539,7 @@ button.chip { border: 1px solid var(--glas-rand); min-height: var(--tipp); min-w
 .pips i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--grau); }
 .pips i.an { background: var(--gruen); border-color: var(--gruen); }
 
-.timer { position: sticky; top: calc(var(--oben) + var(--kopf-h) + var(--a2)); z-index: 4; background: var(--glas-dicht); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe); border: 1px solid var(--glas-rand); border-radius: var(--r-karte); padding: var(--a3); margin-bottom: var(--a3); box-shadow: var(--schatten); }
+.timer { position: sticky; top: calc(var(--kopf-oben) + var(--tipp) + 2 * var(--a2)); z-index: 4; background: var(--glas-dicht); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe); border: 1px solid var(--glas-rand); border-radius: var(--r-karte); padding: var(--a3); margin-bottom: var(--a3); box-shadow: var(--schatten); }
 .timer .gross { font-size: var(--t-titel); font-weight: 700; line-height: 1.15; }
 .timer .knopf.schmal { padding: 0 var(--a1); min-height: var(--knopf-h); }
 .timer .knopfreihe { margin-top: var(--a2); }
@@ -613,7 +618,7 @@ pre.block { white-space: pre-wrap; word-break: break-word; font: var(--t-klein)/
 .foto-mini { display: flex; flex-direction: column; gap: var(--a1); padding: 0; border: 0; background: none; color: var(--text2); font-size: var(--t-klein); text-align: center; cursor: pointer; }
 .foto-mini.leer-foto { cursor: default; }
 .foto-platz { aspect-ratio: 3 / 4; border: 1px dashed var(--inaktiv); border-radius: var(--r-feld); }
-.foto-gross { position: fixed; inset: 0; z-index: 20; background: var(--foto-grund); display: flex; flex-direction: column; gap: var(--a3); padding: calc(var(--oben) + var(--a3)) var(--a4) calc(var(--unten) + var(--a4)); }
+.foto-gross { position: fixed; inset: 0; z-index: 20; background: var(--foto-grund); display: flex; flex-direction: column; gap: var(--a3); padding: var(--kopf-oben) var(--a4) calc(var(--unten) + var(--a4)); }
 .foto-gross-kopf { display: flex; align-items: center; gap: var(--a3); }
 .foto-gross img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 

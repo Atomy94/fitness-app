@@ -74,7 +74,7 @@ export function ablesbar(svg, { breite, oben, unten, werte, wochen = false, einz
     const ys = p.werte.map((w) => w.y).filter((y) => typeof y === 'number');
     const lage = kartenLage({ x: r.left + p.x * mass, y: r.top + (ys.length ? Math.min(...ys) : oben) * mass, fingerY: cy, breite: box.offsetWidth, hoehe: box.offsetHeight, schirm: document.documentElement.clientWidth });
     box.style.left = `${lage.links}px`;
-    box.style.top = `max(calc(var(--oben) + var(--a2)), ${lage.oben}px)`; // nie unter der Uhrzeit
+    box.style.top = `max(var(--kopf-oben), ${lage.oben}px)`; // nie unter der Uhrzeit
   };
 
   const aktiviere = () => { if (start) { start.aktiv = true; zeige(start.x, start.y); } };

@@ -151,6 +151,16 @@ Ist die letzte Sicherung älter als 7 Tage, erinnert dich die App auf „Heute�
 1. **Mehr → Sicherung und Wiederherstellen → Wiederherstellen …**
 2. Sicherungsdatei auswählen und die Rückfrage bestätigen. Alle aktuellen Daten werden durch die Sicherung ersetzt.
 
+**App neu zum Homescreen hinzufügen (einmalig ab Version 1.48.1, gegen den unscharfen oberen Rand):**
+
+Die Reihenfolge ist wichtig. Das alte Symbol bleibt, bis in der neuen App alles da ist.
+
+1. Alte App: **Mehr → Sicherung und Wiederherstellen → Sicherung erstellen**, in „Dateien“ ablegen. Wenn die Dropbox verbunden ist, vorher einmal abgleichen (die Fotos sind nicht in der Sicherungsdatei, sie kommen aus der Dropbox).
+2. In Safari die Adresse der App öffnen → Teilen → **Zum Home-Bildschirm**. Es gibt jetzt zwei Symbole.
+3. Neue App: **Mehr → Sicherung und Wiederherstellen → Wiederherstellen …** und die Datei wählen.
+4. **Erst danach** die Dropbox verbinden. Eine noch leere App würde sonst die Sicherung in der Dropbox überschreiben.
+5. Daten und Fotos vergleichen (pro Abgleich kommen höchstens 20 Fotos). Erst wenn alles da ist, das alte Symbol löschen. Damit sind die Daten der alten App weg.
+
 Sicherungsdateien gehören nicht in diesen Projektordner. Falls doch eine hier landet, verhindert eine Sperre, dass sie hochgeladen wird.
 
 ---
