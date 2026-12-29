@@ -13,7 +13,7 @@ import { einheitText } from './tag.js';
 import { minimalAktiv, planTag, planAuswahl } from '../core/ziele.js';
 import { neueId, uebungsSchluessel, uebungsName, setzeVonHand } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
-import { uebungsVerlaeufe, vergleich, variante, zuletztSchwer, ergaenzePlanUebung, rekord, markiereRekorde, steigerungHinweis } from '../core/kraft.js';
+import { satzText, uebungsVerlaeufe, vergleich, variante, zuletztSchwer, ergaenzePlanUebung, rekord, markiereRekorde, steigerungHinweis } from '../core/kraft.js';
 import { urlaubHeute, urlaubEinheiten, urlaubVorschlag, gesternStudio, studioText } from '../core/urlaub.js';
 import { modusTitel } from '../core/modus.js';
 import { bandReihe, bandStufe, bandSteigerung, bandVorbelegung, istBandUebung, bandVerlauf } from '../core/band.js';
@@ -33,16 +33,6 @@ const CARDIO_ARTEN = ['Laufband', 'Hallenfußball', 'Spaziergang', 'Radfahren', 
 // ---------- Hilfen ----------
 
 const sortiert = () => [...S.state.trainings].sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
-
-function satzText(saetze) {
-  if (!saetze || !saetze.length) return '';
-  if (saetze.some((x) => x.band)) return saetze.map((x) => `${x.band ? `${x.band === 'ohne' ? 'ohne Band' : `Band ${x.band}`} × ` : ''}${x.wdh ?? '–'}`).join(' · ');
-  if (saetze.every((x) => x.sek !== undefined && x.wdh === undefined)) return `${saetze.map((x) => x.sek).join(' / ')} Sek.`;
-  const kgs = [...new Set(saetze.map((x) => x.kg || 0))];
-  const wdh = saetze.map((x) => x.wdh ?? '–').join(' / ');
-  if (kgs.length === 1) return kgs[0] ? `${fmt(kgs[0], 1)} kg × ${wdh}` : `${wdh} Wdh.`;
-  return saetze.map((x) => `${fmt(x.kg || 0, 1)} kg × ${x.wdh ?? '–'}`).join(' · ');
-}
 
 function letzteUebung(name, bisDatum) {
   const key = uebungsSchluessel(name);

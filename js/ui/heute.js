@@ -17,6 +17,8 @@ import { abendVorschlag } from '../core/vorschlag.js';
 import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
 import { schlafKarte } from './schlaf.js';
+import { schickenKnopf } from './schicken.js';
+import { tagesText } from '../core/tagestext.js';
 import { kcalStatus, eiweissStatus, sonntagsMessungOffen } from '../core/bewertung.js';
 import { de, tagLang, stundeBerlin, diffTage, minutenBerlin } from '../core/datum.js';
 import { schlafHinweis } from '../core/schlaf.js';
@@ -27,6 +29,7 @@ import { fotos } from '../fotos.js';
 
 const vz = (n, st = 1) => (n === null || n === undefined ? '–' : `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmt(Math.abs(n), st, true)}`);
 
+const uhrzeitBerlin = () => { const m = minutenBerlin(); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const starten = (einheit) => `#training/start/${encodeURIComponent(einheit)}`;
 const knopf = (text, href, klasse = 'weiss') => h('a', { class: `knopf ${klasse} schmal breit`, href }, text);
 const erledigtListe = (b) => (b.einheiten.length ? h('div', { class: 'liste' }, b.einheiten.map((e) => h('a', { href: `#training/einheit/${e.id}` }, h('span', { class: 'wachs klein' }, einheitText(e)), h('span', { class: 'pfeil' }, '›')))) : null);
@@ -346,7 +349,9 @@ function teileHeute(d) {
     wertungBlock({ prozent: w.prozent, bereiche: w.bereiche, schwelle: w.schwelle, vorlaeufig: w.vorlaeufig && w.gewertet, laufend: true, status: lb, leerText: 'noch keine Ernährungsdaten', href: `#tag/${d}` }),
     streakZeile(d),
     h('p', { class: 'klein abstand' }, `${STATUS_TEXT[lb.ernaehrung] === 'keine Daten' ? 'Ernährung: noch keine Daten' : `Ernährung ${STATUS_TEXT[lb.ernaehrung]}`} · Training ${STATUS_TEXT[lb.training]}${b.zusatz ? ' ★' : ''} · Schritte ${STATUS_TEXT[lb.schritte]}`),
-  ), schlafKarte(d)];
+  ), schlafKarte(d), karte('Tagesstand für Claude',
+    h('p', { class: 'klein abstand-u' }, 'Kurzer Text mit Gewicht, Schlaf, Schritten, Nährwerten, Mahlzeiten und Training von heute. Wird kopiert und zum Teilen angeboten.'),
+    schickenKnopf(() => tagesText(S.state, heuteIso(), { uhrzeit: uhrzeitBerlin(), testdaten: S.modus === 'demo' })))];
   return { oben, unten, pille: statusPille(lage.status, lage.text) };
 }
 

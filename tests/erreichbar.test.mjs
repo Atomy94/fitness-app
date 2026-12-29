@@ -103,6 +103,8 @@ const FUNKTIONEN = [
   ['Foto-Erinnerung', 'fotos', aendert('Erinnern nach', '21', () => S.state.einstellungen.fotoIntervallTage)],
   ['Check-in ansehen', 'checkin', zeigt('Werte der Woche', 'Verdauung / Sättigung', 'Besonderheiten')],
   ['Check-in kopieren', 'checkin', async (el) => { ablage.text = ''; await tippe(el, 'Für Claude kopieren'); assert.match(ablage.text, /KW|Woche/); }],
+  ['Check-in an Claude schicken', 'checkin', async (el) => { ablage.text = ''; await tippe(el, 'An Claude schicken'); assert.match(ablage.text, /WOCHEN-CHECK-IN/); }],
+  ['Tagesstand an Claude schicken', 'heute', async (el) => { ablage.text = ''; await tippe(el, 'An Claude schicken'); assert.match(ablage.text, /^TAGESSTAND/); }],
   ['Messungen', 'fortschritt', oeffnetFenster('Messung eintragen')],
   ['Trends', 'trends', zeigt('Alles auf einer Zeitachse')],
   ['Kalender', 'kalender', zeigt('Diese Woche')],

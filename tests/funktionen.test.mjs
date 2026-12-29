@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 
 const FUNKTIONEN = {
-  heute: ['Laufband heute Abend: Pflicht', 'Handy um 22:00 weg', 'Bauchumfang messen und Fotos machen', 'Fortschrittsfotos fällig', 'Minimalversion aktiv', 'Willkommen zurück', 'Ziel: halten', 'Für heute noch', 'Tageswertung', 'Letzte Sicherung', 'Wie trainierst du heute?', 'schlafKarte', 'tagFormular', 'Claude hat'],
+  heute: ['Laufband heute Abend: Pflicht', 'Handy um 22:00 weg', 'Bauchumfang messen und Fotos machen', 'Fortschrittsfotos fällig', 'Minimalversion aktiv', 'Willkommen zurück', 'Ziel: halten', 'Für heute noch', 'Tageswertung', 'Letzte Sicherung', 'Wie trainierst du heute?', 'schlafKarte', 'tagFormular', 'Claude hat', 'schickenKnopf'],
   tag: ['naehrFelder', 'Kreatin', 'Stress', 'Notiz', 'Schlaf (Korrektur)', 'Fußball ersetzt Schritte'],
   training: ['Training starten', 'Check vor dem Training', 'Anhalten', 'Beenden', 'Pause neu', '+15 s', 'Pause aus', '+ Satz', '− Satz', 'Eigene Übung hinzufügen', 'Verkürzt trainiert', 'Strecke nur geschätzt', 'Mehr Angaben', 'Steigerung je Übung', 'Satz- und Pausenzeiten', 'Neuer Rekord', 'Puls beim Fußball', 'Halte-Timer'],
   bearbeiten: ['Änderungen speichern', '+ Satz', 'Notiz zur Übung', 'löschen'],
   fortschritt: ['Bauchumfang (Hauptkennzahl)', 'Körperanalyse', 'Krafttests', 'Messung eintragen', 'Alle Messungen'],
-  checkin: ['Werte der Woche (Mo–So)', 'Verdauung / Sättigung', 'Für Claude kopieren'],
+  checkin: ['Werte der Woche (Mo–So)', 'Verdauung / Sättigung', 'schickenKnopf', 'Für Claude kopieren'],
   monate: ['Monatsvergleich', 'Für Claude kopieren', 'läuft'],
   kraftindex: ['Kraft-Index', 'Übungsfamilien', 'Bandfaktoren', 'Noch nicht zugeordnet'],
   tempo: ['Tempo und Prognose', 'Noch keine verlässliche Prognose', 'Zielpfad'],

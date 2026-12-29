@@ -2,6 +2,7 @@
 
 import { S, heuteIso, neu, speichern, meldung } from '../store.js';
 import { h, karte, textFeld, kopiere, marke } from './dom.js';
+import { schickenKnopf } from './schicken.js';
 import { wochenWerte, checkinZeilen, checkinText } from '../core/checkin.js';
 import { de, deKurz, montag, plusTage } from '../core/datum.js';
 
@@ -16,6 +17,7 @@ export function checkinScreen() {
   const frei = S.state.checkins[ciWoche] || (S.state.checkins[ciWoche] = {});
   const merke = (feld) => (v) => { frei[feld] = v; speichern('checkins'); };
   const wt = w.wertung;
+  const wochenText = () => `${S.modus === 'demo' ? 'ACHTUNG: erfundene Testdaten, nicht auswerten.\n' : ''}${checkinText(wochenWerte(S.state, ciWoche, d), S.state.checkins[ciWoche])}`;
   const knoten = h('div', null,
     h('div', { class: 'zeile abstand-u' },
       h('button', { type: 'button', class: 'knopf schmal', 'aria-label': 'Vorwoche', onclick: () => { ciWoche = plusTage(ciWoche, -7); neu(); } }, '‹'),
@@ -30,9 +32,10 @@ export function checkinScreen() {
     karte('Deine Angaben',
       textFeld({ label: 'Verdauung / Sättigung', wert: frei.verdauung, mehrzeilig: true, onChange: merke('verdauung') }),
       textFeld({ label: 'Besonderheiten', wert: frei.besonderheiten, mehrzeilig: true, onChange: merke('besonderheiten') }),
-      h('button', { type: 'button', class: 'knopf haupt breit', onclick: async () => {
+      schickenKnopf(wochenText),
+      h('button', { type: 'button', class: 'knopf breit abstand', onclick: async () => {
         blur();
-        const ok = await kopiere(checkinText(wochenWerte(S.state, ciWoche, d), S.state.checkins[ciWoche]));
+        const ok = await kopiere(wochenText());
         meldung(ok ? 'Check-in kopiert – jetzt in Claude einfügen' : 'Kopieren nicht möglich');
       } }, 'Für Claude kopieren'),
     ),

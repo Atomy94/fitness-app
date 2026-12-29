@@ -36,6 +36,8 @@ const SYMBOLE = {
   gewicht: [['path', { d: 'M9 6.5a3 3 0 116 0M6.5 8.5h11l2 11.5h-15z' }]],
   pfeilHoch: [['path', { d: 'M12 20V5M6 11l6-6 6 6' }]],
   pfeilRunter: [['path', { d: 'M12 4v15M6 13l6 6 6-6' }]],
+  // Teilen: Pfeil aus einem offenen Kasten
+  teilen: [['path', { d: 'M12 15V3.5M8 7.5l4-4 4 4M7.5 11H5.5v9.5h13V11h-2' }]],
   start: [['path', { d: 'M7 4.5l12 7.5-12 7.5z' }]],
   barcode: [['path', { d: 'M3 8V4.5h3.5M17.5 4.5H21V8M21 16v3.5h-3.5M6.5 19.5H3V16M7 8.5v7M10 8.5v7M12.5 8.5v7M17 8.5v7M14.8 8.5v7' }]],
   info: [['circle', { cx: 12, cy: 12, r: 8.5 }], ['path', { d: 'M12 11v5.5M12 7.6v.1' }]],

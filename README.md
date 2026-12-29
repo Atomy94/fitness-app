@@ -94,7 +94,8 @@ Die Eiweißwerte bis 13.11.2026 sind als „Werte ungenau“ markiert.
 - **Training:** Einheit öffnen. Du siehst zuerst die Übersicht aller Übungen, die Zeit läuft noch nicht. Bei Übungen mit zwei Versionen wählst du per Knopf die einfache oder die anspruchsvolle. Mit **Training starten** beginnt die Zeit. Dann jeden Satz mit ✓ bestätigen. Oben kannst du die Einheit **anhalten** und **beenden**. Nach jedem ✓ läuft die Pause, die für diese Übung im Plan festgelegt ist (änderbar unter Mehr → Trainingsplan und Einheiten, Feld „Pause“). Unter „Steigerung je Übung“ siehst du Gewicht und Wiederholungen im Vergleich zur letzten Einheit.
 - **Lebensmittel:** **Essen → Lebensmittel**. Suchen, anlegen und Mengen berechnen (Gramm, Stück, Brüche wie 1/6).
 - **Rezepte:** **Essen → Rezepte**, sortiert nach Frühstück, Mittagessen, Abendessen und Snacks, mit Mengen und Nährwerten. Neue Rezepte kannst du selbst anlegen oder von Claude als Import-Block bekommen.
-- **Sonntags:** **Fortschritt → Check-in** → **Für Claude kopieren** und im Chat einfügen.
+- **Sonntags:** **Fortschritt → Check-in** → **An Claude schicken**: Claude im Teilen-Menü wählen. Ist Claude dort nicht dabei, Menü schließen und den kopierten Text im Chat einfügen.
+- **Tagesstand an Claude:** **Heute** → ganz unten **An Claude schicken**.
 
 Das Format für Claude steht in `IMPORT-FORMAT.md`.
 

@@ -1,6 +1,7 @@
 // Kraft-Verlauf: Gewicht × Wiederholungen je Übung über alle Einheiten, mit Vergleich zur Vorgänger-Einheit.
 
 import { uebungsSchluessel, uebungsName } from './state.js';
+import { fmt } from './zahl.js';
 
 /**
  * Nimmt eine während des Trainings hinzugefügte Übung dauerhaft in den Plan einer Einheit auf.
@@ -179,4 +180,15 @@ export function zuletztSchwer(state, u, bisDatum) {
     if (namen.includes(einfach)) return false;
   }
   return false;
+}
+
+/** Alle Sätze einer Übung in einer Zeile: "16 kg × 12 / 12", "40 / 40 Sek.", "Band rot × 6 · Band blau × 5" */
+export function satzText(saetze) {
+  if (!saetze || !saetze.length) return '';
+  if (saetze.some((x) => x.band)) return saetze.map((x) => `${x.band ? `${x.band === 'ohne' ? 'ohne Band' : `Band ${x.band}`} × ` : ''}${x.wdh ?? '–'}`).join(' · ');
+  if (saetze.every((x) => x.sek !== undefined && x.wdh === undefined)) return `${saetze.map((x) => x.sek).join(' / ')} Sek.`;
+  const kgs = [...new Set(saetze.map((x) => x.kg || 0))];
+  const wdh = saetze.map((x) => x.wdh ?? '–').join(' / ');
+  if (kgs.length === 1) return kgs[0] ? `${fmt(kgs[0], 1)} kg × ${wdh}` : `${wdh} Wdh.`;
+  return saetze.map((x) => `${fmt(x.kg || 0, 1)} kg × ${x.wdh ?? '–'}`).join(' · ');
 }
