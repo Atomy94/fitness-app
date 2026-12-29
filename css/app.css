@@ -27,6 +27,8 @@
   --k-rueckseite: #F08A5D; --k-rumpf: #FF7EB3; --k-cardio: #5CC4F5; --k-kraft: #A8B3C4; --k-schlaf: #A5B4FC;
   --flamme: #FF9F5A; --rekord: #F2C230;
   --p-tief: #6366F1; --p-rem: #C084FC; --p-leicht: #7DD3FC; --p-wach: #5B6472;
+  /* Muskelkarte: Körper, ruhende Muskeln, trainierte Muskeln (Hilfsmuskeln: gleiche Farbe, 40 % Deckkraft) */
+  --koerper: #30343B; --muskel-ruhig: #4A4F58; --muskel: #F87171;
 
   /* Abstände: 8-Punkt-Raster */
   --a1: 4px; --a2: 8px; --a3: 12px; --a4: 16px; --a5: 24px; --a6: 32px;
@@ -69,6 +71,7 @@
   --k-rueckseite: #AD4119; --k-rumpf: #B72B72; --k-cardio: #0A6A98; --k-kraft: #55627A; --k-schlaf: #4C53C2;
   --flamme: #AE410B; --rekord: #785900;
   --p-tief: #4F46E5; --p-rem: #A855F7; --p-leicht: #38BDF8; --p-wach: #94A3B8;
+  --koerper: #C9CED6; --muskel-ruhig: #E1E4E9; --muskel: #F87171;
 
   --schatten: 0 8px 24px rgba(15,23,42,0.14); --schatten-gruen: 0 6px 20px rgba(6,112,79,0.28);
   --schein-staerke: 0.12;
@@ -632,6 +635,19 @@ pre.block { white-space: pre-wrap; word-break: break-word; font: var(--t-klein)/
 .vollbild[open] { display: flex; flex-direction: column; gap: var(--a3); }
 .vollbild-feld { flex: 1; min-height: 0; display: flex; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 .vollbild-feld img { flex: none; width: 100%; height: auto; margin: auto; border-radius: var(--r-feld); }
+
+/* ---------- Muskelkarte (js/ui/muskelkarte.js) ---------- */
+.muskelkarte { margin: 0; }
+.muskelkarte svg { display: block; width: 100%; max-height: 46vh; }
+.mk-koerper { fill: var(--koerper); stroke: var(--koerper); } /* Rand schließt die Naht zwischen den Hälften */
+.mk-muskel { fill: var(--muskel-ruhig); }
+.mk-muskel.haupt { fill: var(--muskel); }
+.mk-muskel.hilf { fill: color-mix(in srgb, var(--muskel) 40%, var(--muskel-ruhig)); }
+.mk-linie { fill: none; stroke: var(--koerper); stroke-width: 1.2; }
+.mk-name { fill: var(--text2); font-size: var(--t-label); text-anchor: middle; }
+.muskelkarte .legende { justify-content: center; }
+.mk-probe { width: 14px; height: 14px; border-radius: 50%; background: var(--muskel); }
+.mk-probe.hilf { background: color-mix(in srgb, var(--muskel) 40%, var(--muskel-ruhig)); }
 
 /* ---------- Kurzmeldung ---------- */
 #toast { position: fixed; inset: auto; left: 50%; margin: 0; border: 0; bottom: calc(var(--leiste-unten) + var(--leiste-h) + var(--a3)); transform: translateX(-50%); background: var(--text); color: var(--auf-hell); padding: var(--a3) var(--a4); border-radius: var(--r-pille); font-size: var(--t-text-s); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--tempo); z-index: 10; width: max-content; max-width: 90vw; text-align: center; }
