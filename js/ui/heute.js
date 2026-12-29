@@ -12,7 +12,7 @@ import { symbol } from './symbole.js';
 import { tagBewertung, naehrwerte } from '../core/bewertung.js';
 import { ausHealthData } from '../core/erstimport.js';
 import { fmt } from '../core/zahl.js';
-import { planAuswahl } from '../core/ziele.js';
+import { planAuswahl, planKurzname } from '../core/ziele.js';
 import { abendVorschlag } from '../core/vorschlag.js';
 import { tagWertung, streak } from '../core/wertung.js';
 import { wertungBlock } from './wertung.js';
@@ -33,6 +33,16 @@ const erledigtListe = (b) => (b.einheiten.length ? h('div', { class: 'liste' }, 
 /** Halbe Karte „Training“: oben Text, unten die Knöpfe */
 const trainingHalb = (titel, unter, liste, knoepfe) => h('section', { class: 'karte halb' }, h('h2', null, 'Training'),
   h('div', { class: 'kartenzahl' }, titel), unter ? h('div', { class: 'klein abstand-s' }, unter) : null, liste, h('div', { class: 'halb-unten' }, knoepfe));
+/** Wie trainingHalb, aber für Plantage: Kurzname und eine Zeile Kurzinfo; Antippen öffnet den vollständigen Text. */
+function planHalb(titel, unter, voll, liste, knoepfe) {
+  const zeigen = () => sheet({ titel, inhalt: voll.filter(Boolean).map((t) => h('p', { class: 'frage' }, t)) });
+  // Links auf der Karte (Starten, Eintragen, erledigte Einheiten) behalten ihre eigene Funktion
+  return h('section', { class: 'karte halb antippbar', onclick: (e) => { if (!e.target.closest('a')) zeigen(); } }, h('h2', null, 'Training'),
+    h('button', { type: 'button', class: 'plankopf', 'aria-label': `${titel}. Vollständigen Plan anzeigen` },
+      h('span', { class: 'zeile' }, h('span', { class: 'wachs kartenzahl' }, titel), symbol('info')),
+      unter ? h('div', { class: 'klein abstand-s einzeilig' }, unter) : null),
+    liste, h('div', { class: 'halb-unten' }, knoepfe));
+}
 const fortsetzen = () => knopf('Fortsetzen', `${starten(S.entwurf.einheit)}/${S.entwurf.datum}`, 'haupt');
 
 /** Urlaub: Training ohne Wochenplan – Studio-Zähler, Vorschlag A/B, weitere Einheiten im Fenster. */
@@ -157,37 +167,50 @@ function vorschlagKarte(b) {
   );
 }
 
-/** Geplantes Training des Tages. Bei zwei Einheiten zur Auswahl (z. B. Samstag) je ein Knopf. */
+/** Geplantes Training des Tages (nur Kurzname, voller Text im Fenster). Bei zwei Einheiten zur Auswahl (z. B. Samstag) je ein Knopf. */
 function planKarte(b, d) {
   const p = b.plan;
-  const mk = S.state.einstellungen.minimalKraft || { minuten: 20, uebungen: 3 };
+  const e = S.state.einstellungen;
+  const mk = e.minimalKraft || { minuten: 20, uebungen: 3 };
   const erledigt = b.training === 'gruen' || b.training === 'gelb';
-  let titel = 'Ruhetag';
-  let unter = b.einheiten.length ? null : 'kein Trainingsziel';
-  let knoepfe = null;
-  if (p) {
-    titel = p.text || p.einheit || '';
-    unter = null;
-    if (p.typ === 'kraft' || p.typ === 'bonus') {
-      const auswahl = planAuswahl(p);
-      if (b.minimal && p.typ === 'kraft') unter = `Minimalversion: ${mk.minuten} Min., erste ${mk.uebungen} Übungen`;
-      if (auswahl.length > 1) {
-        if (!erledigt) unter = 'Wie trainierst du heute?';
-        knoepfe = auswahl.map((w) => knopf(w.text, starten(w.einheit)));
-      } else knoepfe = knopf('Starten', starten(p.einheit));
-    } else if (p.typ === 'laufband') {
-      if (b.minimal) unter = 'Minimalversion: ohne Wertung';
-      knoepfe = knopf('Eintragen', `#training/cardio/Laufband/${d}`);
-    } else if (p.typ === 'fussball') {
-      const aus = b.tag.fussball === false;
-      titel = aus ? 'Spaziergang' : 'Fußball';
-      unter = aus ? `Fußball ausgefallen: ab ${b.ziele.spaziergangMin} Min. zählt der Spaziergang` : p.text;
-      knoepfe = knopf('Eintragen', `#training/cardio/${aus ? 'Spaziergang' : encodeURIComponent('Hallenfußball')}/${d}`);
-    }
-  }
   // erledigt: grün = geschafft, gelb = verkürzt bzw. ersetzt
   const fertig = erledigt ? h('div', { class: 'mitte' }, statusPille(b.training, b.training === 'gruen' ? 'Erledigt ✓' : 'Verkürzt ✓')) : null;
-  return trainingHalb(titel, unter, erledigtListe(b), S.entwurf ? fortsetzen() : fertig || knoepfe);
+  const unten = (knoepfe) => (S.entwurf ? fortsetzen() : fertig || knoepfe);
+  if (!p) return trainingHalb('Ruhetag', b.einheiten.length ? null : 'kein Trainingsziel', erledigtListe(b), unten(null));
+
+  let titel = planKurzname(p);
+  let unter = null; // höchstens eine Zeile
+  let zusatz = null; // steht nur im Fenster
+  let knoepfe = null;
+  if (p.typ === 'kraft' || p.typ === 'bonus') {
+    const auswahl = planAuswahl(p);
+    const anzahl = (e.plan.einheiten[p.einheit] || []).length;
+    if (auswahl.length > 1) {
+      unter = erledigt ? null : 'Bitte wählen';
+      zusatz = `Wie trainierst du heute? ${auswahl.map((w) => (w.text === w.einheit ? w.text : `${w.text} (${w.einheit})`)).join(' oder ')}`;
+      knoepfe = auswahl.map((w) => knopf(w.text, starten(w.einheit)));
+    } else {
+      unter = anzahl ? `${anzahl} ${anzahl === 1 ? 'Übung' : 'Übungen'}` : null;
+      knoepfe = knopf('Starten', starten(p.einheit));
+    }
+    if (b.minimal && p.typ === 'kraft') {
+      if (auswahl.length < 2) unter = `Minimal: ${mk.minuten} Min.`;
+      zusatz = [zusatz, `Minimalversion: ${mk.minuten} Min., erste ${mk.uebungen} Übungen`].filter(Boolean).join('\n');
+    }
+  } else if (p.typ === 'laufband') {
+    unter = b.minimal ? 'ohne Wertung' : p.minuten && !titel.includes(`${p.minuten} Min`) ? `${p.minuten} Min.` : null;
+    if (b.minimal) zusatz = 'Minimalversion: ohne Wertung';
+    knoepfe = knopf('Eintragen', `#training/cardio/Laufband/${d}`);
+  } else if (p.typ === 'fussball') {
+    const aus = b.tag.fussball === false;
+    if (aus) {
+      titel = 'Spaziergang';
+      unter = `ab ${b.ziele.spaziergangMin} Min.`;
+      zusatz = `Fußball ausgefallen: ab ${b.ziele.spaziergangMin} Min. zählt der Spaziergang`;
+    }
+    knoepfe = knopf('Eintragen', `#training/cardio/${aus ? 'Spaziergang' : encodeURIComponent('Hallenfußball')}/${d}`);
+  }
+  return planHalb(titel, unter, [p.text || p.einheit || titel, zusatz], erledigtListe(b), unten(knoepfe));
 }
 
 function schritteKarte(b) {

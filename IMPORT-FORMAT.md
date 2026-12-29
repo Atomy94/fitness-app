@@ -264,11 +264,18 @@ Bereits gespeicherte Trainings bleiben unverändert. Die Vorschau zeigt die alte
 | `art` | Text | `kraft` (Pflicht), `bonus` (erledigt grün, ausgefallen grau), `laufband`, `fussball`, `frei` |
 | `einheit` | Text | Einheit bei `kraft`/`bonus` |
 | `minuten` | ganze Zahl | Vorgabe bei `laufband` |
-| `text` | Text | Anzeigetext im Wochenplan |
+| `text` | Text | Anzeigetext im Wochenplan, darf ausführlich sein. „Heute“ zeigt nur den Kurznamen; Antippen öffnet den ganzen Text. |
+| `kurz` | Text | optional, ab 1.43.2: Kurzname für die Karte auf „Heute“, am besten bis 25 Zeichen (über 40 wird gekürzt). Hat Vorrang. Leerer Text `""` entfernt ihn. |
 | `wahl` | Liste | 2–4 Möglichkeiten `{ "text", "einheit" }`: Die App fragt beim Start „Wie trainierst du heute?“ und zeigt je Möglichkeit einen Knopf. Eine leere Liste entfernt die Auswahl. |
 | `gueltig_ab` | Datum | Ab diesem Tag gilt die Änderung; frühere Tage werden weiter nach dem bisherigen Wochenplan bewertet. Ohne Angabe gilt sie auch rückwirkend. |
 
-Nur gelieferte Felder ändern sich. Verweist der Eintrag auf eine Einheit, die es im Plan nicht gibt, zeigt die Vorschau eine Warnung; steht die Einheit im selben Block **davor** als `einheit`, ist alles in Ordnung. Bei anderer `art` als `kraft`/`bonus` entfallen `einheit` und `wahl`.
+Nur gelieferte Felder ändern sich. Verweist der Eintrag auf eine Einheit, die es im Plan nicht gibt, zeigt die Vorschau eine Warnung; steht die Einheit im selben Block **davor** als `einheit`, ist alles in Ordnung. Bei anderer `art` als `kraft`/`bonus` entfallen `einheit` und `wahl`. Ändert sich die `art` ohne neues `kurz`, entfällt der alte Kurzname. Wer nur `text` ändert, sollte ein vorhandenes `kurz` mitprüfen: Es bleibt sonst stehen.
+
+**Kurzname ohne `kurz`:** der Teil von `text` vor dem ersten Doppelpunkt (der Doppelpunkt einer Uhrzeit wie 18:30 zählt nicht), sonst der Name der Einheit, sonst die ersten Wörter bis 25 Zeichen. Bei mehreren Einheiten zur `wahl` gelten statt des Einheitsnamens die ersten Wörter.
+
+```json
+{ "typ": "plantag", "wochentag": "Di", "art": "laufband", "minuten": 30, "kurz": "Lauf-Geh-Einheit", "text": "Lauf-Geh-Einheit: 5 Min. gehen, dann 6 × 1 Min. laufen und 2 Min. gehen. Bei Schmerzen abbrechen." }
+```
 
 ### `modus` – Modus für einen Zeitraum (ab App-Version 1.22, **ohne `datum`**)
 

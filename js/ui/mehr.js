@@ -407,6 +407,7 @@ function planScreen() {
     const typ = h('select', { onchange: () => {
       bewahreAltenPlan();
       eintrag.typ = typ.value;
+      delete eintrag.kurz; // gehörte zur bisherigen Art
       if (typ.value === 'kraft' || typ.value === 'bonus') eintrag.einheit = eintrag.einheit || einheiten[0]; else { delete eintrag.einheit; delete eintrag.wahl; }
       if (typ.value === 'laufband') eintrag.minuten = eintrag.minuten || 30;
       eintrag.text = typ.value === 'kraft' ? eintrag.einheit : typ.value === 'bonus' ? `${eintrag.einheit} (Bonus)` : typ.value === 'laufband' ? 'Laufband 30 Min.' : typ.value === 'fussball' ? 'Hallenfußball' : 'Kein Trainingsziel';
@@ -436,6 +437,7 @@ function planScreen() {
       h('div', { class: einheit ? 'raster2 abstand-s' : 'abstand-s' }, typ, einheit),
       auswahl,
       h('div', { class: 'abstand' }, textFeld({ platzhalter: 'Anzeigetext', wert: eintrag.text, onChange: (v) => { eintrag.text = v; sichere(false); } })),
+      eintrag.typ === 'frei' ? null : h('div', { class: 'abstand-s' }, textFeld({ platzhalter: 'Kurzname auf „Heute“ (optional)', wert: eintrag.kurz, onChange: (v) => { if (v) eintrag.kurz = v; else delete eintrag.kurz; sichere(false); } })),
     );
   };
 

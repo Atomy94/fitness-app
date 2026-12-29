@@ -304,6 +304,12 @@ details > summary { cursor: pointer; min-height: var(--tipp); display: flex; ali
 .karte.halb { display: flex; flex-direction: column; min-width: 0; }
 .halb .liste { margin-top: var(--a1); }
 .halb-unten { display: grid; gap: var(--a2); margin-top: auto; padding-top: var(--a3); }
+.halb.antippbar { cursor: pointer; }
+.plankopf { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.plankopf .zeile { align-items: flex-start; }
+.plankopf .kartenzahl { overflow-wrap: anywhere; }
+.plankopf .sym { width: 20px; height: 20px; color: var(--text2); }
+.einzeilig { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grosszahl { font-size: var(--t-gross); font-weight: 700; line-height: 1.2; }
 .warntext { color: var(--gelb); }
 .karte.gewicht { display: flex; align-items: center; gap: var(--a4); }

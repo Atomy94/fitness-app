@@ -63,7 +63,7 @@ export const FELDER = {
   // Einheit des Trainingsplans (z. B. "Kraft A"): ersetzt die Übungsliste dieser Einheit komplett.
   einheit: { name: ['text*'], uebungen: ['planuebungen*'] },
   // Ein Wochentag des Wochenplans. "wahl": mehrere Einheiten zur Auswahl (die App fragt beim Start).
-  plantag: { wochentag: ['wochentag*'], art: ['planart'], einheit: ['text'], minuten: G(1, 600), text: ['text'], wahl: ['planwahl'], gueltig_ab: ['datum'] },
+  plantag: { wochentag: ['wochentag*'], art: ['planart'], einheit: ['text'], minuten: G(1, 600), text: ['text'], kurz: ['text'], wahl: ['planwahl'], gueltig_ab: ['datum'] },
   // Modus für einen Zeitraum (normal beendet/entfernt einen Modus in diesem Zeitraum), siehe js/core/modus.js
   modus: { art: ['modusart*'], von: ['datum*'], bis: ['datum'], name: ['text'] },
   // ab 1.39: Markierung für die Graphen (ohne Einfluss auf Ziele und Bewertung), siehe js/core/ereignisse.js
@@ -89,7 +89,7 @@ export const FELD_NAMEN = {
   kategorie: 'Kategorie', bezug: 'Nährwerte gelten', portion: 'Portion', zutaten: 'Zutaten',
   marke: 'Marke', barcode: 'Barcode', portionen: 'Portionen', topf_g: 'Ganzer Topf (g)', portion_g: 'Portion (g)',
   essen: 'Eintrag', neuesLebensmittel: 'Neues Lebensmittel', mahlzeit: 'Mahlzeit', eintraege: 'Einträge',
-  plantag: 'Plan', modus: 'Modus', von: 'Von', bis: 'Bis', hinweis: 'Achtung', wochentag: 'Wochentag', minuten: 'Minuten', wahl: 'Auswahl', gueltig_ab: 'Gültig ab', text: 'Anzeigetext', zeitraum: 'Zeitraum', farbe: 'Farbe',
+  plantag: 'Plan', modus: 'Modus', von: 'Von', bis: 'Bis', hinweis: 'Achtung', wochentag: 'Wochentag', minuten: 'Minuten', wahl: 'Auswahl', gueltig_ab: 'Gültig ab', text: 'Anzeigetext', kurz: 'Kurzname', zeitraum: 'Zeitraum', farbe: 'Farbe',
 };
 
 const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', lebensmittel: 'Lebensmittel', mahlzeit: 'Mahlzeit', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus', ereignis: 'Ereignis' };
@@ -601,11 +601,13 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       if (e.einheit !== undefined) neu.einheit = e.einheit;
       if (e.minuten !== undefined) neu.minuten = e.minuten;
       if (e.text !== undefined) neu.text = e.text;
+      if (e.kurz !== undefined) { if (e.kurz.trim()) neu.kurz = e.kurz.trim(); else delete neu.kurz; } // leerer Text entfernt den Kurznamen
+      else if (neu.typ !== alt.typ) delete neu.kurz; // andere Art: der alte Kurzname passt nicht mehr
       if (e.wahl !== undefined) { if (e.wahl.length) neu.wahl = e.wahl; else delete neu.wahl; }
       if (neu.typ !== 'kraft' && neu.typ !== 'bonus') { delete neu.einheit; delete neu.wahl; }
       if (neu.typ !== 'laufband') delete neu.minuten;
       if ((neu.typ === 'kraft' || neu.typ === 'bonus') && !neu.einheit && neu.wahl) neu.einheit = neu.wahl[0].einheit;
-      const text = (x) => `${x.text || PLAN_ART_NAMEN[x.typ] || x.typ} [${PLAN_ART_NAMEN[x.typ] || x.typ}${x.einheit ? ': ' + x.einheit : ''}${x.minuten ? ', ' + x.minuten + ' Min.' : ''}]${x.wahl ? ' · Auswahl: ' + x.wahl.map((w) => `${w.text} → ${w.einheit}`).join(' / ') : ''}`;
+      const text = (x) => `${x.text || PLAN_ART_NAMEN[x.typ] || x.typ} [${PLAN_ART_NAMEN[x.typ] || x.typ}${x.einheit ? ': ' + x.einheit : ''}${x.minuten ? ', ' + x.minuten + ' Min.' : ''}]${x.kurz ? ` · Kurzname: ${x.kurz}` : ''}${x.wahl ? ' · Auswahl: ' + x.wahl.map((w) => `${w.text} → ${w.einheit}`).join(' / ') : ''}`;
       if (gleich(alt, neu)) p.art = 'gleich';
       else {
         p.art = 'aenderung';

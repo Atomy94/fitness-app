@@ -171,6 +171,30 @@ export function planAuswahl(planEintrag) {
   return planEintrag.einheit ? [{ text: planEintrag.einheit, einheit: planEintrag.einheit }] : [];
 }
 
+/** Kürzt an einer Wortgrenze auf höchstens max Zeichen (dann mit „…“). */
+function kuerze(text, max) {
+  if (text.length <= max) return text;
+  const teil = text.slice(0, max); // Platz für „…“ ist eingerechnet
+  const wort = teil.lastIndexOf(' ');
+  return `${teil.slice(0, wort > 0 ? wort : max - 1).replace(/[\s,;.(–+-]+$/, '')}…`;
+}
+
+/**
+ * Kurzname eines Plantags für die Karte auf „Heute“. Reihenfolge: Feld "kurz" → Text vor dem ersten Doppelpunkt
+ * → Name der Einheit (nicht bei mehreren zur Auswahl) → erste Wörter des Texts.
+ * Ein Doppelpunkt direkt vor einer Ziffer (Uhrzeit „18:30“) trennt nicht.
+ */
+export function planKurzname(p) {
+  const sauber = (t) => (t || '').replace(/\s+/g, ' ').trim();
+  const kurz = sauber(p.kurz);
+  if (kurz) return kuerze(kurz, 40);
+  const text = sauber(p.text);
+  const vor = text.search(/:(?!\d)/);
+  if (vor > 0) return kuerze(text.slice(0, vor).trim(), 40);
+  if (p.einheit && planAuswahl(p).length < 2) return kuerze(p.einheit, 25);
+  return kuerze(text, 25) || { laufband: 'Laufband', fussball: 'Fußball' }[p.typ] || 'Training';
+}
+
 /**
  * Alle Grenzwerte, die an einem Tag gelten.
  * fussball: Hat an diesem Tag Fußball stattgefunden (bzw. ist er geplant)?
