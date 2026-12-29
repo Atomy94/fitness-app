@@ -131,7 +131,7 @@ test('Bilder: jede Datei ist da, klein, offline gespeichert und wird benutzt', (
   assert.equal(readFileSync('js/ui/mehr.js', 'utf8').includes('Übungsfotos: Free Exercise DB (Public Domain)'), UEBUNGSBILDER.some((x) => x.quelle === QUELLE_FOTO), 'Quellenhinweis genau so lange, wie es Fotos gibt');
   const namen = UEBUNGSBILDER.flatMap((x) => [x.name, ...x.aliase]);
   assert.equal(new Set(namen).size, namen.length);
-  assert.equal(UEBUNGSBILDER.filter((x) => x.quelle === QUELLE_EIGEN && x.bilder.length === 1).length, 33);
+  assert.equal(UEBUNGSBILDER.filter((x) => x.quelle === QUELLE_EIGEN && x.bilder.length === 1).length, 35);
 });
 
 const fotos = (st, n) => uebungsinfo(st, n)?.bilder ?? null;
@@ -144,7 +144,7 @@ test('Bilder eintragen: Varianten, Wiederholen ändert nichts, Texte bleiben, ge
   assert.deepEqual(fotos(s, 'Anderthalb-Goblet-Squat'), eigen('goblet-squat'));
   assert.deepEqual(fotos(s, 'Hollow Hold'), eigen('hollow-hold'));
   assert.equal(uebungsinfo(s, 'Beinbeuger Maschine').quelle_bild, 'eigene Illustration');
-  assert.deepEqual([fotos(s, 'Seitstütz').length, uebungsinfo(s, 'Seitstütz').quelle_bild], [2, 'Free Exercise DB']);
+  assert.deepEqual([fotos(s, 'Rudern Langhantel').length, uebungsinfo(s, 'Rudern Langhantel').quelle_bild], [2, 'Free Exercise DB']);
   assert.equal(fotos(s, 'Hampelmänner'), null);
   const vorher = JSON.stringify(s.uebungsinfos);
   bilderEintragen(s);
@@ -167,13 +167,16 @@ test('Umstieg von 1.50: eigene Bilder ersetzen die Fotos, leere Varianten gehen 
     alt('bild-goblet-squat-12', 'Goblet Squat', 'goblet-squat', { muskeln_haupt: ['Quadrizeps'] }), alt('bild-goblet-squat-23', 'Anderthalb-Goblet-Squat', 'goblet-squat'),
     alt('bild-glute-bridge-12', 'Glute Bridge', 'glute-bridge'), alt('bild-glute-bridge-einbeinig-22', 'Glute Bridge einbeinig', 'glute-bridge-einbeinig', { tipps: ['Becken gerade.'] }),
     alt('bild-seitstuetz-9', 'Seitstütz', 'seitstuetz'), alt('bild-seitstuetz-23', 'Seitstütz mit Beinheben', 'seitstuetz'), alt('x1', 'Fantasieübung', 'dips'),
+    alt('bild-ausfallschritt-rueckwaerts-24', 'Ausfallschritt rückwärts', 'ausfallschritt-rueckwaerts', { tipps: ['Großer Schritt.'] }), alt('bild-rudern-langhantel-17', 'Rudern Langhantel', 'rudern-langhantel'),
   ];
   ergaenze(s, '2026-12-29');
   assert.equal(s.uebungsinfos.some((i) => i.name === 'Anderthalb-Goblet-Squat'), false);
   assert.deepEqual([uebungsinfo(s, 'Anderthalb-Goblet-Squat').name, uebungsinfo(s, 'Goblet Squat').muskeln_haupt], ['Goblet Squat', ['Quadrizeps']]);
   assert.deepEqual([uebungsinfo(s, 'Glute Bridge einbeinig').tipps, fotos(s, 'Glute Bridge einbeinig')], [['Becken gerade.'], eigen('glute-bridge')]);
-  assert.deepEqual(fotos(s, 'Seitstütz mit Beinheben'), eigen('seitstuetz-beinheben')); // Foto gibt es noch, das eigene Bild geht trotzdem vor
-  assert.equal(fotos(s, 'Seitstütz').length, 2);
+  assert.deepEqual(fotos(s, 'Seitstütz mit Beinheben'), eigen('seitstuetz-beinheben'));
+  assert.deepEqual([fotos(s, 'Seitstütz'), uebungsinfo(s, 'Seitstütz').quelle_bild], [eigen('seitstuetz'), 'eigene Illustration']); // seit 1.54
+  assert.deepEqual([uebungsinfo(s, 'Ausfallschritt rückwärts').tipps, fotos(s, 'Ausfallschritt rückwärts')], [['Großer Schritt.'], eigen('ausfallschritt-rueckwaerts')]);
+  assert.equal(fotos(s, 'Rudern Langhantel').length, 2); // behält seine Fotos
   assert.deepEqual([fotos(s, 'Fantasieübung'), uebungsinfo(s, 'Fantasieübung').quelle_bild], [[], '']);
   for (const i of s.uebungsinfos) for (const b of i.bilder) assert.ok(existsSync(b), b);
 });
@@ -185,7 +188,7 @@ test('Anzeige: ein Bild in voller Breite mit Vollbild und Zoom, zwei Fotos zum D
   assert.equal(eins.alle((k) => k.tag === 'img').length, 1);
   assert.doesNotMatch(eins.outerHTML, /figcaption/);
   assert.match(eins.outerHTML, /alt="Latzug: Start und Ende nebeneinander"/);
-  const zwei = uebungsBilder(uebungsinfo(s, 'Seitstütz'), 'Seitstütz');
+  const zwei = uebungsBilder(uebungsinfo(s, 'Rudern Langhantel'), 'Rudern Langhantel');
   assert.match(zwei.attrs.class, /wischbar/);
   assert.match(zwei.outerHTML, /<figcaption[^>]*>Start<.*<figcaption[^>]*>Ende</);
   assert.equal(uebungsBilder(null, 'X'), null);

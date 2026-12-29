@@ -45,13 +45,13 @@ const ILLUSTRATIONEN = [
   ['Beinbeuger Maschine', [], 'beinbeuger-maschine'],
   ['Dips', ['Dips ohne Band'], 'dips'],
   ['Hängendes Knieheben', [], 'haengendes-knieheben'],
+  ['Ausfallschritt rückwärts', [], 'ausfallschritt-rueckwaerts'],
+  ['Seitstütz', [], 'seitstuetz'],
 ];
 
 // Noch ohne eigenes Bild: je zwei Fotos (Start, Ende). Kommentar: Eintrag der Datenbank
 const FOTOS = [
-  ['Seitstütz', [], 'seitstuetz'], // Side_Bridge
   ['Kreuzheben gestreckt', [], 'kreuzheben-kurzhantel'], // Stiff-Legged_Dumbbell_Deadlift
-  ['Ausfallschritt rückwärts', [], 'ausfallschritt-rueckwaerts'], // Dumbbell_Rear_Lunge
   ['Rudern Langhantel', [], 'rudern-langhantel'], // Bent_Over_Barbell_Row
   ['Laufband Aufwärmen', [], 'laufband-gehen'], // Walking_Treadmill
 ];

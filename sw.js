@@ -3,7 +3,7 @@
 // UPDATE: VERSION erhöhen (gleich wie in js/version.js). Dann holt sich das iPhone beim
 // nächsten Öffnen alle Dateien neu. Neue Dateien müssen in DATEIEN stehen (ein Test prüft das).
 
-const VERSION = '1.53';
+const VERSION = '1.54';
 const CACHE = `fitness-${VERSION}`;
 const DATEIEN = [
   './',
@@ -110,6 +110,7 @@ const DATEIEN = [
 // Wird ein vorhandenes Foto ausgetauscht, bekommt es einen neuen Dateinamen.
 const BILD_CACHE = 'uebungsbilder';
 const BILDER = [
+  './bilder/uebungen/eigene/ausfallschritt-rueckwaerts.webp',
   './bilder/uebungen/eigene/bankdruecken-kurzhanteln.webp',
   './bilder/uebungen/eigene/beinbeuger-maschine.webp',
   './bilder/uebungen/eigene/beinpresse.webp',
@@ -142,17 +143,14 @@ const BILDER = [
   './bilder/uebungen/eigene/schulterdruecken-sitzend.webp',
   './bilder/uebungen/eigene/seitheben.webp',
   './bilder/uebungen/eigene/seitstuetz-beinheben.webp',
+  './bilder/uebungen/eigene/seitstuetz.webp',
   './bilder/uebungen/eigene/unterarmstuetz.webp',
-  './bilder/uebungen/ausfallschritt-rueckwaerts-1.webp',
-  './bilder/uebungen/ausfallschritt-rueckwaerts-2.webp',
   './bilder/uebungen/kreuzheben-kurzhantel-1.webp',
   './bilder/uebungen/kreuzheben-kurzhantel-2.webp',
   './bilder/uebungen/laufband-gehen-1.webp',
   './bilder/uebungen/laufband-gehen-2.webp',
   './bilder/uebungen/rudern-langhantel-1.webp',
   './bilder/uebungen/rudern-langhantel-2.webp',
-  './bilder/uebungen/seitstuetz-1.webp',
-  './bilder/uebungen/seitstuetz-2.webp',
 ];
 
 async function speichereBilder() {
