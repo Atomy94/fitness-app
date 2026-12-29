@@ -6,6 +6,7 @@ import { h, karte, zahlFeld, textFeld, datumFeld, diagramm, wahl as wahlFeld, ST
 import { bestaetige, sheet, halbring } from './bausteine.js';
 import { nacht, schlafBedarf, schlafNote, dauerText } from '../core/schlaf.js';
 import { FRAGEN, REGIONEN, checkGrenzen, checkStufe, fragtRegionen, checkText, wendeVorschlagAn, checkFelder, checkZeile } from '../core/check.js';
+import { bearbeitenScreen, hatOffeneAenderung } from './bearbeiten.js';
 import { symbol, kachel, uebungsArt } from './symbole.js';
 import { tagBewertung } from '../core/bewertung.js';
 import { einheitText } from './tag.js';
@@ -940,6 +941,8 @@ function einheitScreen(id) {
       h('div', { class: 'ukopf' }, einheitKachel(t, 'gross'), h('h3', { class: 'wachs' }, einheitText(t))),
       t.notiz ? h('p', { class: 'klein abstand' }, t.notiz) : null,
       checkZeile(t) ? h('p', { class: 'klein abstand' }, checkZeile(t)) : null,
+      t.typ === 'kraft' && (t.uebungen || []).length ? h('a', { class: 'knopf breit abstand', href: `#training/bearbeiten/${enc(t.id)}` }, hatOffeneAenderung(t) ? 'Weiter bearbeiten' : 'Bearbeiten') : null,
+      hatOffeneAenderung(t) ? h('p', { class: 'klein abstand-s' }, 'Deine Änderungen sind noch nicht gespeichert.') : null,
       h('a', { class: 'knopf schmal breit abstand', href: `#tag/${t.datum}` }, 'Zum Tag'),
     ),
     t.typ === 'cardio' ? cardioKarten(t) : null,
@@ -1012,6 +1015,7 @@ export function trainingScreen([sub, a, b]) {
   if (sub === 'cardio') return cardioScreen(a, b);
   if (sub === 'nachtrag') return nachtragScreen(a);
   if (sub === 'einheit') return einheitScreen(a);
+  if (sub === 'bearbeiten') return bearbeitenScreen(a);
   if (sub === 'uebung') return uebungScreen(a);
   if (sub === 'liste') return listeScreen();
   return uebersicht();

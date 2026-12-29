@@ -90,7 +90,7 @@ Sonderfall: Ist ein Tag als „Werte ungenau“ markiert und der Import liefert 
 
 Alle `check_`-Felder sind optional; ältere App-Versionen ignorieren sie.
 
-**Zeiten (ab 1.19):** Die App schreibt sie nur bei live aufgezeichneten Einheiten (siehe CLAUDE.md, „Satz- und Pausenzeiten“). Fehlen sie, bleiben die Felder weg. Ein Import darf sie mitliefern (z. B. beim Ersetzen einer Einheit), damit sie erhalten bleiben; `pause_sek: null` wird wie „fehlt“ behandelt.
+**Zeiten (ab 1.19):** Die App schreibt sie nur bei live aufgezeichneten Einheiten (siehe CLAUDE.md, „Satz- und Pausenzeiten“). Fehlen sie, bleiben die Felder weg. Wird eine Einheit später in der App bearbeitet (ab 1.46), behalten die vorhandenen Sätze ihre Zeiten; ergänzte Sätze haben keine. Ein Import darf sie mitliefern (z. B. beim Ersetzen einer Einheit), damit sie erhalten bleiben; `pause_sek: null` wird wie „fehlt“ behandelt.
 
 **Gleiches Datum und gleiche Einheit:** Die vorhandene Einheit wird **ersetzt** (nicht ergänzt). Die Vorschau fragt mit einem Haken „Vorhandene Einheit ersetzen“ nach; ohne Haken wird der Eintrag übersprungen.
 

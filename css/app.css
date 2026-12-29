@@ -531,6 +531,7 @@ button.chip { border: 1px solid var(--glas-rand); min-height: var(--tipp); min-w
 .satz input { font-size: var(--t-gross); }
 .satz .halt { min-height: var(--knopf-gross); border-radius: var(--r-feld); border: 1px solid var(--blau); background: var(--feld); color: var(--blau); padding: 0; }
 .satz .halt .sym { width: 24px; height: 24px; vertical-align: middle; }
+.satz .weg { min-height: var(--knopf-gross); border-radius: var(--r-feld); border: 1px solid var(--glas-rand); background: var(--feld); color: var(--rot); padding: 0; font-size: var(--t-gross); }
 .satz.fertig .halt { visibility: hidden; }
 .satz .ok { min-height: var(--knopf-gross); border-radius: var(--r-feld); border: 1px solid var(--glas-rand); background: var(--feld); color: var(--text2); padding: 0; }
 .satz .ok .sym { width: 24px; height: 24px; stroke-width: 2.6; vertical-align: middle; }
