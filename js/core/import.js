@@ -100,6 +100,16 @@ export const FELD_NAMEN = {
 
 const TYP_NAMEN = { tag: 'Tag', training: 'Training', cardio: 'Cardio', messung: 'Messung', ziel: 'Ziel', blutwert: 'Blutwert', rezept: 'Rezept', lebensmittel: 'Lebensmittel', mahlzeit: 'Mahlzeit', einheit: 'Plan-Einheit', plantag: 'Wochenplan', modus: 'Modus', ereignis: 'Ereignis', uebung_info: 'Übungsinfo' };
 const MESSWERTE = new Set(['schlaf_h', 'schlaf_tief_min', 'schlaf_rem_min', 'schlaf_leicht_min', 'schlaf_wach_min', 'einschlafen', 'aufwachen', 'ruhepuls', 'hrv_ms']);
+/** Salz pro Tag, das außerhalb dieses Bereichs liegt, ist unglaubwürdig: Yazio gibt es für viele Lebensmittel nicht an Health weiter. */
+export const SALZ_GLAUBHAFT = { min: 0.5, max: 30 };
+export function salzHinweis(g) {
+  if (typeof g !== 'number' || (g >= SALZ_GLAUBHAFT.min && g <= SALZ_GLAUBHAFT.max)) return null;
+  // Zwei Stellen reichen, außer bei winzigen Werten: 0,0034 soll nicht als 0 dastehen
+  const wert = `${fmt(g, g < 0.1 ? 4 : 2)} g Salz`;
+  return g < SALZ_GLAUBHAFT.min
+    ? `${wert} ist für einen ganzen Tag unglaubwürdig wenig. Meist fehlt das Salz bei Lebensmitteln in Yazio, der Tag läuft noch, oder es kam Natrium statt Salz an.`
+    : `${wert} ist für einen Tag unglaubwürdig viel. Vermutlich stimmt die Einheit nicht (mg statt g).`;
+}
 const CHECK_FELDER = ['check_muskelkater', 'check_schlaf', 'check_energie', 'check_regionen', 'check_vorschlag', 'check_angenommen', 'ersetzt'];
 const OHNE_DATUM = ['ziel', 'rezept', 'lebensmittel', 'einheit', 'plantag', 'modus', 'ereignis', 'uebung_info'];
 const PLAN_ARTEN = ['kraft', 'laufband', 'bonus', 'fussball', 'frei'];
@@ -507,7 +517,8 @@ function messungFinden(state, datum, quelle) {
  * optionen.auto: Einträge aus einer import-auto-Datei. Von Hand gesetzte Tagesfelder bleiben (posten[].geschuetzt nennt sie).
  * optionen.jetzt: Zeitpunkt für neue Essenseinträge (Startwert: jetzt).
  * fehler: erst mit dem Stand erkennbar (z. B. unbekannter Name in einer Mahlzeit). Dann ist state unverändert: nichts übernehmen.
- * Ergebnis: { state: neuer Stand, fehler: [Text], posten: [{ index, typ, datum, titel, art, felder, rueckfrage }] }
+ * Ergebnis: { state: neuer Stand, fehler: [Text], posten: [{ index, typ, datum, titel, art, felder, rueckfrage, auffaellig: [Text] }] }
+ * auffaellig: unglaubwürdige Werte (nur Hinweis, übernommen wird trotzdem)
  * art: 'neu' | 'aenderung' | 'ersetzt' | 'gleich' | 'uebersprungen'
  */
 export function verarbeite(stateAlt, eintraege, optionen = {}) {
@@ -527,6 +538,7 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
       const felder = Object.keys(FELDER.tag).filter((f) => f !== 'bauch_cm');
       const herkunft = tag.herkunft || {};
       const q = { ...e };
+      const salz = salzHinweis(e.salz_g);
       if (optionen.auto) {
         const mass = messungFinden(state, e.datum, 'Maßband') || {};
         for (const feld of Object.keys(FELDER.tag)) {
@@ -536,6 +548,7 @@ export function verarbeite(stateAlt, eintraege, optionen = {}) {
           delete q[feld];
         }
       }
+      if (salz && q.salz_g !== undefined) p.auffaellig = [salz];
       // Ein neuer Eiweißwert ersetzt einen als ungenau markierten: Markierung fällt weg.
       const korrigiert = tag.ungenau === true && q.ungenau === undefined && q.eiweiss_g !== undefined && q.eiweiss_g !== tag.eiweiss_g;
       p.felder = mische(tag, korrigiert ? { ...q, ungenau: false } : q, felder);

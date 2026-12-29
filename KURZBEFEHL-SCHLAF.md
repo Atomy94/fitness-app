@@ -76,3 +76,25 @@ letzte Nacht. Hast du heute noch keinen Schlaf in Health, bleibt die Anzeige lee
 
 Gerundet wird nur, damit die Werte lesbar bleiben. Die App liest bei den Schlaf- und Pulswerten einen Punkt immer
 als Komma („7.125“ = 7,125 Std.).
+
+## Salz prüfen (ab App-Version 1.59)
+
+Yazio schreibt kein Salz in Apple Health, sondern **Natrium**. Richtig ist: Salz in g = Natrium in mg × 2,5 ÷ 1000.
+Die App erwartet fertiges Salz in Gramm und rechnet nicht um.
+
+Bei vielen Lebensmitteln gibt Yazio gar kein Natrium weiter. Dann ist der Wert zu niedrig, auch wenn der Kurzbefehl
+richtig rechnet. So findest du heraus, was bei dir zutrifft:
+
+1. App **Health** öffnen → **Entdecken** (oder Lupe) → **Ernährung** → **Natrium** → oben **T** (Tag). Zu einem vollständigen Tag wischen.
+2. Die Natrium-Summe des Tages in mg ablesen, mal 2,5, geteilt durch 1000. Beispiel: 1.600 mg → 4 g Salz.
+3. Mit dem Salz vergleichen, das der Kurzbefehl für diesen Tag geliefert hat.
+
+- **Beides ist etwa gleich:** Der Kurzbefehl stimmt, nichts ändern. In Health fehlt das Salz schon.
+- **Health zeigt deutlich mehr:** Der Kurzbefehl rechnet falsch. Dann den Teil für Salz so aufbauen:
+
+1. **Health-Samples suchen**: Typ **Natrium**, Filter **Startdatum ist heute**, kein Limit. Wird eine Einheit angeboten: **mg**
+2. **Statistik berechnen**: **Summe** der Health-Samples
+3. **Rechnen**: Ergebnis **× 2,5**
+4. **Rechnen**: Ergebnis **÷ 1000** (nur wenn die Summe in mg ist; bei g diesen Schritt weglassen)
+5. **Variable festlegen**: Name `salz`
+6. Im Text-Block bei `"salz_g":` die Variable `salz` einsetzen, sonst nichts ändern

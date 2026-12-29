@@ -155,9 +155,10 @@ export async function verarbeiteEingang({ box, state, bekannt = [], autoOhneVors
       const ergebnis = verarbeite(stand, neueste.ergebnis.eintraege, { auto: true });
       const geschuetzt = ergebnis.posten.flatMap((p) => p.geschuetzt || []);
       const felder = ergebnis.posten.flatMap((p) => p.felder);
+      const auffaellig = ergebnis.posten.flatMap((p) => p.auffaellig || []);
       if (felder.length) { stand = ergebnis.state; geaendert = true; }
       await verschiebe(neueste);
-      protokoll.push({ art: felder.length ? 'uebernommen' : 'unveraendert', datum, datei: neueste.name, felder, ...(geschuetzt.length ? { geschuetzt } : {}), eintraege: neueste.ergebnis.eintraege });
+      protokoll.push({ art: felder.length ? 'uebernommen' : 'unveraendert', datum, datei: neueste.name, felder, ...(geschuetzt.length ? { geschuetzt } : {}), ...(auffaellig.length ? { auffaellig } : {}), eintraege: neueste.ergebnis.eintraege });
     }
   }
 

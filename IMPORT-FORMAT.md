@@ -49,7 +49,7 @@ Ab 1.35 werden importierte Nährwerte (Yazio) getrennt von den Einträgen in der
 |---|---|---|---|
 | `kcal` | Zahl | 0–15.000 | Kalorien laut Yazio |
 | `eiweiss_g`, `kh_g`, `fett_g` | Zahl | ≥ 0 | Makros in Gramm |
-| `ballaststoffe_g`, `ges_fett_g`, `zucker_g`, `salz_g` | Zahl | ≥ 0 | weitere Nährwerte |
+| `ballaststoffe_g`, `ges_fett_g`, `zucker_g`, `salz_g` | Zahl | ≥ 0 | weitere Nährwerte. `salz_g` ist **Salz in Gramm**, nicht Natrium (Salz = Natrium × 2,5); die App rechnet nicht um |
 | `schritte` | ganze Zahl | 0–200.000 | |
 | `gewicht_kg` | Zahl | 20–400 | |
 | `bauch_cm` | Zahl | 30–250 | wird als Messung (Quelle „Maßband“) gespeichert |
@@ -64,6 +64,8 @@ Ab 1.35 werden importierte Nährwerte (Yazio) getrennt von den Einträgen in der
 | `fussball` | true/false | | Hat am Fußballtag Fußball stattgefunden? Bestimmt das Kalorienziel. |
 | `ungenau` | true/false | | Markierung „Werte ungenau“ |
 | `notiz` | Text | | |
+
+**Salz prüfen (ab 1.59):** Liegt `salz_g` unter 0,5 g oder über 30 g, markiert die Vorschau den Wert mit „bitte prüfen“ (bei Übernahme ohne Vorschau steht der Hinweis im Protokoll). Übernommen wird er trotzdem.
 
 **Messwerte aus dem Kurzbefehl (ab 1.17):** Bei `schlaf_h`, den Schlafphasen, `einschlafen`, `aufwachen`, `ruhepuls` und `hrv_ms` heißt ein leerer Text `""` oder `0` „keine Messung“ (Feld wird nicht geändert, der Block bleibt gültig). Zahlen dürfen in Anführungszeichen stehen; ein Punkt gilt dort immer als Dezimaltrenner (`"7.125"` = 7,125). Anleitung für den Kurzbefehl: **KURZBEFEHL-SCHLAF.md**.
 

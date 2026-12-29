@@ -3,7 +3,7 @@
 import { S, neu, setzeState, speichern, meldung } from '../store.js';
 import { h, karte, textFeld, kopiere } from './dom.js';
 import { bestaetige, melde } from './bausteine.js';
-import { vorschauKarte, wertText, geschuetztZeile } from './vorschau.js';
+import { vorschauKarte, wertText, geschuetztZeile, auffaelligZeile } from './vorschau.js';
 import { FELD_NAMEN } from '../core/import.js';
 import { istAutoDatei } from '../core/eingang.js';
 import { deKurz } from '../core/datum.js';
@@ -111,6 +111,7 @@ function autoKarte() {
     return h('li', null, h('span', { class: 'wachs' }, h('b', null, `Auto-Import für ${deKurz(p.datum)} übernommen`),
       (p.felder || []).map((x) => h('div', { class: 'diff' }, `${FELD_NAMEN[x.feld] || x.feld}: `, x.alt === null || x.alt === undefined ? null : [h('s', null, wertText(x.alt)), ' → '], h('b', null, wertText(x.neu)))),
       (p.geschuetzt || []).map(geschuetztZeile),
+      (p.auffaellig || []).map(auffaelligZeile),
       h('div', { class: 'klein' }, zeit(p.zeit))));
   };
   return karte('Auto-Import aus dem Kurzbefehl',

@@ -12,6 +12,9 @@ export const wertText = (v) => (v === null || v === undefined ? '–' : v === tr
 /** Zeile für einen Wert, den eine Auto-Datei nicht überschreibt. */
 export const geschuetztZeile = (x) => h('div', { class: 'klein' }, `${FELD_NAMEN[x.feld] || x.feld}: ${wertText(x.wert)} bleibt (von Hand eingetragen), ${wertText(x.import)} aus dem Import wird nicht übernommen`);
 
+/** Zeile für einen unglaubwürdigen Wert (z. B. Salz). Nur ein Hinweis, übernommen wird trotzdem. */
+export const auffaelligZeile = (text) => h('div', { class: 'klein abstand-s' }, h('span', { class: 'marke s-gelb' }, 'bitte prüfen'), ` ${text}`);
+
 /**
  * ergebnis: Rückgabe von leseImport(). ersetzen: { [index]: false } für abgewählte Trainings.
  * auto: Datei aus dem Kurzbefehl (import-auto-…), von Hand gesetzte Werte bleiben dann stehen.
@@ -32,6 +35,7 @@ export function vorschauKarte({ ergebnis: r, ersetzen, state, auto = false, tite
       h('div', { class: 'zeile' }, h('b', { class: 'wachs' }, p.titel), h('span', { class: `marke s-${ART_STATUS[p.art]}` }, ART_TEXT[p.art])),
       p.felder.map((x) => h('div', { class: 'diff' }, `${FELD_NAMEN[x.feld] || x.feld}: `, x.alt === null || x.alt === undefined ? null : [h('s', null, wertText(x.alt)), ' → '], h('b', null, wertText(x.neu)))),
       (p.geschuetzt || []).map(geschuetztZeile),
+      (p.auffaellig || []).map(auffaelligZeile),
       p.rueckfrage ? (() => {
         const haken = h('input', { type: 'checkbox', onchange: () => { ersetzen[p.index] = haken.checked; onWahl(); } });
         haken.checked = ersetzen[p.index] !== false;
