@@ -47,7 +47,7 @@ test('Abfrage: nur Barcode und App-Kennung, richtige Adresse', async () => {
   let ruf;
   const r = await holeProdukt(CODE, { version: '9.9.9', fetch: async (url, o) => { ruf = { url, o }; return antwort(200, { status: 1, product: { product_name: 'Testbrot', nutriments: NUTRI } })(); } });
   assert.equal(r.art, 'gefunden');
-  assert.equal(ruf.url, `https://world.openfoodfacts.org/api/v2/product/${CODE}.json?fields=product_name,brands,quantity,serving_size,nutriments`);
+  assert.equal(ruf.url, `https://world.openfoodfacts.org/api/v2/product/${CODE}.json?fields=product_name,product_name_de,brands,quantity,serving_size,nutriments,categories_tags`);
   assert.deepEqual(ruf.o.headers, { 'X-User-Agent': 'Fitness-App/9.9.9' });
   assert.deepEqual([ruf.o.credentials, ruf.o.referrerPolicy], ['omit', 'no-referrer']);
   assert.equal(offKennung('1.0', 'kontakt@example.org\n(ü)'), 'Fitness-App/1.0 (kontakt@example.org)');

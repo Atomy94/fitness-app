@@ -161,7 +161,7 @@ test('Sicherheitsregel: nur eigene Dateien, Dropbox und Open Food Facts, keine e
   assert.deepEqual(regel['default-src'], ["'none'"]);
   assert.deepEqual(regel['script-src'], ["'self'", "'wasm-unsafe-eval'"]);
   assert.deepEqual(regel['style-src'], ["'self'"]);
-  assert.deepEqual(regel['connect-src'], ["'self'", 'https://api.dropboxapi.com', 'https://content.dropboxapi.com', 'https://world.openfoodfacts.org']);
+  assert.deepEqual(regel['connect-src'], ["'self'", 'https://api.dropboxapi.com', 'https://content.dropboxapi.com', 'https://world.openfoodfacts.org', 'https://search.openfoodfacts.org']);
   assert.ok(!/'unsafe|\*/.test(csp)); // 'wasm-unsafe-eval' erlaubt nur WebAssembly (Barcode-Erkennung)
   assert.ok(!/<script(?![^>]*src=)|\sstyle=|\son\w+=/.test(html));
 });

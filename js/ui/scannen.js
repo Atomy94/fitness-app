@@ -6,7 +6,7 @@ import { h } from './dom.js';
 import { sheet } from './bausteine.js';
 import { symbol } from './symbole.js';
 import { lebensmittelFormular } from './lebensmittel.js';
-import { neuesLebensmittel, fehlendeWerte } from '../core/lebensmittel.js';
+import { neuesLebensmittel, fehlendeWerte, WERTE_100G } from '../core/lebensmittel.js';
 import { barcodeNorm, findeBarcode, holeProdukt, merke, vergiss, gemerkte } from '../core/barcode.js';
 import { starteScanner, kameraFehler } from '../scanner.js';
 import { VERSION } from '../version.js';
@@ -21,6 +21,17 @@ export function gemerkteListe(onWahl, danach) {
     h('ul', { class: 'liste' }, liste.map((c) => h('li', null, h('span', { class: 'wachs' }, c),
       h('button', { type: 'button', class: 'knopf schmal', onclick: () => onWahl(c) }, 'Nachschlagen'),
       h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': `Barcode ${c} vergessen`, onclick: () => { vergiss(S.state.einstellungen, c); speichern('einstellungen'); danach(); } }, '✕')))));
+}
+
+/** Bestätigungsseite für Scan und Online-Suche: Erst „Speichern“ legt das Produkt an. text: eigener Hinweis statt „Gefunden …“ */
+export function bestaetigung(vorgabe, { text = null, regel = null, fertig }) {
+  const l = neuesLebensmittel(vorgabe);
+  const fehlt = fehlendeWerte(l).length;
+  const auf0 = regel ? regel.felder.map((f) => WERTE_100G.find(([x]) => x === f)[1].replace('davon ', '')) : [];
+  return [
+    h('div', { class: 'hinweis info' }, text ? 'Neues Lebensmittel' : 'Bitte mit der Packung vergleichen',
+      h('small', null, text || `Gefunden bei Open Food Facts.${fehlt ? ` ${fehlt === 1 ? 'Ein Wert fehlt und ist' : `${fehlt} Werte fehlen und sind`} rot markiert.` : ''}${auf0.length ? ` Nicht angegeben und deshalb auf 0 gesetzt (${regel.art === 'oel' ? 'Öl' : 'tierisches Produkt'}): ${auf0.join(', ')}.` : ''}`)),
+    lebensmittelFormular(l, fertig, { fehlendeZeigen: true })];
 }
 
 /** code: gleich diesen Barcode nachschlagen, ohne Kamera. */
@@ -79,7 +90,7 @@ export function scannen({ onLebensmittel, code: startCode = null }) {
     zeige('suche', h('p', { class: 'leer', role: 'status' }, `Suche ${code} bei Open Food Facts …`));
     const r = await holeProdukt(code, { fetch: window.fetch.bind(window), version: VERSION, kontakt: S.state.einstellungen.offKontakt });
     if (zu || ansicht !== 'suche') return;
-    if (r.art === 'gefunden') formular(r.produkt, null);
+    if (r.art === 'gefunden') formular(r.produkt, null, r.regel);
     else if (r.art === 'unbekannt') formular({ barcode: code }, 'Open Food Facts kennt diesen Barcode nicht. Trag Name und Werte von der Packung ein.');
     else {
       merke(S.state.einstellungen, code);
@@ -92,14 +103,8 @@ export function scannen({ onLebensmittel, code: startCode = null }) {
     }
   }
 
-  /** Bestätigungsseite: Erst „Speichern“ legt das Produkt an. */
-  function formular(vorgabe, text) {
-    const l = neuesLebensmittel(vorgabe);
-    const fehlt = fehlendeWerte(l).length;
-    zeige('formular',
-      h('div', { class: 'hinweis info' }, text ? 'Neues Lebensmittel' : 'Bitte mit der Packung vergleichen',
-        h('small', null, text || `Gefunden bei Open Food Facts.${fehlt ? ` ${fehlt === 1 ? 'Ein Wert fehlt und ist' : `${fehlt} Werte fehlen und sind`} rot markiert.` : ''}`)),
-      lebensmittelFormular(l, fertig, { fehlendeZeigen: true }),
+  function formular(vorgabe, text, regel = null) {
+    zeige('formular', ...bestaetigung(vorgabe, { text, regel, fertig }),
       h('button', { type: 'button', class: 'knopf breit abstand', onclick: kamera }, 'Verwerfen und neu scannen'));
   }
 

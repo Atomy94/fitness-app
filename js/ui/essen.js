@@ -13,6 +13,7 @@ import { alsAuswahl, neuesLebensmittel, barcodeLesen, suche } from '../core/lebe
 import { quelleAm, quelleWahl, setzeTagQuelle, MAHLZEITEN, mahlzeitJetzt, eintraegeAm, auswahlVon, neuerEintrag, wiederhole, trageEin, ersetzeEintrag, loescheEintrag, mengeText, summe, zuletztVerwendet, letzteMenge, favoriten, speichereVorlage, vorlagenFuer, nutzeVorlage, vomVortag } from '../core/essen.js';
 import { barcodeNorm } from '../core/barcode.js';
 import { scannen, scanKnopf } from './scannen.js';
+import { onlineSuchen } from './online.js';
 import { berlinIso } from '../core/satzzeit.js';
 import { fmt } from '../core/zahl.js';
 import { plusTage, tagLang, istDatum, minutenBerlin, deMitTag } from '../core/datum.js';
@@ -69,6 +70,7 @@ export function essenEintragen({ datum = heuteIso(), mahlzeit = mahlzeitJetzt(mi
       return [
         code ? h('button', { type: 'button', class: 'knopf haupt breit abstand-u', onclick: () => scan(code) }, 'Barcode nachschlagen') : null,
         l.length ? h('ul', { class: 'liste' }, l.map(({ art, x }) => zeile(art, x, letzteMenge(st, art, x.id)))) : h('p', { class: 'leer' }, `Nichts gefunden zu „${text.trim()}“`),
+        code || text.trim().length < 2 ? null : h('button', { type: 'button', class: 'knopf breit abstand abstand-u', onclick: online }, 'Online suchen'),
         h('button', { type: 'button', class: 'plusknopf', onclick: zeigeNeu }, `+ Neues Lebensmittel „${text.trim()}“`)];
     }
     const vortag = eintraegeAm(st, datum, ziel).length ? [] : vomVortag(st, datum, ziel);
@@ -105,6 +107,9 @@ export function essenEintragen({ datum = heuteIso(), mahlzeit = mahlzeitJetzt(mi
 
   /** Scannen oder nachschlagen; danach direkt die Menge. */
   const scan = (code = null) => scannen({ code, onLebensmittel: (l) => zeigeMenge('lebensmittel', l) });
+
+  /** Textsuche bei Open Food Facts, nur auf Knopfdruck; danach direkt die Menge. */
+  const online = () => onlineSuchen({ text: text.trim(), onLebensmittel: (l) => zeigeMenge('lebensmittel', l) });
 
   const zurueck = () => h('button', { type: 'button', class: 'knopf schmal abstand-u', onclick: zeigeAuswahl }, '‹ Zurück');
 

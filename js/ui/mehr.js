@@ -105,7 +105,7 @@ function infoScreen() {
       h('p', null, 'Produktdaten: Open Food Facts, Lizenz ODbL'),
       h('p', { class: 'abstand-s' }, link('https://de.openfoodfacts.org', 'Open Food Facts öffnen')),
       h('p', { class: 'abstand-s' }, link('https://opendatacommons.org/licenses/odbl/1-0/', 'Lizenz ODbL lesen')),
-      h('p', { class: 'klein abstand' }, 'Abgefragt wird nur beim Scannen oder Nachschlagen eines neuen Barcodes. Übertragen werden die Barcode-Nummer und die Kennung der App, keine persönlichen Daten.'),
+      h('p', { class: 'klein abstand' }, 'Abgefragt wird nur beim Scannen, beim Nachschlagen eines neuen Barcodes und beim Tippen auf „Online suchen“. Übertragen werden die Barcode-Nummer oder dein Suchtext und die Kennung der App, keine persönlichen Daten.'),
       textFeld({ label: 'Kontakt für Open Food Facts', platzhalter: 'freiwillig', wert: e.offKontakt || '', onChange: (v) => { e.offKontakt = v; speichern('einstellungen'); } }),
       h('p', { class: 'klein' }, 'Open Food Facts bittet Apps um eine Kontaktangabe. Was du hier einträgst, wird bei jeder Abfrage mitgeschickt. Leer lassen ist in Ordnung.')),
     karte('Übungsbilder', h('p', null, 'Übungsillustrationen: eigene Bilder'),
