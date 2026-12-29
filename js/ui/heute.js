@@ -67,7 +67,7 @@ function haltenKarte(u) {
       zeile('Gewicht', u.gewichtDiff, u.gewichtStatus, 'kg', u.referenz === null ? 'Keine Referenz: in den 7 Tagen vor dem Urlaub kein Gewicht eingetragen.' : `Ø im Urlaub ${u.gewichtSchnitt === null ? '–' : fmt(u.gewichtSchnitt, 1, true) + ' kg'} · Referenz ${fmt(u.referenz, 1, true)} kg (Ø der 7 Tage davor)`),
       zeile('Bauchumfang', u.bauchDiff, u.bauchStatus, 'cm', u.bauchVorher ? `vor dem Urlaub ${fmt(u.bauchVorher.bauch_cm, 1)} cm (${de(u.bauchVorher.datum)})` : 'keine Messung vor dem Urlaub'),
     ),
-    h('p', { class: 'klein abstand' }, 'Grün heißt: innerhalb der erlaubten Abweichung (Mehr → Einstellungen → Urlaubsmodus).'),
+    h('p', { class: 'klein abstand' }, 'Grün heißt: innerhalb der erlaubten Abweichung (Mehr → Ziele → Urlaubsmodus).'),
   );
 }
 
@@ -163,7 +163,7 @@ function vorschlagKarte(b) {
           h('span', { class: `chip marke s-${eiweissStatus(x.danach.eiweiss, b.ziele.eiweiss)}` }, `${fmt(x.danach.eiweiss)} g Eiweiß`)),
         x.snacks.filter((s) => s.hinweis).map((s) => h('div', { class: 'klein abstand-s' }, s.hinweis)),
       )),
-    h('p', { class: 'klein abstand' }, 'Rein gerechnet aus deiner Snack-Liste (Mehr → Einstellungen). Gegessenes trägst du über „+ Essen“ ein.'),
+    h('p', { class: 'klein abstand' }, 'Rein gerechnet aus deiner Snack-Liste (Mehr → Ziele). Gegessenes trägst du über „+ Essen“ ein.'),
   );
 }
 
@@ -272,7 +272,7 @@ function teileHeute(d) {
   const teile = []; // fällige Hinweise, stehen unter Training und Schritte
 
   if (S.modus === 'demo') {
-    oben.push(h('a', { class: 'hinweis info', href: '#mehr/daten' }, 'Testdaten-Modus', h('small', null, 'Erfundene Werte, deine echten Daten sind unberührt. Tippen zum Beenden.')));
+    oben.push(h('a', { class: 'hinweis info', href: '#mehr/sicherung' }, 'Testdaten-Modus', h('small', null, 'Erfundene Werte, deine echten Daten sind unberührt. Tippen zum Beenden.')));
   } else if (!st.einstellungen.eingerichtet) {
     oben.push(willkommen());
   }
@@ -328,7 +328,7 @@ function teileHeute(d) {
   const ls = st.einstellungen.letzteSicherung;
   const hatDaten = Object.keys(st.tage).length > 0;
   if (S.modus === 'echt' && hatDaten && (!ls || diffTage(ls, d) > 7)) {
-    teile.push(h('a', { class: 'hinweis info', href: '#mehr/daten' }, ls ? `Letzte Sicherung vor ${diffTage(ls, d)} Tagen` : 'Noch keine Sicherung erstellt', h('small', null, 'Tippe hier, um jetzt eine Sicherung zu erstellen.')));
+    teile.push(h('a', { class: 'hinweis info', href: '#mehr/sicherung' }, ls ? `Letzte Sicherung vor ${diffTage(ls, d)} Tagen` : 'Noch keine Sicherung erstellt', h('small', null, 'Tippe hier, um jetzt eine Sicherung zu erstellen.')));
   }
 
   const lage = tagesLage(t.kcal, b.ziele.kcal);

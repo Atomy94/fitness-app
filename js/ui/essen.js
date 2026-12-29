@@ -273,8 +273,6 @@ export function essenScreen([datum] = []) {
     MAHLZEITEN.map((m) => mahlzeitKarte(d, m)),
     karte(null, h('div', { class: 'liste' },
       listenZeile({ titel: 'Vorlagen', unter: 'Umbenennen und löschen', onclick: vorlagenVerwalten }),
-      listenZeile({ titel: 'Lebensmittel', unter: 'Suchen, anlegen, Mengen berechnen', href: '#lebensmittel' }),
-      listenZeile({ titel: 'Rezepte', unter: 'Mengen, Nährwerte und Topfgewicht', href: '#rezepte' }),
       listenZeile({ titel: 'Tageswerte eintragen', unter: 'Summen des Tages aus Yazio', onclick: () => tageswerteEintragen(d) }))),
   ) };
 }

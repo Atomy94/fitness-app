@@ -54,7 +54,7 @@ function liste() {
   };
   zeige();
   const scan = (code = null) => scannen({ code, onLebensmittel: (l) => { location.hash = `#lebensmittel/${l.id}`; } });
-  return { titel: 'Lebensmittel', zurueck: 'essen', knoten: h('div', null,
+  return { titel: 'Essen', knoten: h('div', null,
     h('div', { class: 'zeile' }, h('div', { class: 'wachs' }, suchFeld(sicht.text, (t) => { sicht.text = t; zeige(); })), scanKnopf(() => scan())),
     h('a', { class: 'knopf haupt breit abstand-u', href: '#lebensmittel/neu' }, '+ Neues Lebensmittel'),
     karte(null, treffer),

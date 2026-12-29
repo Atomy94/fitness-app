@@ -1,12 +1,12 @@
-// Bildschirm "Mehr": Wochen-Check-in, Gesundheit, Einstellungen, Trainingsplan, Daten.
+// Bildschirm "Mehr" mit drei Gruppen: Einstellungen (#mehr/ziele, ereignisse, modus, plan), Daten (import, export,
+// sicherung, vergleich, dazu #cloud), Gesundheit (blutwerte, supplements). Unten: #mehr/info.
 
 import { S, heuteIso, neu, speichern, setzeState, wechsleModus, demoZuruecksetzen, allesLoeschen, meldung } from '../store.js';
-import { h, karte, zahlFeld, textFeld, datumFeld, diagramm, kopiere, marke } from './dom.js';
-import { bestaetige, melde, plusKnopf, sheet } from './bausteine.js';
+import { h, karte, zahlFeld, textFeld, datumFeld, diagramm, kopiere } from './dom.js';
+import { bestaetige, melde, plusKnopf, sheet, listenZeile } from './bausteine.js';
 import { importiereHealthData, dateiKnopf } from './heute.js';
-import { quelleKarte, vergleichScreen } from './vergleich.js';
+import { vergleichScreen } from './vergleich.js';
 import { VERSION } from '../version.js';
-import { wochenWerte, checkinZeilen, checkinText } from '../core/checkin.js';
 import { leseImport } from '../core/import.js';
 import { vorschauKarte } from './vorschau.js';
 import { ereignisKarte } from './ereignisse.js';
@@ -17,10 +17,9 @@ import { ZIEL_INFO, zielWert, zielVerlauf, setzeZiel } from '../core/ziele.js';
 import { MODUS_NAMEN, modusAm, modusListe, modusTitel, zeitraumText, modusEintragen, modusBeenden, modusFehler, beendenOptionen } from '../core/modus.js';
 import { urlaubReferenz, URLAUB_EINHEITEN_START } from '../core/urlaub.js';
 import { bandReihe } from '../core/band.js';
-import { fotoIntervall, FOTO_INTERVALL_START } from '../core/fotos.js';
 import { SAMMLUNGEN, neueId } from '../core/state.js';
 import { fmt } from '../core/zahl.js';
-import { de, deKurz, montag, plusTage, WT_LANG, istDatum } from '../core/datum.js';
+import { de, plusTage, WT_LANG, istDatum } from '../core/datum.js';
 
 const zurueck = 'mehr';
 const blur = () => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
@@ -89,7 +88,7 @@ function modusKarte(e, d, sichere) {
       zahlFeld({ label: 'Kraft: erste … Übungen', wert: e.minimalKraft.uebungen, ganz: true, min: 1, max: 20, onChange: (v) => { if (v) { e.minimalKraft.uebungen = v; speichern('einstellungen'); } } }),
     ),
     h('h3', { class: 'abstand' }, 'Urlaub: Einheiten'),
-    h('p', { class: 'klein' }, 'Diese Einheiten bietet das Training im Urlaub zuerst an. Die ersten beiden wechseln sich ab (vorgeschlagen wird die, die zuletzt nicht dran war). Durch Komma getrennt; die Übungen bearbeitest du unter Mehr → Trainingsplan.'),
+    h('p', { class: 'klein' }, 'Diese Einheiten bietet das Training im Urlaub zuerst an. Die ersten beiden wechseln sich ab (vorgeschlagen wird die, die zuletzt nicht dran war). Durch Komma getrennt; die Übungen bearbeitest du unter Mehr → Trainingsplan und Einheiten.'),
     textFeld({ wert: (e.urlaubEinheiten || URLAUB_EINHEITEN_START).join(', '), onChange: (v) => { e.urlaubEinheiten = String(v || '').split(',').map((x) => x.trim()).filter(Boolean); speichern('einstellungen'); } }),
   );
 }
@@ -116,60 +115,25 @@ function infoScreen() {
 // ---------- Menü ----------
 
 function menue() {
-  const punkt = (ziel, name, text) => h('a', { href: ziel.startsWith('#') ? ziel : `#mehr/${ziel}` }, h('span', { class: 'wachs' }, h('b', null, name), h('div', { class: 'klein' }, text)), h('span', { class: 'pfeil' }, '›'));
+  const m = modusAm(S.state.einstellungen, heuteIso());
+  const gruppe = (titel, ...zeilen) => karte(titel, h('div', { class: 'liste' }, zeilen.map(([adresse, name, text]) => listenZeile({ titel: name, unter: text, href: `#${adresse}` }))));
   return { titel: 'Mehr', knoten: h('div', null,
-    karte(null, h('div', { class: 'liste' },
-      punkt('#lebensmittel', 'Lebensmittel', 'Nährwerte pro 100 g und Portionen, suchen und anlegen'),
-      punkt('#rezepte', 'Rezepte', 'Frühstück, Mittagessen, Abendessen, Snacks mit Mengen und Nährwerten'),
-      punkt('#fotos', 'Fortschrittsfotos', 'Fotos aufnehmen, Vorher/Nachher vergleichen'),
-      punkt('checkin', 'Wochen-Check-in', 'Wochenwerte ansehen und für Claude kopieren'),
-      punkt('#cloud', 'Claude-Verbindung (Dropbox)', istVerbunden() ? 'Verbunden – Claude kann lesen und Einträge ablegen' : 'Einrichten, damit Claude selbst lesen und ablegen kann'),
-      punkt('import', 'Von Claude importieren', 'Datenblock „FITNESS-IMPORT v1“ einfügen'),
-      punkt('vergleich', 'Yazio und App', 'Ernährungsquelle wählen, Werte vergleichen'),
-      punkt('gesundheit', 'Gesundheit', 'Blutwerte und Supplements'),
-      punkt('modus', 'Modus', (() => { const m = modusAm(S.state.einstellungen, heuteIso()); return m ? `Heute: ${modusTitel(m)} (${zeitraumText(m)}) – ändern oder beenden` : 'Heute: Normal – Urlaub oder Minimalversion eintragen'; })()),
-      punkt('einstellungen', 'Einstellungen', 'Modus, Ereignisse, Ziele, Grenzwerte, Snacks'),
-      punkt('plan', 'Trainingsplan', 'Wochenplan und Übungen bearbeiten'),
-      punkt('daten', 'Daten', 'Sicherung, Wiederherstellung, Export, Testdaten'),
-      punkt('info', 'Info', 'Version, Produktdaten, Lizenzen'),
-    )),
-    h('p', { class: 'klein mitte' }, `Version ${VERSION}${S.modus === 'demo' ? ' · Testdaten-Modus' : ''} · Alle Daten liegen nur auf diesem Gerät.`),
+    gruppe('Einstellungen',
+      ['mehr/ziele', 'Ziele', 'Zielwerte, Grenzen, Zielpfad und Snack-Liste'],
+      ['mehr/ereignisse', 'Ereignisse', 'Feiertage, Krankheit und mehr in den Graphen markieren'],
+      ['mehr/modus', 'Modus', m ? `Heute: ${modusTitel(m)} (${zeitraumText(m)}) – ändern oder beenden` : 'Heute: Normal – Urlaub oder Minimalversion eintragen'],
+      ['mehr/plan', 'Trainingsplan und Einheiten', 'Wochenplan, Übungen, Bänder, Kraft-Index']),
+    gruppe('Daten',
+      ['mehr/import', 'Import', 'Datenblock von Claude einfügen'],
+      ['cloud', 'Abgleich mit Dropbox', istVerbunden() ? 'Verbunden – Claude kann lesen und Einträge ablegen' : 'Einrichten, damit Claude selbst lesen und ablegen kann'],
+      ['mehr/export', 'Export', 'Daten für Claude kopieren'],
+      ['mehr/sicherung', 'Sicherung und Wiederherstellen', 'Dazu Erstbefüllung, Testdaten, alles löschen'],
+      ['mehr/vergleich', 'Yazio und App', 'Ernährungsquelle wählen, Werte vergleichen']),
+    gruppe('Gesundheit',
+      ['mehr/blutwerte', 'Blutwerte', 'Werte mit Normbereich und Verlauf'],
+      ['mehr/supplements', 'Supplements', 'Was du nimmst, mit Dosis']),
+    h('a', { class: 'knopf schmal breit', href: '#mehr/info' }, `Version ${VERSION}${S.modus === 'demo' ? ' · Testdaten-Modus' : ''} · Info und Lizenzen`),
   ) };
-}
-
-// ---------- Wochen-Check-in ----------
-
-let ciWoche = null;
-
-function checkinScreen() {
-  const d = heuteIso();
-  if (!ciWoche) ciWoche = montag(d);
-  const w = wochenWerte(S.state, ciWoche, d);
-  const frei = S.state.checkins[ciWoche] || (S.state.checkins[ciWoche] = {});
-  const merke = (feld) => (v) => { frei[feld] = v; speichern('checkins'); };
-  const wt = w.wertung;
-  const knoten = h('div', null,
-    h('div', { class: 'zeile abstand-u' },
-      h('button', { type: 'button', class: 'knopf schmal', 'aria-label': 'Vorwoche', onclick: () => { ciWoche = plusTage(ciWoche, -7); neu(); } }, '‹'),
-      h('b', { class: 'wachs mitte' }, `KW ${w.kw} · ${deKurz(w.montag)}–${de(w.sonntag)}`),
-      h('button', { type: 'button', class: 'knopf schmal', 'aria-label': 'Folgewoche', disabled: plusTage(ciWoche, 7) > d, onclick: () => { ciWoche = plusTage(ciWoche, 7); neu(); } }, '›'),
-    ),
-    w.minimal ? h('div', { class: 'hinweis ruhig' }, h('b', null, 'Minimalversion aktiv'), h('small', null, 'Erfolg in dieser Woche: Gewicht und Bauchumfang halten.')) : null,
-    karte('Werte der Woche (Mo–So)',
-      h('ul', { class: 'liste' }, checkinZeilen(w).map(([name, wert]) => h('li', null, h('span', { class: 'wachs' }, name), h('b', { class: 'rechtsb schmalwert' }, wert)))),
-      h('p', { class: 'abstand' }, 'Kalorien-Wochenschnitt: ', wt.kcalSchnitt === null ? '–' : marke(wt.kcalSchnittStatus)),
-    ),
-    karte('Deine Angaben',
-      textFeld({ label: 'Verdauung / Sättigung', wert: frei.verdauung, mehrzeilig: true, onChange: merke('verdauung') }),
-      textFeld({ label: 'Besonderheiten', wert: frei.besonderheiten, mehrzeilig: true, onChange: merke('besonderheiten') }),
-      h('button', { type: 'button', class: 'knopf haupt breit', onclick: async () => {
-        blur();
-        const ok = await kopiere(checkinText(wochenWerte(S.state, ciWoche, d), S.state.checkins[ciWoche]));
-        meldung(ok ? 'Check-in kopiert – jetzt in Claude einfügen' : 'Kopieren nicht möglich');
-      } }, 'Für Claude kopieren'),
-    ),
-  );
-  return { titel: 'Wochen-Check-in', zurueck, knoten };
 }
 
 // ---------- Claude-Import ----------
@@ -204,12 +168,12 @@ function importScreen() {
       },
     }));
   }
-  return { titel: 'Von Claude importieren', zurueck, knoten: h('div', null, teile) };
+  return { titel: 'Import', zurueck, knoten: h('div', null, teile) };
 }
 
-// ---------- Gesundheit ----------
+// ---------- Gesundheit: Blutwerte, Supplements ----------
 
-function gesundheitScreen() {
+function blutwerteScreen() {
   const st = S.state;
   const d = heuteIso();
   const gruppen = new Map();
@@ -265,9 +229,19 @@ function gesundheitScreen() {
     );
   };
 
+  return { titel: 'Blutwerte', zurueck, knoten: h('div', null,
+    h('h2', { class: 'abschnitt' }, 'Auffällige zuerst'),
+    namen.length ? namen.map(wertKarte) : karte(null, h('p', { class: 'leer' }, 'Noch keine Blutwerte')),
+    eingabe,
+    h('p', { class: 'klein mitte' }, 'Die Anzeige ersetzt keine ärztliche Beurteilung.'),
+  ) };
+}
+
+function supplementsScreen() {
+  const st = S.state;
   const sup = st.einstellungen.supplements || [];
   const neuS = {};
-  const supplements = karte('Supplements',
+  return { titel: 'Supplements', zurueck, knoten: karte(null,
     sup.length ? h('ul', { class: 'liste' }, sup.map((x) => h('li', null,
       h('span', { class: 'wachs' }, h('b', null, x.name), x.info ? h('div', { class: 'klein' }, x.info) : null),
       h('button', { type: 'button', class: 'knopf schmal gefahr', 'aria-label': 'Löschen', onclick: async () => { if (await bestaetige(`„${x.name}“ entfernen?`, 'Entfernen')) { st.einstellungen.supplements = sup.filter((y) => y !== x); speichern('einstellungen'); neu(); } } }, '✕')))) : h('p', { class: 'leer' }, 'Keine Supplements eingetragen'),
@@ -275,17 +249,10 @@ function gesundheitScreen() {
       textFeld({ label: 'Name', wert: '', onChange: (v) => { neuS.name = v; } }),
       textFeld({ label: 'Dosis / Hinweis', wert: '', onChange: (v) => { neuS.info = v; } }),
       h('button', { type: 'button', class: 'knopf haupt breit', onclick: () => { blur(); if (!neuS.name) return; st.einstellungen.supplements = [...sup, { name: neuS.name, info: neuS.info || '' }]; speichern('einstellungen'); fenster.zu(); neu(); } }, 'Hinzufügen')] }); }),
-  );
-
-  return { titel: 'Gesundheit', zurueck, knoten: h('div', null,
-    h('h2', { class: 'abschnitt' }, 'Blutwerte (auffällige zuerst)'),
-    namen.length ? namen.map(wertKarte) : karte(null, h('p', { class: 'leer' }, 'Noch keine Blutwerte')),
-    eingabe, supplements,
-    h('p', { class: 'klein mitte' }, 'Die Anzeige ersetzt keine ärztliche Beurteilung.'),
   ) };
 }
 
-// ---------- Einstellungen ----------
+// ---------- Ziele ----------
 
 let offenesZiel = null;
 
@@ -318,14 +285,13 @@ function zielZeile(schluessel, d) {
   );
 }
 
-function einstellungenScreen() {
+function zieleScreen() {
   const st = S.state;
   const e = st.einstellungen;
   const d = heuteIso();
   const gruppen = new Map();
   for (const [k, info] of Object.entries(ZIEL_INFO)) { if (!gruppen.has(info.gruppe)) gruppen.set(info.gruppe, []); gruppen.get(info.gruppe).push(k); }
   const sichere = () => { speichern('einstellungen'); neu(); };
-  const minimal = modusKarte(e, d, sichere);
 
   const phasen = e.phasen && e.phasen.length ? karte('Phasen (aus dem Import)', h('ul', { class: 'liste' }, e.phasen.map((p) => h('li', null,
     h('span', { class: 'wachs' }, h('b', null, `${p.phase}. ${p.name}`), h('div', { class: 'klein' }, `${istDatum(p.from) ? de(p.from) : p.from || ''}${p.to ? ' – ' + (istDatum(p.to) ? de(p.to) : p.to) : ''}${p.expected ? ' · ' + p.expected : ''}`)))))) : null;
@@ -358,21 +324,8 @@ function einstellungenScreen() {
     h('button', { type: 'button', class: 'knopf schmal breit abstand', onclick: () => { snackListe.push({ id: neueId(), name: '', kcal: 0, eiweiss_g: 0, fett_g: 0 }); sichere(); } }, '+ Snack'),
   );
 
-  const kraftindex = karte('Kraft-Index',
-    h('p', { class: 'klein' }, 'Welche Übung zu welcher Familie gehört und wie schwer die Varianten zählen. Der Index selbst steht unter Fortschritt → Trends.'),
-    h('a', { class: 'knopf breit abstand', href: '#mehr/kraftindex' }, 'Zuordnung und Faktoren'));
-  const baender = karte('Bänder (z. B. Klimmzüge mit Band)',
-    h('p', { class: 'klein' }, 'Reihenfolge von der stärksten Hilfe zur schwächsten, durch Komma getrennt. Der letzte Eintrag ist das Ziel. Sind beim letzten Mal alle Sätze oben, schlägt das Training das nächste Band vor.'),
-    textFeld({ wert: bandReihe(e).join(', '), onChange: (v) => { const l = String(v || '').split(',').map((x) => x.trim()).filter(Boolean); if (l.length >= 2) { e.baender = l; speichern('einstellungen'); } else meldung('Bitte mindestens zwei Bänder angeben.'); } }),
-  );
-
-  const fotoKarte = karte('Fortschrittsfotos',
-    h('p', { class: 'klein' }, 'Erinnerung auf „Heute“, wenn so viele Tage keine Fotos gemacht wurden.'),
-    zahlFeld({ label: 'Erinnern nach', einheit: 'Tagen', wert: fotoIntervall(e), ganz: true, min: 1, max: 365, onChange: (v) => { e.fotoIntervallTage = v ?? FOTO_INTERVALL_START; speichern('einstellungen'); } }),
-  );
-
-  return { titel: 'Einstellungen', zurueck, knoten: h('div', null,
-    minimal, ereignisKarte(), quelleKarte(), phasen, pfad, snacks, baender, kraftindex, fotoKarte,
+  return { titel: 'Ziele', zurueck, knoten: h('div', null,
+    pfad, phasen, snacks,
     h('p', { class: 'abschnitt' }, 'Ziele und Grenzwerte – Änderungen gelten ab dem gewählten Datum. Vergangene Tage werden weiter mit dem alten Wert bewertet.'),
     [...gruppen].map(([name, keys]) => karte(name, h('ul', { class: 'liste' }, keys.map((k) => zielZeile(k, d))),
       name === 'Schritte' ? h('p', { class: 'klein abstand' }, 'Die Phasen (5.000 → 7.000 → 8.000) sind mehrere Einträge beim „Tagesziel (Phase)“ mit unterschiedlichem Datum.') : null)),
@@ -474,7 +427,7 @@ function planScreen() {
       : h('button', { type: 'button', class: 'knopf schmal breit abstand', onclick: () => { u.schwer = { name: '' }; sichere(); } }, '+ Anspruchsvollere Version'),
   );
 
-  return { titel: 'Trainingsplan', zurueck, knoten: h('div', null,
+  return { titel: 'Trainingsplan und Einheiten', zurueck, knoten: h('div', null,
     karte('Wochenplan',
       datumFeld({ label: 'Änderungen am Wochenplan gelten ab', wert: planEdit.ab, onChange: (v) => { planEdit.ab = v; planEdit.gesichert = false; } }),
       h('p', { class: 'klein' }, 'Tage davor werden weiter nach dem bisherigen Plan bewertet.'),
@@ -484,6 +437,13 @@ function planScreen() {
       plan.einheiten[name].map((u, i) => uebungZeile(name, plan.einheiten[name], u, i)),
       h('button', { type: 'button', class: 'knopf schmal breit abstand', onclick: () => { plan.einheiten[name].push({ name: 'Neue Übung', saetze: 3, wdh: '10', kg: null }); sichere(); } }, '+ Übung'),
     )),
+    karte('Bänder (z. B. Klimmzüge mit Band)',
+      h('p', { class: 'klein' }, 'Reihenfolge von der stärksten Hilfe zur schwächsten, durch Komma getrennt. Der letzte Eintrag ist das Ziel. Sind beim letzten Mal alle Sätze oben, schlägt das Training das nächste Band vor.'),
+      textFeld({ wert: bandReihe(e).join(', '), onChange: (v) => { const l = String(v || '').split(',').map((x) => x.trim()).filter(Boolean); if (l.length >= 2) { e.baender = l; speichern('einstellungen'); } else meldung('Bitte mindestens zwei Bänder angeben.'); } }),
+    ),
+    karte('Kraft-Index',
+      h('p', { class: 'klein' }, 'Welche Übung zu welcher Familie gehört und wie schwer die Varianten zählen. Der Index selbst steht unter Fortschritt → Trends.'),
+      h('a', { class: 'knopf breit abstand', href: '#mehr/kraftindex' }, 'Zuordnung und Faktoren')),
     karte('Zeiten',
       h('div', { class: 'raster2' },
         zahlFeld({ label: 'Einheit höchstens', einheit: 'Min.', wert: plan.maxMinuten, ganz: true, min: 5, max: 240, onChange: (v) => { if (v) { plan.maxMinuten = v; sichere(false); } } }),
@@ -493,7 +453,7 @@ function planScreen() {
   ) };
 }
 
-// ---------- Daten ----------
+// ---------- Daten: Export, Sicherung und Wiederherstellen ----------
 
 async function sicherungErstellen() {
   const d = heuteIso();
@@ -533,22 +493,28 @@ async function wiederherstellen(datei) {
   neu();
 }
 
-function datenScreen() {
-  const st = S.state;
-  const d = heuteIso();
-  const ls = st.einstellungen.letzteSicherung;
-  const demo = S.modus === 'demo';
+const demoHinweis = () => (S.modus === 'demo' ? h('div', { class: 'hinweis info' }, 'Testdaten-Modus', h('small', null, 'Alles auf dieser Seite betrifft gerade nur die Testdaten.')) : null);
+
+function exportScreen() {
   const kopiereExport = async (tage) => { const ok = await kopiere(exportText(S.state, heuteIso(), tage)); meldung(ok ? 'Export kopiert – jetzt in Claude einfügen' : 'Kopieren nicht möglich'); };
-  return { titel: 'Daten', zurueck, knoten: h('div', null,
-    demo ? h('div', { class: 'hinweis info' }, 'Testdaten-Modus', h('small', null, 'Alles auf dieser Seite betrifft gerade nur die Testdaten.')) : null,
-    karte('Claude',
-      h('a', { class: 'knopf haupt breit', href: '#mehr/import' }, 'Von Claude importieren'),
-      h('div', { class: 'knopfreihe abstand' },
+  return { titel: 'Export', zurueck, knoten: h('div', null,
+    demoHinweis(),
+    karte('Für Claude kopieren',
+      h('div', { class: 'knopfreihe' },
         h('button', { type: 'button', class: 'knopf', onclick: () => kopiereExport(28) }, 'Export: 4 Wochen'),
         h('button', { type: 'button', class: 'knopf', onclick: () => kopiereExport(0) }, 'Export: alles'),
       ),
       h('p', { class: 'klein abstand' }, 'Der Export landet in der Zwischenablage. Füge ihn im Claude-Chat ein.'),
     ),
+  ) };
+}
+
+function sicherungScreen() {
+  const st = S.state;
+  const ls = st.einstellungen.letzteSicherung;
+  const demo = S.modus === 'demo';
+  return { titel: 'Sicherung', zurueck, knoten: h('div', null,
+    demoHinweis(),
     karte('Sicherung',
       h('p', null, ls ? `Letzte Sicherung: ${de(ls)}` : 'Noch keine Sicherung erstellt.'),
       h('button', { type: 'button', class: 'knopf haupt breit abstand', onclick: sicherungErstellen }, 'Sicherung erstellen'),
@@ -578,15 +544,17 @@ function datenScreen() {
 }
 
 export function mehrScreen([sub, von]) {
-  if (sub === 'checkin') return checkinScreen();
   if (sub === 'vergleich') return vergleichScreen();
   if (sub === 'kraftindex') return kraftIndexScreen();
   if (sub === 'info') return infoScreen();
   if (sub === 'import') return importScreen();
-  if (sub === 'gesundheit') return gesundheitScreen();
-  if (sub === 'einstellungen') return einstellungenScreen();
+  if (sub === 'blutwerte') return blutwerteScreen();
+  if (sub === 'supplements') return supplementsScreen();
+  if (sub === 'ziele') return zieleScreen();
+  if (sub === 'ereignisse') return { titel: 'Ereignisse', zurueck, knoten: ereignisKarte() };
   if (sub === 'modus') return { titel: 'Modus', zurueck: von === 'heute' ? 'heute' : 'mehr', knoten: modusKarte(S.state.einstellungen, heuteIso(), () => { speichern('einstellungen'); neu(); }) };
   if (sub === 'plan') return planScreen();
-  if (sub === 'daten') return datenScreen();
+  if (sub === 'export') return exportScreen();
+  if (sub === 'sicherung') return sicherungScreen();
   return menue();
 }

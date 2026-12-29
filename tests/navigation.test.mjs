@@ -2,17 +2,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { navigation, HEIMAT, REITER, EINSTIEGE, FORTSCHRITT_TEILE } from '../js/core/navigation.js';
+import { navigation, HEIMAT, REITER, EINSTIEGE, FORTSCHRITT_TEILE, ESSEN_TEILE, teileVon } from '../js/core/navigation.js';
 import { laufendeFarbe, naehrZiel } from '../js/core/lage.js';
 import { tagBewertung, naehrwerte } from '../js/core/bewertung.js';
 import { tagLang } from '../js/core/datum.js';
 import { stand } from './hilfe.mjs';
 
-const app = readFileSync('js/app.js', 'utf8');
+const app = readFileSync('js/ui/bildschirme.js', 'utf8');
 const html = readFileSync('index.html', 'utf8');
 const ui = readdirSync('js/ui').map((d) => readFileSync(`js/ui/${d}`, 'utf8')).join('\n');
 
-test('Jeder Bildschirm in app.js gehört zu einem Reiter und umgekehrt', () => {
+test('Jeder Bildschirm in bildschirme.js gehört zu einem Reiter und umgekehrt', () => {
   const screens = [...app.match(/const SCREENS = \{([\s\S]*?)\};/)[1].matchAll(/^\s+(\w+):/gm)].map((m) => m[1]);
   assert.deepEqual(screens.sort(), Object.keys(HEIMAT).sort());
   for (const r of Object.values(HEIMAT)) assert.ok(REITER.includes(r));
@@ -25,20 +25,21 @@ test('Die Leiste hat genau 5 Reiter in der richtigen Reihenfolge, jeder mit aria
 });
 
 test('Alle bisherigen Bereiche sind weiter verlinkt', () => {
-  assert.deepEqual(FORTSCHRITT_TEILE.map(([a]) => a), ['fortschritt', 'kalender', 'schlaf', 'trends']);
-  for (const a of ['#rezepte', '#lebensmittel', '#fotos', '#cloud', '#tag/', '#mehr/checkin', '#mehr/import', '#mehr/plan', '#mehr/daten', '#mehr/modus', '#training/liste', '#training/cardio/', '#training/nachtrag/', '#training/start/', '#training/einheit/', '#training/uebung/', '#schlaf', '#kalender']) assert.ok(ui.includes(a), a);
-  for (const p of ['checkin', 'import', 'gesundheit', 'modus', 'einstellungen', 'plan', 'daten']) assert.ok(ui.includes(`punkt('${p}'`), p);
+  assert.deepEqual(FORTSCHRITT_TEILE.map(([a]) => a), ['trends', 'fortschritt', 'fotos', 'checkin', 'kalender', 'schlaf']);
+  assert.deepEqual(ESSEN_TEILE.map(([a]) => a), ['essen', 'rezepte', 'lebensmittel']);
+  assert.deepEqual([teileVon('fotos'), teileVon('lebensmittel'), teileVon('mehr')], [FORTSCHRITT_TEILE, ESSEN_TEILE, null]);
+  for (const a of ['#rezepte', '#lebensmittel', '#fotos', '#tag/', '#mehr/plan', '#mehr/sicherung', '#mehr/modus', '#training/liste', '#training/cardio/', '#training/nachtrag/', '#training/start/', '#training/einheit/', '#training/uebung/', '#schlaf', '#kalender']) assert.ok(ui.includes(a), a);
 });
 
 test('„Zurück“ führt dorthin, wo man herkam; sonst zum üblichen Ziel', () => {
   assert.deepEqual(navigation(['tag', '2026-01-05'], 'kalender', 'heute'), { zurueck: 'heute', reiter: 'heute' });
   assert.deepEqual(navigation(['tag', '2026-01-05'], 'kalender', 'mehr'), { zurueck: 'kalender', reiter: 'fortschritt' });
   assert.deepEqual(navigation(['tag', '2026-01-05'], 'kalender', null), { zurueck: 'kalender', reiter: 'fortschritt' });
-  assert.deepEqual(navigation(['rezepte'], 'mehr', 'essen'), { zurueck: 'essen', reiter: 'essen' });
-  assert.deepEqual(navigation(['mehr', 'checkin'], 'mehr', 'fortschritt'), { zurueck: 'fortschritt', reiter: 'fortschritt' });
+  assert.deepEqual(navigation(['rezepte'], undefined, 'mehr'), { zurueck: null, reiter: 'essen' });
+  assert.deepEqual(navigation(['mehr', 'plan'], 'mehr', 'training'), { zurueck: 'training', reiter: 'training' });
   // Unterseite eines Rezepts: zurück zur Liste, nicht zur Herkunft
   assert.deepEqual(navigation(['rezepte', 'r1'], 'rezepte', 'essen'), { zurueck: 'rezepte', reiter: 'essen' });
-  assert.deepEqual(navigation(['mehr', 'daten'], 'mehr', 'heute'), { zurueck: 'mehr', reiter: 'mehr' });
+  assert.deepEqual(navigation(['mehr', 'sicherung'], 'mehr', 'heute'), { zurueck: 'mehr', reiter: 'mehr' });
   assert.deepEqual(navigation(['kalender'], undefined, 'kalender'), { zurueck: null, reiter: 'fortschritt' });
   assert.ok(EINSTIEGE.includes('schlaf'));
 });

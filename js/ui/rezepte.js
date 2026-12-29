@@ -37,7 +37,7 @@ function liste() {
     ),
     h('p', { class: 'klein mitte' }, 'Rezepte findest du auch beim Eintragen unter „Essen“ in der Suche.'),
   );
-  return { titel: 'Rezepte', zurueck: 'mehr', knoten };
+  return { titel: 'Essen', knoten };
 }
 
 function naehrTabelle(werte, titel) {

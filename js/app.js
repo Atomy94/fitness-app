@@ -1,41 +1,13 @@
 // Einstieg: lädt die Daten, verbindet Navigation und Bildschirme, registriert den Service Worker.
-// Adressen: #heute, #essen, #training/…, #fortschritt, #kalender, #schlaf, #mehr/…, #tag/JJJJ-MM-TT
+// Adressen: #heute, #essen, #training/…, #trends, #fortschritt, #fotos, #checkin, #kalender, #schlaf, #mehr/…, #tag/JJJJ-MM-TT
 
 import { S, laden, verbinde, raeumeAuf } from './store.js';
 import { h, toast } from './ui/dom.js';
-import { setzeSchein, umschalter } from './ui/bausteine.js';
-import { navigation, EINSTIEGE, FORTSCHRITT_TEILE } from './core/navigation.js';
-import { essenScreen, essenEintragen } from './ui/essen.js';
-import { heuteScreen } from './ui/heute.js';
-import { kalenderScreen } from './ui/kalender.js';
-import { tagScreen } from './ui/tag.js';
-import { trainingScreen } from './ui/training.js';
-import { fortschrittScreen } from './ui/fortschritt.js';
-import { schlafScreen } from './ui/schlaf.js';
-import { trendsScreen } from './ui/trends.js';
-import { fotosScreen } from './ui/fotos.js';
-import { mehrScreen } from './ui/mehr.js';
-import { rezepteScreen } from './ui/rezepte.js';
-import { lebensmittelScreen } from './ui/lebensmittel.js';
-import { cloudScreen } from './ui/cloud.js';
+import { setzeSchein, umschalter, zeigeAktiven } from './ui/bausteine.js';
+import { navigation, teileVon, EINSTIEGE, UMGEZOGEN } from './core/navigation.js';
+import { SCREENS } from './ui/bildschirme.js';
+import { essenEintragen } from './ui/essen.js';
 import { starteAutomatik } from './cloud.js';
-
-// Neuer Bildschirm (z. B. Rezeptrechner)? Modul in js/ui/ anlegen, hier und in js/core/navigation.js eintragen.
-const SCREENS = {
-  heute: heuteScreen,
-  essen: essenScreen,
-  kalender: kalenderScreen,
-  tag: tagScreen,
-  training: trainingScreen,
-  schlaf: schlafScreen,
-  trends: trendsScreen,
-  fortschritt: fortschrittScreen,
-  mehr: mehrScreen,
-  rezepte: rezepteScreen,
-  lebensmittel: lebensmittelScreen,
-  cloud: cloudScreen,
-  fotos: fotosScreen,
-};
 
 const inhalt = document.getElementById('inhalt');
 const titel = document.getElementById('titel');
@@ -47,7 +19,8 @@ let herkunft = null; // zuletzt besuchte Einstiegsseite
 const plusEssen = document.getElementById('plus-essen');
 
 function zeichne() {
-  const route = location.hash.slice(1) || 'heute';
+  const adresse = location.hash.slice(1) || 'heute';
+  const route = UMGEZOGEN[adresse] || adresse;
   const [name, ...arg] = route.split('/').map((teil) => { try { return decodeURIComponent(teil); } catch { return teil; } });
   const screen = SCREENS[name] || SCREENS.heute;
   raeumeAuf();
@@ -70,7 +43,10 @@ function zeichne() {
   zurueck.hidden = !zurueckZiel;
   document.getElementById('kopf').classList.toggle('unterseite', !!zurueckZiel);
   const y = route === letzteRoute ? window.scrollY : 0;
-  inhalt.replaceChildren(...(FORTSCHRITT_TEILE.some(([x]) => x === bekannt) ? [umschalter(FORTSCHRITT_TEILE, bekannt)] : []), ergebnis.knoten);
+  const teile = zurueckZiel ? null : teileVon(bekannt);
+  const leiste = teile && umschalter(teile, bekannt);
+  inhalt.replaceChildren(...(leiste ? [leiste] : []), ergebnis.knoten);
+  if (leiste) zeigeAktiven(leiste);
   // „+ Essen“ nur auf Heute; dort braucht der Inhalt unten mehr Platz
   plusEssen.hidden = bekannt !== 'heute';
   inhalt.classList.toggle('mit-plus', bekannt === 'heute');

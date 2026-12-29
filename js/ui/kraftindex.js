@@ -104,12 +104,12 @@ export function kraftIndexScreen() {
   const k = e.kraftIndex;
   const offen = nichtZugeordnet(S.state);
   const zeile = (u) => listenZeile({ titel: u.name, unter: u.familie ? `wie ${u.gruppe}${u.doppelt ? ' · Gewicht doppelt' : ''}${u.band ? ' · mit Band' : ''}` : 'zählt nicht', rechts: u.familie ? h('b', null, `× ${fmt(u.faktor, 2)}`) : null, onclick: () => uebungFenster(u.name) });
-  return { titel: 'Kraft-Index', zurueck: 'mehr/einstellungen', knoten: h('div', null,
+  return { titel: 'Kraft-Index', zurueck: 'mehr/plan', knoten: h('div', null,
     offen.length ? karte('Noch nicht zugeordnet', h('p', { class: 'klein' }, 'Diese Übungen zählen erst mit, wenn du sie einer Familie zuordnest.'),
       h('div', { class: 'liste' }, offen.map((n) => listenZeile({ titel: n, rechts: h('span', { class: 'pfeil' }, '›'), onclick: () => uebungFenster(n) })))) : null,
     k.familien.map((f) => karte(f, h('div', { class: 'liste' }, k.uebungen.filter((u) => u.familie === f).sort((a, b) => k.uebungen.findIndex((x) => x.gruppe === a.gruppe) - k.uebungen.findIndex((x) => x.gruppe === b.gruppe)).map(zeile)))),
     karte('Zählt nicht', h('div', { class: 'liste' }, k.uebungen.filter((u) => !u.familie).map(zeile))),
-    karte('Bandfaktoren', h('p', { class: 'klein' }, 'Weniger Hilfe = höherer Faktor. Wiederholungen mit Band werden damit malgenommen. Die Bänder selbst pflegst du unter Mehr → Einstellungen → Bänder.'),
+    karte('Bandfaktoren', h('p', { class: 'klein' }, 'Weniger Hilfe = höherer Faktor. Wiederholungen mit Band werden damit malgenommen. Die Bänder selbst pflegst du unter Mehr → Trainingsplan und Einheiten.'),
       h('div', { class: 'raster2' }, bandReihe(e).map((b) => {
         const key = Object.keys(k.bandFaktoren).find((x) => x.toLowerCase() === b.toLowerCase()) || b;
         return zahlFeld({ label: b, wert: k.bandFaktoren[key] ?? null, min: 0.1, max: 10, stellen: 2, platzhalter: 'fehlt', onChange: (v) => { if (v === null) delete k.bandFaktoren[key]; else k.bandFaktoren[key] = v; speichern('einstellungen'); } });

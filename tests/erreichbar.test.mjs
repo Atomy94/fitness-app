@@ -1,0 +1,177 @@
+// Navigation im Ganzen: startet in der unteren Leiste, folgt allen Links wie ein Nutzer
+// und ruft jede Funktion, die bis 1.44 unter „Mehr“ lag, einmal an ihrem neuen Platz auf.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import './dom-nachbau.mjs';
+
+// ---------- Browser-Ersatz: Fenster, Zwischenablage, Speicher (nur im Arbeitsspeicher) ----------
+const K = Object.getPrototypeOf(document.createElement('i'));
+Object.assign(K, {
+  showModal() { this.open = true; }, close() { this.open = false; if (this.hoerer.close) this.hoerer.close(); },
+  blur() {}, focus() {}, select() {}, click() { if (this.hoerer.click) this.hoerer.click({}); }, querySelector() { return null; }, querySelectorAll() { return []; },
+});
+Object.defineProperty(K, 'classList', { get() { return { add() {}, remove() {}, toggle() {} }; } });
+Object.defineProperty(K, 'dataset', { get() { return (this.daten ||= {}); } });
+window.matchMedia = () => ({ matches: true });
+globalThis.requestAnimationFrame = () => 0;
+globalThis.location = { hash: '', hostname: 'localhost', search: '' };
+const ablage = { localStorage: {}, text: '', geteilt: null };
+globalThis.localStorage = { getItem: (k) => ablage.localStorage[k] ?? null, setItem: (k, v) => { ablage.localStorage[k] = String(v); }, removeItem: (k) => { delete ablage.localStorage[k]; } };
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
+  clipboard: { writeText: async (t) => { ablage.text = t; }, readText: async () => ablage.text },
+  canShare: () => true, share: async ({ files }) => { ablage.geteilt = files[0]; } } });
+const banken = {};
+globalThis.indexedDB = { open(name) {
+  const m = (banken[name] ||= new Map());
+  const anfrage = { result: { createObjectStore() {}, transaction() {
+    const tx = { objectStore: () => ({
+      get: (k) => { const a = {}; queueMicrotask(() => { a.result = structuredClone(m.get(k)); a.onsuccess(); }); return a; },
+      put: (v, k) => m.set(k, structuredClone(v)), delete: (k) => m.delete(k), clear: () => m.clear() }) };
+    setTimeout(() => tx.oncomplete && tx.oncomplete(), 0);
+    return tx;
+  } } };
+  queueMicrotask(() => anfrage.onsuccess());
+  return anfrage;
+} };
+
+const { S, laden, wechsleModus, verbinde } = await import('../js/store.js');
+const { SCREENS } = await import('../js/ui/bildschirme.js');
+const { teileVon, UMGEZOGEN } = await import('../js/core/navigation.js');
+const { umschalter } = await import('../js/ui/bausteine.js');
+
+const meldungen = [];
+verbinde({ zeichne: () => {}, meldung: (t) => meldungen.push(t) });
+const warte = () => new Promise((ok) => { setTimeout(ok, 15); });
+const text = (k) => (k.tag === null ? k.text : k.kinder.map(text).join(' '));
+
+async function zeige(adresse) {
+  const [name, ...arg] = adresse.split('/').map(decodeURIComponent);
+  const r = SCREENS[name](arg);
+  await warte();
+  const teile = r.zurueck ? null : teileVon(name);
+  return { ...r, knoten: teile ? { links: links(umschalter(teile, name)).concat(links(r.knoten)), el: r.knoten } : { links: links(r.knoten), el: r.knoten } };
+}
+const links = (el) => [el, ...el.alle(() => true)].filter((k) => k.tag === 'a' && (k.attrs.href || '').startsWith('#')).map((k) => k.attrs.href.slice(1));
+const leiste = [...readFileSync('index.html', 'utf8').match(/<nav id="nav"[\s\S]*?<\/nav>/)[0].matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+
+// Einträge gleicher Art (Tage, Einheiten, Übungen …) reicht je einer
+const art = (a) => a.replace(/^(tag|essen|rezepte|lebensmittel)\/(?!neu$)[^/]+/, '$1/*').replace(/^(training\/\w+)\/.*/, '$1/*');
+
+async function erkunde() {
+  const gesehen = new Map();
+  const offen = leiste.map((a) => [a, 'Leiste']);
+  while (offen.length) {
+    const [a, von] = offen.shift();
+    if (gesehen.has(art(a))) continue;
+    assert.ok(SCREENS[a.split('/')[0]], `${von} verlinkt auf unbekannten Bildschirm ${a}`);
+    const r = await zeige(a);
+    gesehen.set(art(a), { a, von, r });
+    offen.push(...r.knoten.links.map((l) => [l, a]));
+  }
+  return gesehen;
+}
+
+const knopf = (el, name) => {
+  const k = el.alle((x) => (x.tag === 'button') && x.hoerer.click && (text(x).includes(name) || x.attrs['aria-label'] === name))[0];
+  assert.ok(k, `Knopf „${name}“ fehlt`);
+  return k;
+};
+const tippe = async (el, name) => { knopf(el, name).hoerer.click({}); await warte(); };
+const fensterAuf = () => document.body.klasse('sheet').at(-1);
+/** Tippt auf einen Knopf, erwartet ein Fenster mit diesem Titel und schließt es wieder. */
+const oeffnetFenster = (name, titel = name) => async (el) => {
+  await tippe(el, name);
+  const f = fensterAuf();
+  assert.ok(f, `„${name}“ öffnet kein Fenster`);
+  assert.equal(f.attrs['aria-label'], titel);
+  f.close();
+};
+const zeigt = (...worte) => async (el) => { for (const w of worte) assert.ok(text(el).includes(w), `„${w}“ fehlt`); };
+const feld = (label) => { return (el) => { const l = el.alle((k) => k.tag === 'label' && text(k).includes(label))[0]; assert.ok(l, `Feld „${label}“ fehlt`); return l.alle((k) => k.tag === 'input')[0]; }; };
+const aendert = (label, wert, lese) => async (el) => { const i = feld(label)(el); i.value = wert; i.hoerer.change({}); assert.equal(lese(), Number(wert)); };
+
+// [Funktion, neuer Platz, Aufruf]
+const FUNKTIONEN = [
+  ['Lebensmittel', 'lebensmittel', zeigt('+ Neues Lebensmittel')],
+  ['Lebensmittel anlegen', 'lebensmittel/neu', zeigt('Name')],
+  ['Rezepte', 'rezepte', zeigt('Frühstück', 'Mittag', 'Abend')],
+  ['Rezept anlegen', 'rezepte', async (el) => { const n = S.state.rezepte.length; await tippe(el, '+ Neues Rezept'); assert.equal(S.state.rezepte.length, n + 1); assert.match(location.hash, /^#rezepte\/.+\/bearbeiten$/); }],
+  ['Essens-Vorlagen', 'essen', oeffnetFenster('Vorlagen')],
+  ['Tageswerte eintragen', 'essen', oeffnetFenster('Tageswerte eintragen')],
+  ['Fotos aufnehmen und vergleichen', 'fotos', zeigt('Vorne', 'Seite', 'Hinten', 'Vorher / Nachher', 'Alle Termine', 'Wo liegen die Fotos?')],
+  ['Foto-Erinnerung', 'fotos', aendert('Erinnern nach', '21', () => S.state.einstellungen.fotoIntervallTage)],
+  ['Check-in ansehen', 'checkin', zeigt('Werte der Woche', 'Verdauung / Sättigung', 'Besonderheiten')],
+  ['Check-in kopieren', 'checkin', async (el) => { ablage.text = ''; await tippe(el, 'Für Claude kopieren'); assert.match(ablage.text, /KW|Woche/); }],
+  ['Messungen', 'fortschritt', oeffnetFenster('Messung eintragen')],
+  ['Trends', 'trends', zeigt('Alles auf einer Zeitachse')],
+  ['Kalender', 'kalender', zeigt('Diese Woche')],
+  ['Schlaf', 'schlaf', zeigt('Ruhepuls')],
+  ['Ziel ändern', 'mehr/ziele', async (el) => { await tippe(el, 'Ändern'); assert.match(text((await zeige('mehr/ziele')).knoten.el), /Gültig ab/); }],
+  ['Zielpfad Bauchumfang', 'mehr/ziele', zeigt('Zielpfad Bauchumfang', 'Ziel erreicht am')],
+  ['Snack-Liste', 'mehr/ziele', async (el) => { const n = S.state.einstellungen.snacks.length; await tippe(el, '+ Snack'); assert.equal(S.state.einstellungen.snacks.length, n + 1); }],
+  ['Snack-Uhrzeit', 'mehr/ziele', aendert('Vorschläge ab', '19', () => S.state.einstellungen.vorschlagAbStunde)],
+  ['Ereignisse', 'mehr/ereignisse', oeffnetFenster('Ereignis anlegen')],
+  ['Modus eintragen', 'mehr/modus', async (el) => { meldungen.length = 0; await tippe(el, 'eintragen'); assert.match(meldungen[0], /„Von“/); }],
+  ['Minimalversion: Kraft', 'mehr/modus', aendert('Kraft: Dauer', '25', () => S.state.einstellungen.minimalKraft.minuten)],
+  ['Urlaub: Einheiten', 'mehr/modus', zeigt('Urlaub: Einheiten')],
+  ['Wochenplan', 'mehr/plan', zeigt('Wochenplan', 'Montag', 'Sonntag')],
+  ['Übung hinzufügen', 'mehr/plan', async (el) => { const l = Object.values(S.state.einstellungen.plan.einheiten)[0], n = l.length; await tippe(el, '+ Übung'); assert.equal(l.length, n + 1); }],
+  ['Standard-Pause', 'mehr/plan', aendert('Standard-Pause', '75', () => S.state.einstellungen.pauseSek)],
+  ['Bänder', 'mehr/plan', zeigt('Bänder (z. B. Klimmzüge mit Band)')],
+  ['Kraft-Index: Zuordnung', 'mehr/kraftindex', zeigt('Bandfaktoren', 'Zählt nicht')],
+  ['Import', 'mehr/import', async (el) => { await tippe(el, 'Prüfen'); assert.match(text((await zeige('mehr/import')).knoten.el), /Block von Claude einfügen/); }],
+  ['Abgleich mit Dropbox', 'cloud', zeigt('App key')],
+  ['Export: 4 Wochen', 'mehr/export', async (el) => { ablage.text = ''; await tippe(el, 'Export: 4 Wochen'); assert.match(ablage.text, /^FITNESS-EXPORT v1/); }],
+  ['Export: alles', 'mehr/export', async (el) => { ablage.text = ''; await tippe(el, 'Export: alles'); assert.match(ablage.text, /^FITNESS-EXPORT v1/); }],
+  ['Sicherung erstellen', 'mehr/sicherung', async (el) => { await tippe(el, 'Sicherung erstellen'); ablage.sicherung = await ablage.geteilt.text(); assert.equal(JSON.parse(ablage.sicherung).format, 'fitness-sicherung'); }],
+  ['Wiederherstellen', 'mehr/sicherung', async (el) => {
+    const i = feld('Wiederherstellen …')(el);
+    i.files = [{ text: async () => ablage.sicherung }];
+    S.state.rezepte = [];
+    i.hoerer.change({}); await warte();
+    const f = fensterAuf();
+    f.alle((k) => k.tag === 'button' && text(k) === 'Wiederherstellen')[0].hoerer.click({}); await warte();
+    assert.ok(S.state.rezepte.length > 0);
+  }],
+  ['Erstbefüllung', 'mehr/sicherung', async (el) => assert.equal(feld('health-data.json importieren')(el).attrs.type, 'file')],
+  ['Testdaten', 'mehr/sicherung', zeigt('Zurück zu meinen echten Daten', 'Testdaten neu erzeugen')],
+  ['Alle Daten löschen (nur mit Rückfrage)', 'mehr/sicherung', oeffnetFenster('Testdaten löschen', 'Alle Testdaten löschen?')],
+  ['Ernährungsquelle', 'mehr/vergleich', zeigt('Ernährungsquelle', 'Automatisch', 'Yazio')],
+  ['Blutwerte', 'mehr/blutwerte', oeffnetFenster('Blutwert eintragen')],
+  ['Supplements', 'mehr/supplements', oeffnetFenster('Supplement hinzufügen')],
+  ['Info', 'mehr/info', zeigt('Version', 'Open Food Facts', 'Kontakt für Open Food Facts', 'Lizenztexte')],
+];
+
+test('Jede Funktion ist über die Leiste erreichbar und lässt sich aufrufen', async () => {
+  await laden();
+  await wechsleModus('demo');
+  const gesehen = await erkunde();
+  const fehler = [];
+  for (const [name, platz, rufeAuf] of FUNKTIONEN) {
+    if (!gesehen.has(platz)) { fehler.push(`${name}: ${platz} ist von keinem Bildschirm aus verlinkt`); continue; }
+    try { await rufeAuf((await zeige(platz)).knoten.el); } catch (e) { fehler.push(`${name}: ${e.message}`); }
+    document.body.klasse('sheet').forEach((f) => f.close());
+  }
+  assert.deepEqual(fehler, []);
+  // kein Bildschirm, der nur noch über seine Adresse erreichbar ist
+  assert.deepEqual(Object.keys(SCREENS).filter((s) => ![...gesehen.keys()].some((a) => a.split('/')[0] === s)), []);
+  for (const { a, r } of gesehen.values()) assert.doesNotMatch(r.knoten.el.outerHTML, /undefined|NaN|\[object/, a);
+});
+
+test('„Mehr“ hat genau drei Gruppen mit der bestätigten Zuordnung', async () => {
+  const { el } = (await zeige('mehr')).knoten;
+  const gruppen = el.klasse('karte').map((k) => [text(k.kinder[0]), links(k)]);
+  assert.deepEqual(gruppen, [
+    ['Einstellungen', ['mehr/ziele', 'mehr/ereignisse', 'mehr/modus', 'mehr/plan']],
+    ['Daten', ['mehr/import', 'cloud', 'mehr/export', 'mehr/sicherung', 'mehr/vergleich']],
+    ['Gesundheit', ['mehr/blutwerte', 'mehr/supplements']]]);
+  assert.doesNotMatch(text(el), /Entwickler/);
+});
+
+test('Alte Adressen führen auf einen eigenen Bildschirm, nicht aufs Menü', async () => {
+  for (const [alt, neu] of Object.entries(UMGEZOGEN)) {
+    const r = await zeige(neu);
+    assert.notEqual(r.titel, 'Mehr', alt);
+  }
+});

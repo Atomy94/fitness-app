@@ -1,5 +1,5 @@
 // Startwerte für den Kraft-Index: Übungsfamilien, Vergleichsgruppen, Varianten- und Bandfaktoren.
-// Werden einmalig in die DATEN übernommen (einstellungen.kraftIndex) und dort gepflegt (Mehr → Einstellungen → Kraft-Index).
+// Werden einmalig in die DATEN übernommen (einstellungen.kraftIndex) und dort gepflegt (Mehr → Trainingsplan und Einheiten → Kraft-Index).
 //
 // Übung: { name, familie (null = zählt nicht), gruppe, faktor, doppelt, band }
 //   gruppe   Nur Übungen derselben Gruppe werden direkt verglichen (80 kg Beinpresse sind nicht 20 kg Goblet Squat).

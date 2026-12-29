@@ -116,8 +116,10 @@ body::after {
 }
 #plus-essen[hidden] { display: none; }
 /* Umschalter innerhalb eines Reiters (Fortschritt: Übersicht · Kalender · Schlaf) */
-.umschalter { display: flex; gap: var(--a1); padding: var(--a1); margin-bottom: var(--a4); border: 1px solid var(--glas-rand); border-radius: var(--r-pille); background: var(--glas); }
-.umschalter a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: var(--tipp); border-radius: var(--r-pille); color: var(--text2); font-size: var(--t-text-s); font-weight: 600; }
+/* Unterreiter; bei vielen Einträgen seitlich wischbar */
+.umschalter { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: var(--a1); padding: var(--a1); margin-bottom: var(--a4); border: 1px solid var(--glas-rand); border-radius: var(--r-pille); background: var(--glas); }
+.umschalter::-webkit-scrollbar { display: none; }
+.umschalter a { flex: 1 0 auto; padding: 0 var(--a3); white-space: nowrap; display: flex; align-items: center; justify-content: center; min-height: var(--tipp); border-radius: var(--r-pille); color: var(--text2); font-size: var(--t-text-s); font-weight: 600; }
 .umschalter a.an { background: var(--text); color: var(--auf-hell); }
 
 /* ---------- Hilfsklassen ---------- */

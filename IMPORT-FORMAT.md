@@ -1,6 +1,6 @@
 # Import-Format „FITNESS-IMPORT v1“
 
-Dieses Dokument beschreibt vollständig, welche Datenblöcke die App unter **Mehr → Von Claude importieren** annimmt.
+Dieses Dokument beschreibt vollständig, welche Datenblöcke die App unter **Mehr → Import** annimmt.
 Es ist die verbindliche Vorlage für Claude (im Chat) und für spätere Erweiterungen der App.
 
 Umsetzung im Code: `js/core/import.js` · Tests: `tests/import.test.mjs`
@@ -316,7 +316,7 @@ Nur gelieferte Felder ändern sich. Verweist der Eintrag auf eine Einheit, die e
 
 ## Nicht per Import änderbar
 
-Die Liste der Urlaubs-Einheiten (`einstellungen.urlaubEinheiten`) und die Kraftvorgaben der Minimalversion werden in der App eingestellt (Mehr → Einstellungen → Modus).
+Die Liste der Urlaubs-Einheiten (`einstellungen.urlaubEinheiten`) und die Kraftvorgaben der Minimalversion werden in der App eingestellt (Mehr → Modus).
 
 ## Regeln für Erweiterungen (Kompatibilität)
 
@@ -327,7 +327,7 @@ Die Liste der Urlaubs-Einheiten (`einstellungen.urlaubEinheiten`) und die Kraftv
 
 ## Übertragung über Dropbox (ab App-Version 1.2)
 
-Ist die App mit Dropbox verbunden (Mehr → Claude-Verbindung), muss nichts mehr kopiert werden:
+Ist die App mit Dropbox verbunden (Mehr → Abgleich mit Dropbox), muss nichts mehr kopiert werden:
 
 - Claude legt denselben Block als **neue Textdatei** im App-Ordner unter `eingang/` ab, z. B. `eingang/import-2026-11-15-1930.md`. Der Dateiinhalt ist genau ein Block wie oben.
 - Die App holt die Datei beim nächsten Abgleich ab, zeigt die Vorschau und verschiebt sie nach „Übernehmen“ oder „Verwerfen“ nach `erledigt/`.
@@ -350,14 +350,14 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 
 1. **Gruppiert wird nach dem Feld `datum` im Inhalt**, nicht nach dem Dateinamen.
 2. **Pro Datum bleibt nur die neueste Datei** (maßgeblich: Änderungszeit `server_modified` der Dropbox, bei Gleichstand der Name). Nur sie erscheint in der Vorschau.
-3. **Ältere Auto-Dateien desselben Datums** wandern ohne Rückfrage nach `erledigt/`. Unter „Claude-Verbindung“ steht ein Hinweis, z. B. „2 ältere Auto-Importe für 16.11. übersprungen“.
+3. **Ältere Auto-Dateien desselben Datums** wandern ohne Rückfrage nach `erledigt/`. Unter „Abgleich mit Dropbox“ steht ein Hinweis, z. B. „2 ältere Auto-Importe für 16.11. übersprungen“.
 4. **Ungültige Auto-Dateien** (nicht lesbar, kein oder mehr als ein Eintrag, anderer Typ) zählen nicht als „neueste“. Nicht lesbare werden als abgelehnt angezeigt; nichts wird gespeichert.
 5. **Alle anderen Dateien** in `eingang/` (z. B. von Claude) bleiben unverändert und werden einzeln mit Vorschau behandelt.
 6. **`null` bedeutet weiterhin „nicht ändern“.** `"gewicht_kg": null` löscht ein von Hand eingetragenes Gewicht nicht.
 7. **Leere Werte (ab 1.38.1)** machen die Datei nicht ungültig. Hat eine ältere Auto-Datei desselben Datums im Eingang für ein leeres Feld einen Wert, gilt dieser (mit Hinweis in der Vorschau). Diese ältere Datei wandert erst zusammen mit der neuesten nach `erledigt/`.
 8. **Von Hand gesetzte Werte bleiben (ab 1.38.2).** Ein Tagesfeld, das der Nutzer in der App eingetragen oder geändert hat, überschreibt eine `import-auto-`-Datei nicht, mit und ohne Vorschau. Die übrigen Felder werden übernommen. Leert der Nutzer das Feld in der App, darf der nächste Auto-Import es wieder füllen. Dateien mit anderem Namen und eingefügte Blöcke dürfen nach der Vorschau weiterhin überschreiben.
 
-**Einstellung „Auto-Importe ohne Vorschau übernehmen“** (Standard: aus, unter Mehr → Claude-Verbindung): Ist sie an, wird die neueste gültige Auto-Datei je Datum direkt übernommen und nach `erledigt/` verschoben. Unter „Claude-Verbindung“ steht, was übernommen wurde (Datum, alter → neuer Wert). Das gilt **nur** für Tageswerte aus `import-auto-`-Dateien; für alle anderen Importe bleibt die Vorschau mit „Übernehmen“ Pflicht.
+**Einstellung „Auto-Importe ohne Vorschau übernehmen“** (Standard: aus, unter Mehr → Abgleich mit Dropbox): Ist sie an, wird die neueste gültige Auto-Datei je Datum direkt übernommen und nach `erledigt/` verschoben. Unter „Abgleich mit Dropbox“ steht, was übernommen wurde (Datum, alter → neuer Wert). Das gilt **nur** für Tageswerte aus `import-auto-`-Dateien; für alle anderen Importe bleibt die Vorschau mit „Übernehmen“ Pflicht.
 
 **Verschieben nach `erledigt/`:** Liegt dort schon eine Datei gleichen Namens, wird nichts überschrieben. Die neue Datei bekommt einen Zeitstempel (Berliner Zeit) im Namen, z. B. `import-auto-2026-11-16__2026-11-16T2046.txt`. Das gilt für jedes Verschieben, auch nach „Übernehmen“ und „Verwerfen“.
 
@@ -365,4 +365,4 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 
 - **Wochen-Check-in → „Für Claude kopieren“:** Text mit allen Wochenwerten plus eine Zeile `JSON:` mit kompaktem JSON der Woche.
 - **Dropbox:** `stand.md` (Kopfzeile „Modus heute“, heute, laufende Woche, letzte 8 Wochen als JSON, alle Wochen als Übersicht; ab 1.39 im JSON `ereignisse` (Liste mit `von`, `bis`, `art`, `name`, `farbe`, ohne Modus-Zeiträume); ab 1.41 `tempo_gewicht_kg_woche`, `tempo_bauch_cm_woche`, `prognose_bauch_von`, `prognose_bauch_bis`, `prognose_gewicht_von`, `prognose_gewicht_bis` (`null` = keine verlässliche Prognose); ab 1.42 `kraft_index` (Liste je Woche: `woche_ab`, `index`, `krafteinheiten`, `familien`, bei Bedarf `wenig_daten`, `laeuft`); ab 1.43 `monatswerte` (Liste je Monat: `monat`, Durchschnitte, `bauch_cm`, `training_erledigt`/`training_geplant`, `kraft_index`, `phasen_tage`, bei Bedarf `laeuft`); ab 1.22 im JSON `modus_heute`, `modus_zeitraeume`, `urlaub_referenz_gewicht_kg`, im Urlaub `urlaub_fortschritt` mit Tag x von y und Studio-Zähler, an Urlaubswochen `urlaub_tage`/`nach_urlaub`/`entscheidungsregeln_anwenden: false`), je Tag `ernaehrung_quelle` (`"app"` seit 1.35, `"import"` seit 1.37), `ernaehrungsquelle_heute` (`auto`/`import`/`app`) und `mindestens` (Felder mit unvollständigen Angaben, die Summe ist eine Untergrenze), ab 1.38 an Tagen mit Einträgen `mahlzeiten` (je Mahlzeit `name`, `marke`, `gramm`, bei Portionen `menge`, `kcal`, `eiweiss_g`), `app_tagessumme` (die 8 Werte aus den Einträgen) und, wenn die App zählt, `yazio_tageswerte`; dazu der Abschnitt „Essen heute“, `rezepte.md`, `lebensmittel.md` (ab 1.34), `sicherung/fitness-sicherung.json`.
-- **Mehr → Daten → Export:** Block `FITNESS-EXPORT v1` mit Zielen, Plan, Wochenwertungen, Tagen, Trainings, Messungen und Blutwerten. Die Feldnamen der Tage entsprechen dem Import.
+- **Mehr → Export:** Block `FITNESS-EXPORT v1` mit Zielen, Plan, Wochenwertungen, Tagen, Trainings, Messungen und Blutwerten. Die Feldnamen der Tage entsprechen dem Import.

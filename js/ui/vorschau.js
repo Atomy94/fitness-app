@@ -1,5 +1,5 @@
 // Vorschau eines Claude-Imports (alter Wert → neuer Wert) mit "Übernehmen".
-// Wird vom Einfüge-Import (Mehr → Von Claude importieren) und vom Dropbox-Eingang benutzt.
+// Wird vom Einfüge-Import (Mehr → Import) und vom Dropbox-Eingang benutzt.
 
 import { h } from './dom.js';
 import { verarbeite, FELD_NAMEN } from '../core/import.js';

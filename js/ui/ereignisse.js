@@ -1,4 +1,4 @@
-// Karte „Ereignisse“ (Mehr → Einstellungen): anlegen, bearbeiten, löschen. Sie markieren nur die Graphen.
+// Karte „Ereignisse“ (#mehr/ereignisse): anlegen, bearbeiten, löschen. Sie markieren nur die Graphen.
 
 import { S, heuteIso, neu, speichern, meldung } from '../store.js';
 import { h, karte, textFeld, datumFeld } from './dom.js';

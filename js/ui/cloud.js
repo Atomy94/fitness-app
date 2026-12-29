@@ -1,4 +1,4 @@
-// Bildschirm "Claude-Verbindung": Dropbox einrichten, abgleichen, Eingang von Claude bestätigen.
+// Bildschirm "Abgleich mit Dropbox" (#cloud): Dropbox einrichten, abgleichen, Eingang von Claude bestätigen.
 
 import { S, neu, setzeState, speichern, meldung } from '../store.js';
 import { h, karte, textFeld, kopiere } from './dom.js';
@@ -153,5 +153,5 @@ function verbunden() {
 }
 
 export function cloudScreen() {
-  return { titel: 'Claude-Verbindung', zurueck: 'mehr', knoten: h('div', null, istVerbunden() ? verbunden() : einrichten()) };
+  return { titel: 'Abgleich mit Dropbox', zurueck: 'mehr', knoten: h('div', null, istVerbunden() ? verbunden() : einrichten()) };
 }

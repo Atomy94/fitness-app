@@ -1,12 +1,12 @@
 // Bildschirm "Fortschrittsfotos" (#fotos): neue Fotos aufnehmen, Vorher/Nachher vergleichen, alle Termine.
 // Die Bilder liegen nur auf dem Gerät und (wenn verbunden) im Dropbox-Ordner "fotos/".
 
-import { S, heuteIso, neu, beiVerlassen } from '../store.js';
-import { h, karte, datumFeld, toast } from './dom.js';
+import { S, heuteIso, neu, speichern, beiVerlassen } from '../store.js';
+import { h, karte, datumFeld, zahlFeld, toast } from './dom.js';
 import { bestaetige } from './bausteine.js';
 import { fmt } from '../core/zahl.js';
 import { de, deMitTag } from '../core/datum.js';
-import { ANSICHTEN, ansichtName, fotoTermine, termineMitAnsicht, vergleichStart, fotoAm, messwerteAm, fotoUhrzeit, tageszeit, tageszeitHinweis } from '../core/fotos.js';
+import { fotoIntervall, FOTO_INTERVALL_START, ANSICHTEN, ansichtName, fotoTermine, termineMitAnsicht, vergleichStart, fotoAm, messwerteAm, fotoUhrzeit, tageszeit, tageszeitHinweis } from '../core/fotos.js';
 import { fotos, fotoHinzufuegen, fotoLoeschen, fotoDatumAendern, fotoUrl, urlsFreigeben } from '../fotos.js';
 import { istVerbunden } from '../cloud.js';
 
@@ -163,6 +163,7 @@ function termineKarte(liste) {
 }
 
 export function fotosScreen() {
+  const e = S.state.einstellungen;
   const knoten = h('div', null, h('p', { class: 'leer' }, 'Fotos werden geladen …'));
   beiVerlassen(urlsFreigeben);
   fotos().then((liste) => {
@@ -170,12 +171,15 @@ export function fotosScreen() {
       aufnahmeKarte(liste),
       vergleichKarte(liste),
       termineKarte(liste),
+      karte('Erinnerung',
+        h('p', { class: 'klein' }, 'Hinweis auf „Heute“, wenn so viele Tage keine Fotos gemacht wurden.'),
+        zahlFeld({ label: 'Erinnern nach', einheit: 'Tagen', wert: fotoIntervall(e), ganz: true, min: 1, max: 365, onChange: (v) => { e.fotoIntervallTage = v ?? FOTO_INTERVALL_START; speichern('einstellungen'); } })),
       karte('Wo liegen die Fotos?',
         h('p', { class: 'klein' }, S.modus === 'demo' ? 'Testdaten-Modus: Fotos liegen getrennt von deinen echten Daten.'
           : istVerbunden() ? 'Auf diesem iPhone und als Sicherung in deiner Dropbox im Ordner „fotos“. Sie stehen nicht in der Sicherungsdatei und nicht in stand.md.'
-            : 'Nur auf diesem iPhone. Verbinde die Dropbox (Mehr → Claude-Verbindung), damit sie gesichert werden.'),
+            : 'Nur auf diesem iPhone. Verbinde die Dropbox (Mehr → Abgleich mit Dropbox), damit sie gesichert werden.'),
         h('p', { class: 'klein abstand' }, 'Die Fotos werden verkleinert gespeichert (längste Seite 1280 Pixel).')),
     );
   }).catch((e) => knoten.replaceChildren(h('div', { class: 'hinweis warn' }, 'Fotos konnten nicht geladen werden.', h('small', null, String(e.message || e)))));
-  return { titel: 'Fortschrittsfotos', zurueck: 'fortschritt', knoten };
+  return { titel: 'Fortschritt', knoten };
 }

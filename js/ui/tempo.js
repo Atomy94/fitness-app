@@ -48,5 +48,5 @@ export function tempoKarte() {
     block('gewicht', d),
     block('bauch', d),
     m && (m.art === 'minimal' || m.art === 'urlaub') ? h('p', { class: 'klein abstand' }, `${m.art === 'minimal' ? 'In der Minimalversion' : 'Im Urlaubsmodus'} gilt Halten schon als Erfolg.`) : null,
-    h('p', { class: 'klein abstand' }, 'Die Spanne kommt aus dem Tempo der letzten 4 und der letzten 8 Wochen. Sie zeigt, wann du ankommst, wenn es genau so weitergeht. Ziele und Grenzen: Mehr → Einstellungen → Gewicht und Tempo.'));
+    h('p', { class: 'klein abstand' }, 'Die Spanne kommt aus dem Tempo der letzten 4 und der letzten 8 Wochen. Sie zeigt, wann du ankommst, wenn es genau so weitergeht. Ziele und Grenzen: Mehr → Ziele → Gewicht und Tempo.'));
 }

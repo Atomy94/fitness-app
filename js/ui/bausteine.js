@@ -107,6 +107,12 @@ export function setzeSchein(status) {
 export const umschalter = (teile, aktiv) => h('nav', { class: 'umschalter', 'aria-label': 'Bereich' },
   teile.map(([adresse, name]) => h('a', { href: `#${adresse}`, class: adresse === aktiv ? 'an' : '', 'aria-current': adresse === aktiv ? 'page' : null }, name)));
 
+/** Passt die Leiste nicht auf den Bildschirm, rückt der gewählte Unterreiter in die Mitte (nach dem Einhängen aufrufen). */
+export function zeigeAktiven(leiste) {
+  const a = leiste.querySelector('.an');
+  if (a) leiste.scrollLeft = a.offsetLeft - (leiste.clientWidth - a.offsetWidth) / 2;
+}
+
 /**
  * Kleine Verlaufslinie ohne Achsen. punkte: [{ x: 'JJJJ-MM-TT', y }]
  * Wischen zeigt die Werte (wertText(y)); Antippen bleibt frei, weil die Karte darum meist ein Link ist.

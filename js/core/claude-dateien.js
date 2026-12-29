@@ -124,7 +124,7 @@ export function exportDaten(state, heuteIso, tageZahl) {
   };
 }
 
-/** Block für die Zwischenablage (Mehr → Daten → Export). */
+/** Block für die Zwischenablage (Mehr → Export). */
 export function exportText(state, heuteIso, tageZahl) {
   const daten = exportDaten(state, heuteIso, tageZahl);
   daten.rezepte = (state.rezepte || []).map(ohneId);

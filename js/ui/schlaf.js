@@ -147,7 +147,7 @@ export function schlafScreen() {
     naechteListe(d),
     karte('So kommen die Werte in die App',
       h('p', { class: 'klein' }, 'Xiaomi Band → Mi Fitness → Apple Health → dein Kurzbefehl → Dropbox → App. Gezählt wird die Nacht, die am Morgen des Tages endet.'),
-      h('p', { class: 'klein abstand' }, 'Schlaf, Ruhepuls und HRV werden nur angezeigt, nicht bewertet. Den Schlafbedarf stellst du unter Mehr → Einstellungen → Schlaf ein.')),
+      h('p', { class: 'klein abstand' }, 'Schlaf, Ruhepuls und HRV werden nur angezeigt, nicht bewertet. Den Schlafbedarf stellst du unter Mehr → Ziele → Schlaf ein.')),
   );
   return { titel: 'Fortschritt', knoten };
 }

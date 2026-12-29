@@ -21,7 +21,7 @@ Voraussetzung: Node.js ist installiert.
 4. Öffne im Browser `http://localhost:5173`.
 5. Zum Beenden im PowerShell-Fenster `Strg + C` drücken.
 
-Tipp: Unter **Mehr → Daten → Testdaten anzeigen** siehst du drei Wochen erfundene Werte.
+Tipp: Unter **Mehr → Sicherung und Wiederherstellen → Testdaten anzeigen** siehst du drei Wochen erfundene Werte.
 
 Automatische Tests laufen mit `node --test "tests/*.test.mjs"`.
 
@@ -77,7 +77,7 @@ Beim ersten Öffnen lädt die App alle Dateien. Danach läuft sie auch im Flugmo
 2. Öffne die App. Beim ersten Start erscheint **Willkommen** → **health-data.json auswählen**.
 3. Wähle die Datei aus. Die App zeigt, was übernommen wurde (Tage, Trainings, Messwerte, Blutwerte, Plan, Ziele).
 
-Später findest du den Import unter **Mehr → Daten → health-data.json importieren**. Er ersetzt alle vorhandenen Daten.
+Später findest du den Import unter **Mehr → Sicherung und Wiederherstellen → health-data.json importieren**. Er ersetzt alle vorhandenen Daten.
 
 Die Eiweißwerte bis 13.11.2026 sind als „Werte ungenau“ markiert.
 
@@ -90,11 +90,11 @@ Die Eiweißwerte bis 13.11.2026 sind als „Werte ungenau“ markiert.
 - **Barcode scannen:** Beim Eintragen auf das Strichcode-Symbol neben der Suche tippen, Kamera erlauben, Strichcode in den Rahmen halten. Werte mit der Packung vergleichen, **Speichern**, Menge wählen. Startet die Kamera nicht: die Nummer unter dem Strichcode im selben Fenster eintippen. Produktdaten: Open Food Facts (ODbL).
 - **Yazio und App vergleichen:** **Mehr → Yazio und App**. Dort stellst du auch die Ernährungsquelle um (Automatisch, Yazio-Import, App).
 - **Essen über Claude:** Sag Claude, was du gegessen hast („Abendessen: 583 g Chili, 50 g Skyr“). Claude legt den Import ab oder schreibt dir einen Block, die App zeigt die Vorschau, du tippst **Übernehmen**. Was du selbst in der App einträgst, liest Claude aus `stand.md`; Screenshots sind dafür nicht mehr nötig.
-- **Yazio-Werte (Testphase):** Schicke Claude abends den Yazio-Screenshot. Claude antwortet mit einem Block, der mit `FITNESS-IMPORT v1` beginnt. Kopiere ihn, öffne **Mehr → Von Claude importieren**, füge ihn ein, tippe **Prüfen** und dann **Übernehmen**.
-- **Training:** Einheit öffnen. Du siehst zuerst die Übersicht aller Übungen, die Zeit läuft noch nicht. Bei Übungen mit zwei Versionen wählst du per Knopf die einfache oder die anspruchsvolle. Mit **Training starten** beginnt die Zeit. Dann jeden Satz mit ✓ bestätigen. Oben kannst du die Einheit **anhalten** und **beenden**. Nach jedem ✓ läuft die Pause, die für diese Übung im Plan festgelegt ist (änderbar unter Mehr → Trainingsplan, Feld „Pause“). Unter „Steigerung je Übung“ siehst du Gewicht und Wiederholungen im Vergleich zur letzten Einheit.
+- **Yazio-Werte (Testphase):** Schicke Claude abends den Yazio-Screenshot. Claude antwortet mit einem Block, der mit `FITNESS-IMPORT v1` beginnt. Kopiere ihn, öffne **Mehr → Import**, füge ihn ein, tippe **Prüfen** und dann **Übernehmen**.
+- **Training:** Einheit öffnen. Du siehst zuerst die Übersicht aller Übungen, die Zeit läuft noch nicht. Bei Übungen mit zwei Versionen wählst du per Knopf die einfache oder die anspruchsvolle. Mit **Training starten** beginnt die Zeit. Dann jeden Satz mit ✓ bestätigen. Oben kannst du die Einheit **anhalten** und **beenden**. Nach jedem ✓ läuft die Pause, die für diese Übung im Plan festgelegt ist (änderbar unter Mehr → Trainingsplan und Einheiten, Feld „Pause“). Unter „Steigerung je Übung“ siehst du Gewicht und Wiederholungen im Vergleich zur letzten Einheit.
 - **Lebensmittel:** **Essen → Lebensmittel**. Suchen, anlegen und Mengen berechnen (Gramm, Stück, Brüche wie 1/6).
-- **Rezepte:** **Mehr → Rezepte**, sortiert nach Frühstück, Mittagessen, Abendessen und Snacks, mit Mengen und Nährwerten. Neue Rezepte kannst du selbst anlegen oder von Claude als Import-Block bekommen.
-- **Sonntags:** **Mehr → Wochen-Check-in** → **Für Claude kopieren** und im Chat einfügen.
+- **Rezepte:** **Essen → Rezepte**, sortiert nach Frühstück, Mittagessen, Abendessen und Snacks, mit Mengen und Nährwerten. Neue Rezepte kannst du selbst anlegen oder von Claude als Import-Block bekommen.
+- **Sonntags:** **Fortschritt → Check-in** → **Für Claude kopieren** und im Chat einfügen.
 
 Das Format für Claude steht in `IMPORT-FORMAT.md`.
 
@@ -113,7 +113,7 @@ Damit Claude deine Daten selbst lesen und neue Einträge ablegen kann, verbindes
 
 **In der App auf dem iPhone:**
 
-5. **Mehr → Claude-Verbindung (Dropbox)** → App key eintragen → **Weiter**.
+5. **Mehr → Abgleich mit Dropbox** → App key eintragen → **Weiter**.
 6. **Bei Dropbox anmelden** antippen, Zugriff erlauben, den angezeigten Code kopieren.
 7. Zurück in die App, Code einfügen → **Verbinden**.
 
@@ -128,7 +128,7 @@ Danach gilt:
 - Claude legt neue Einträge im Ordner `eingang` ab. Beim nächsten Öffnen zeigt die App auf „Heute“ einen Hinweis. Du siehst die Vorschau und tippst **Übernehmen**.
 - Die Sicherung landet bei jedem Abgleich automatisch in der Dropbox.
 
-Trennen kannst du die Verbindung jederzeit unter **Mehr → Claude-Verbindung**.
+Trennen kannst du die Verbindung jederzeit unter **Mehr → Abgleich mit Dropbox**.
 
 ---
 
@@ -138,7 +138,7 @@ Die Daten liegen nur auf dem iPhone. Geht das Gerät verloren oder löscht iOS d
 
 **Sichern (am besten wöchentlich):**
 
-1. **Mehr → Daten → Sicherung erstellen**.
+1. **Mehr → Sicherung und Wiederherstellen → Sicherung erstellen**.
 2. Im Teilen-Menü **In Dateien sichern** wählen und einen Ordner in iCloud Drive aussuchen.
 3. Die Datei heißt `fitness-sicherung-JJJJ-MM-TT.json`.
 
@@ -146,7 +146,7 @@ Ist die letzte Sicherung älter als 7 Tage, erinnert dich die App auf „Heute�
 
 **Wiederherstellen:**
 
-1. **Mehr → Daten → Wiederherstellen …**
+1. **Mehr → Sicherung und Wiederherstellen → Wiederherstellen …**
 2. Sicherungsdatei auswählen und die Rückfrage bestätigen. Alle aktuellen Daten werden durch die Sicherung ersetzt.
 
 Sicherungsdateien gehören nicht in diesen Projektordner. Falls doch eine hier landet, verhindert eine Sperre, dass sie hochgeladen wird.
