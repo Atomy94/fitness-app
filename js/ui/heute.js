@@ -328,7 +328,12 @@ function teileHeute(d) {
     teile.push(h('div', { class: 'hinweis info' }, 'Bauchumfang messen und Fotos machen', h('small', null, 'Sonntag ist Messtag. Sobald der Bauchumfang eingetragen ist, verschwindet der Hinweis.'),
       h('div', { class: 'raster2 abstand' }, h('a', { class: 'knopf schmal', href: `#tag/${d}` }, 'Bauchumfang'), h('a', { class: 'knopf schmal', href: '#fotos' }, 'Fotos'))));
   }
-  if (S.modus === 'echt' && S.eingang.length) {
+  const wartet = S.modus === 'echt' && S.cloud && S.cloud.refreshToken && S.cloud.sperre;
+  if (wartet) {
+    teile.push(h('a', { class: 'hinweis warn', href: '#cloud' }, 'Dropbox-Abgleich angehalten',
+      h('small', null, `${{ neu: 'In der Dropbox liegt schon eine Sicherung.', anderes: 'Ein anderes Gerät hat zuletzt hochgeladen.', kleiner: 'Auf diesem Gerät fehlen Daten.' }[wartet.art]} Tippe hier, um zu entscheiden.`)));
+  }
+  if (S.modus === 'echt' && !wartet && S.eingang.length) {
     teile.push(h('a', { class: 'hinweis info', href: '#cloud' }, `Claude hat ${S.eingang.length} ${S.eingang.length === 1 ? 'Datei' : 'Dateien'} abgelegt`, h('small', null, 'Tippe hier, um die Vorschau zu sehen und zu übernehmen.')));
   }
   const ls = st.einstellungen.letzteSicherung;

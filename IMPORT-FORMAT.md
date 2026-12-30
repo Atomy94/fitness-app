@@ -366,7 +366,7 @@ Die Liste der Urlaubs-Einheiten (`einstellungen.urlaubEinheiten`) und die Kraftv
 Ist die App mit Dropbox verbunden (Mehr → Abgleich mit Dropbox), muss nichts mehr kopiert werden:
 
 - Claude legt denselben Block als **neue Textdatei** im App-Ordner unter `eingang/` ab, z. B. `eingang/import-2026-11-15-1930.md`. Der Dateiinhalt ist genau ein Block wie oben.
-- Die App holt die Datei beim nächsten Abgleich ab, zeigt die Vorschau und verschiebt sie nach „Übernehmen“ oder „Verwerfen“ nach `erledigt/`.
+- Die App holt die Datei beim nächsten Abgleich ab, zeigt die Vorschau und verschiebt sie nach „Übernehmen“ oder „Verwerfen“ nach `erledigt/` (ab 1.61 nach „Übernehmen“ erst mit der nächsten Sicherung).
 - Die Anleitung für Claude liegt im selben Ordner als `LIESMICH-fuer-Claude.md` (erzeugt von `liesmichDatei()` in `js/core/claude-dateien.js`; ein Test prüft, dass sie alle Typen, Felder und Zielschlüssel nennt).
 
 ## Auto-Import aus dem Kurzbefehl (ab App-Version 1.6)
@@ -395,7 +395,7 @@ Regeln beim Abgleich (Umsetzung: `js/core/eingang.js`, Tests: `tests/eingang.tes
 
 **Einstellung „Auto-Importe ohne Vorschau übernehmen“** (Standard: aus, unter Mehr → Abgleich mit Dropbox): Ist sie an, wird die neueste gültige Auto-Datei je Datum direkt übernommen und nach `erledigt/` verschoben. Unter „Abgleich mit Dropbox“ steht, was übernommen wurde (Datum, alter → neuer Wert). Das gilt **nur** für Tageswerte aus `import-auto-`-Dateien; für alle anderen Importe bleibt die Vorschau mit „Übernehmen“ Pflicht.
 
-**Verschieben nach `erledigt/`:** Liegt dort schon eine Datei gleichen Namens, wird nichts überschrieben. Die neue Datei bekommt einen Zeitstempel (Berliner Zeit) im Namen, z. B. `import-auto-2026-11-16__2026-11-16T2046.txt`. Das gilt für jedes Verschieben, auch nach „Übernehmen“ und „Verwerfen“.
+**Verschieben nach `erledigt/`:** Liegt dort schon eine Datei gleichen Namens, wird nichts überschrieben. Die neue Datei bekommt einen Zeitstempel (Berliner Zeit) im Namen, z. B. `import-auto-2026-11-16__2026-11-16T2046.txt`. Das gilt für jedes Verschieben, auch nach „Übernehmen“ und „Verwerfen“. Seit 1.61 wird erst verschoben, wenn die Sicherung mit den übernommenen Werten in der Dropbox liegt. Ist der Abgleich angehalten (die App wartet auf eine Entscheidung, welcher Stand gilt), bleibt der Eingang unangetastet.
 
 ## Gegenrichtung
 

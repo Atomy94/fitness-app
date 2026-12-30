@@ -129,7 +129,9 @@ Danach gilt:
 
 - Claude liest deinen Stand aus der Datei `stand.md`. Sie ist so aktuell wie das letzte Öffnen der App.
 - Claude legt neue Einträge im Ordner `eingang` ab. Beim nächsten Öffnen zeigt die App auf „Heute“ einen Hinweis. Du siehst die Vorschau und tippst **Übernehmen**.
-- Die Sicherung landet bei jedem Abgleich automatisch in der Dropbox.
+- Die Sicherung landet bei jedem Abgleich automatisch in der Dropbox. Dazu bleiben dort ältere Sicherungen: der Stand der letzten 14 Tage mit Abgleich und die letzten 14 ersetzten Stände (**Mehr → Abgleich mit Dropbox → Ältere Sicherungen**).
+- Die App überschreibt nichts ungefragt. Sie hält den Abgleich an und fragt, wenn ein neu verbundenes Gerät schon eine Sicherung vorfindet, wenn ein anderes Gerät zuletzt hochgeladen hat oder wenn auf diesem Gerät viele Daten fehlen (zum Beispiel nach „Alle Daten löschen“).
+- Zwei Geräte: Am besten nur auf einem eintragen, die Stände werden nicht zusammengeführt. Alle Geräte brauchen Version 1.61 oder neuer; ältere überschreiben weiterhin ungefragt.
 
 Trennen kannst du die Verbindung jederzeit unter **Mehr → Abgleich mit Dropbox**.
 
@@ -158,8 +160,8 @@ Die Reihenfolge ist wichtig. Das alte Symbol bleibt, bis in der neuen App alles 
 
 1. Alte App: **Mehr → Sicherung und Wiederherstellen → Sicherung erstellen**, in „Dateien“ ablegen. Wenn die Dropbox verbunden ist, vorher einmal abgleichen (die Fotos sind nicht in der Sicherungsdatei, sie kommen aus der Dropbox).
 2. In Safari die Adresse der App öffnen → Teilen → **Zum Home-Bildschirm**. Es gibt jetzt zwei Symbole.
-3. Neue App: **Mehr → Sicherung und Wiederherstellen → Wiederherstellen …** und die Datei wählen.
-4. **Erst danach** die Dropbox verbinden. Eine noch leere App würde sonst die Sicherung in der Dropbox überschreiben.
+3. Neue App: die Dropbox verbinden und **Wiederherstellen** antippen. Ohne Dropbox: **Mehr → Sicherung und Wiederherstellen → Wiederherstellen …** und die Datei wählen.
+4. Die alte App danach nicht mehr benutzen, sonst fragen beide abwechselnd nach.
 5. Daten und Fotos vergleichen (pro Abgleich kommen höchstens 20 Fotos). Erst wenn alles da ist, das alte Symbol löschen. Damit sind die Daten der alten App weg.
 
 Sicherungsdateien gehören nicht in diesen Projektordner. Falls doch eine hier landet, verhindert eine Sperre, dass sie hochgeladen wird.

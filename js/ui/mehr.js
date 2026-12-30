@@ -544,7 +544,7 @@ function sicherungScreen() {
     ),
     karte('Gefahrenbereich',
       h('button', { type: 'button', class: 'knopf gefahr breit', onclick: async () => {
-        if (!await bestaetige(demo ? 'Alle Testdaten löschen?' : 'Wirklich ALLE deine Daten in der App löschen? Das lässt sich nur mit einer Sicherung rückgängig machen.', 'Löschen')) return;
+        if (!await bestaetige(demo ? 'Alle Testdaten löschen?' : 'Wirklich ALLE deine Daten in der App löschen? Das lässt sich nur mit einer Sicherung rückgängig machen. Eine Sicherung in der Dropbox bleibt erhalten.', 'Löschen')) return;
         if (!demo && !await bestaetige('Letzte Rückfrage: Alle Daten endgültig löschen?', 'Endgültig löschen')) return;
         await allesLoeschen(); meldung('Daten gelöscht'); location.hash = '#heute'; neu();
       } }, demo ? 'Testdaten löschen' : 'Alle Daten löschen'),

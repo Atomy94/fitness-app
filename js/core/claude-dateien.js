@@ -44,7 +44,7 @@ function referenzGewicht(state, heuteIso) {
 
 export const ORDNER = { eingang: '/eingang', erledigt: '/erledigt', sicherung: '/sicherung' };
 export const DATEI = { stand: '/stand.md', rezepte: '/rezepte.md', lebensmittel: '/lebensmittel.md', uebungen: '/uebungen.md', liesmich: '/LIESMICH-fuer-Claude.md', sicherung: '/sicherung/fitness-sicherung.json' };
-export const LIESMICH_VERSION = 32;
+export const LIESMICH_VERSION = 33;
 
 const ohneId = ({ id, ...rest }) => rest;
 const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
@@ -266,10 +266,11 @@ export function uebungenDatei(state, heuteIso) {
   return zeilen.join('\n');
 }
 
-export function sicherungText(state, erstelltIso) {
+/** geraet (freiwillig): { geraet: Kennung, geraet_name } des hochladenden Geräts, siehe core/schutz.js. */
+export function sicherungText(state, erstelltIso, geraet = {}) {
   const daten = {};
   for (const s of SAMMLUNGEN) daten[s] = state[s];
-  return JSON.stringify({ format: 'fitness-sicherung', version: 1, erstellt: erstelltIso, daten }, null, 1);
+  return JSON.stringify({ format: 'fitness-sicherung', version: 1, erstellt: erstelltIso, ...geraet, daten }, null, 1);
 }
 
 /** Anleitung für Claude. Ändert sich der Text, LIESMICH_VERSION erhöhen (dann lädt die App ihn neu hoch). */
@@ -289,6 +290,7 @@ Die App läuft auf seinem iPhone und gleicht diesen Ordner ab, sobald sie geöff
 | \`lebensmittel.md\` | Alle Lebensmittel mit Nährwerten pro 100 g und Portionen (ab 1.34) | App (überschreibt) |
 | \`uebungen.md\` | Alle Übungen aus allen Einheiten mit Ausführung und Muskeln und was davon fehlt (ab 1.49) | App (überschreibt) |
 | \`sicherung/fitness-sicherung.json\` | Vollständige Sicherung aller Daten | App (überschreibt) |
+| \`sicherung/fitness-sicherung-JJJJ-MM-TT.json\`, \`…-ersetzt.json\` | Ältere Sicherungen (ab 1.61): Stand am Ende des Tages bzw. ein ersetzter Stand. Zum Lesen des aktuellen Stands ungeeignet; nie verändern, verschieben oder löschen. | App (behält je 14) |
 | \`eingang/\` | Neue Einträge von dir | **Du** (neue Datei anlegen) |
 | \`erledigt/\` | Von der App verarbeitete Einträge | App (verschiebt) |
 | \`fotos/\` | Private Fortschrittsfotos (JPG). **Nur öffnen, wenn der Nutzer ausdrücklich darum bittet; nie verändern, verschieben oder löschen.** | App |

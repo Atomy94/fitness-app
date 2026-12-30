@@ -5,7 +5,7 @@
 // "fotos-geloescht" = Dateinamen, die beim nächsten Abgleich auch in der Dropbox gelöscht werden.
 
 import * as db from './db.js';
-import { aktuelleDb, meldeAenderung } from './store.js';
+import { aktuelleDb, DB_ECHT, meldeAenderung } from './store.js';
 import { berlinIso } from './core/satzzeit.js';
 import { zielMasse, fotoDateiname, FOTO_ORDNER, MAX_SEITE, fotoAbgleichPlan, fotosNeuesDatum } from './core/fotos.js';
 
@@ -13,13 +13,13 @@ const MINI_SEITE = 400;
 const QUALITAET = 0.82;
 const schluessel = (id) => `foto:${id}`;
 
-/** Alle Fotos (Metadaten) des aktuellen Modus. */
-export async function fotos() {
-  return (await db.lies(aktuelleDb(), ['fotos'])).fotos || [];
+/** Alle Fotos (Metadaten) des aktuellen Modus (oder der genannten Datenbank). */
+export async function fotos(name = aktuelleDb()) {
+  return (await db.lies(name, ['fotos'])).fotos || [];
 }
 
-async function geloeschtListe() {
-  return (await db.lies(aktuelleDb(), ['fotos-geloescht']))['fotos-geloescht'] || [];
+async function geloeschtListe(name = aktuelleDb()) {
+  return (await db.lies(name, ['fotos-geloescht']))['fotos-geloescht'] || [];
 }
 
 function neueFotoId() {
@@ -122,13 +122,13 @@ export function urlsFreigeben() {
  * Dropbox liegen (z. B. nach einem Gerätewechsel), höchstens `maxRunter` pro Abgleich.
  */
 export async function fotosAbgleichen(box, { maxRunter = 20 } = {}) {
-  const name = aktuelleDb();
-  const geloescht = await geloeschtListe();
+  const name = DB_ECHT; // immer die echten Fotos, auch wenn währenddessen auf Testdaten gewechselt wird
+  const geloescht = await geloeschtListe(name);
   const entfernt = (await box.liste(FOTO_ORDNER)).map((x) => x.name);
-  const p = fotoAbgleichPlan(await fotos(), entfernt, geloescht);
+  const p = fotoAbgleichPlan(await fotos(name), entfernt, geloescht);
   // Immer den JETZT gespeicherten Stand ändern: Fotos, die während des Abgleichs dazukommen, bleiben erhalten.
   const markiere = async (ids) => {
-    const liste = (await fotos()).map((x) => (ids.has(x.id) ? { ...x, hochgeladen: true } : x));
+    const liste = (await fotos(name)).map((x) => (ids.has(x.id) ? { ...x, hochgeladen: true } : x));
     await db.schreibe(name, { fotos: liste });
   };
 
@@ -143,7 +143,7 @@ export async function fotosAbgleichen(box, { maxRunter = 20 } = {}) {
   if (geloescht.length) {
     // Nur die bearbeiteten Namen entfernen (inzwischen neu gelöschte bleiben für den nächsten Abgleich).
     const erledigt = new Set(geloescht);
-    await db.schreibe(name, { 'fotos-geloescht': (await geloeschtListe()).filter((n) => !erledigt.has(n)) });
+    await db.schreibe(name, { 'fotos-geloescht': (await geloeschtListe(name)).filter((n) => !erledigt.has(n)) });
   }
 
   let geholt = 0;
@@ -152,7 +152,7 @@ export async function fotosAbgleichen(box, { maxRunter = 20 } = {}) {
     const inhalt = await bytesUndMini(new Blob([daten], { type: 'image/jpeg' }));
     // Das Original aus der Dropbox bleibt unverändert (kein zweites Verkleinern).
     inhalt.daten = daten;
-    const liste = [...(await fotos()), { id: r.id, datum: r.datum, ansicht: r.ansicht, hochgeladen: true, erstellt: new Date().toISOString() }];
+    const liste = [...(await fotos(name)), { id: r.id, datum: r.datum, ansicht: r.ansicht, hochgeladen: true, erstellt: new Date().toISOString() }];
     await db.schreibe(name, { [schluessel(r.id)]: inhalt, fotos: liste });
     geholt++;
   }

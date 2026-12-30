@@ -5,7 +5,7 @@ import { heute } from './core/datum.js';
 import { SAMMLUNGEN, leererState, ergaenze } from './core/state.js';
 import { demoState } from './core/demo.js';
 
-const DB_ECHT = 'fitness-app';
+export const DB_ECHT = 'fitness-app';
 const DB_DEMO = 'fitness-app-demo';
 
 export const S = {
@@ -37,8 +37,13 @@ function modusLesen() {
 }
 
 export async function laden() {
-  S.modus = modusLesen();
-  const roh = await db.lies(dbName(), [...SAMMLUNGEN, 'entwurf']);
+  const modus = modusLesen();
+  const roh = await db.lies(modus === 'demo' ? DB_DEMO : DB_ECHT, [...SAMMLUNGEN, 'entwurf']);
+  // Die Verbindung im Speicher ist maßgeblich: Ein laufender Abgleich arbeitet damit weiter.
+  if (!S.cloud) S.cloud = (await db.lies(DB_ECHT, ['cloud'])).cloud || null;
+  // Ab hier ohne Pause: Modus und Daten wechseln gemeinsam, nie stehen Testdaten unter „echt“ (oder umgekehrt).
+  S.modus = modus;
+  S.entwurf = roh.entwurf || null;
   const vorhanden = SAMMLUNGEN.some((s) => roh[s] !== undefined);
   if (!vorhanden) {
     S.state = ergaenze(S.modus === 'demo' ? demoState(heuteIso()) : leererState(heuteIso()), heuteIso());
@@ -48,8 +53,6 @@ export async function laden() {
     for (const s of SAMMLUNGEN) state[s] = roh[s];
     S.state = ergaenze(state, heuteIso());
   }
-  S.entwurf = roh.entwurf || null;
-  S.cloud = (await db.lies(DB_ECHT, ['cloud'])).cloud || null;
   // Bittet den Browser, die Daten nicht von sich aus zu löschen.
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
@@ -94,6 +97,7 @@ export async function setzeState(state) {
 export async function wechsleModus(modus) {
   try { localStorage.setItem('fitness-modus', modus); } catch { /* privates Fenster */ }
   await laden();
+  if (S.modus === 'echt') aenderungsHoerer(); // ein durch die Testdaten abgebrochener Abgleich wird nachgeholt
 }
 
 /** Testdaten neu erzeugen (nur im Testdaten-Modus). */
@@ -106,7 +110,10 @@ export async function demoZuruecksetzen() {
 
 export async function allesLoeschen() {
   S.entwurf = null;
-  await db.leere(dbName());
-  if (S.modus === 'echt') await speichereCloud(); // die Dropbox-Verbindung bleibt bestehen
+  const name = dbName();
+  // Zuerst im Speicher: Ein gerade laufender Abgleich kann die gelöschten Daten so nicht zurückschreiben.
+  if (S.modus === 'echt') S.state = ergaenze(leererState(heuteIso()), heuteIso());
+  await db.leere(name);
+  if (S.modus === 'echt') await speichereCloud(); // die Dropbox-Verbindung bleibt bestehen (und die Sicherung dort, siehe core/schutz.js)
   await laden();
 }

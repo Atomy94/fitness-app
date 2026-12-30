@@ -19,6 +19,9 @@ export class DropboxFehler extends Error {
   }
 }
 
+/** Hat inzwischen jemand anderes die Datei geschrieben (siehe hochladen, nurWenn)? */
+export const istKonflikt = (e) => e instanceof DropboxFehler && e.status === 409 && /conflict/.test(e.code);
+
 function b64url(bytes) {
   let s = '';
   for (const b of bytes) s += String.fromCharCode(b);
@@ -111,15 +114,21 @@ export function dropbox(f, holeToken) {
   const fehlt = (e) => e instanceof DropboxFehler && e.status === 409 && /not_found/.test(e.code);
 
   return {
-    /** Schreibt eine Datei (ersetzt eine vorhandene). inhalt: Text oder Bytes (Uint8Array/ArrayBuffer). */
-    async hochladen(pfad, inhalt) {
-      await sende(f, `${INHALT}/files/upload`, {
+    /**
+     * Schreibt eine Datei. inhalt: Text oder Bytes (Uint8Array/ArrayBuffer). Liefert die neue Fassung (rev).
+     * nurWenn: undefined = ersetzt eine vorhandene; Fassung = nur, wenn genau diese noch dort liegt;
+     * null = nur, wenn es die Datei noch nicht gibt. Sonst Fehler, siehe istKonflikt().
+     */
+    async hochladen(pfad, inhalt, nurWenn) {
+      const mode = nurWenn === undefined ? 'overwrite' : nurWenn === null ? 'add' : { '.tag': 'update', update: nurWenn };
+      const antwort = await sende(f, `${INHALT}/files/upload`, {
         method: 'POST',
-        headers: await kopf({ 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': kopfArg({ path: pfad, mode: 'overwrite', mute: true }) }),
+        headers: await kopf({ 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': kopfArg({ path: pfad, mode, mute: true }) }),
         body: typeof inhalt === 'string' ? new TextEncoder().encode(inhalt) : inhalt,
       });
+      try { return (await antwort.json()).rev || null; } catch { return null; }
     },
-    /** Dateien eines Ordners: [{ name, pfad, groesse, geaendert }]. Fehlt der Ordner, wird er angelegt. */
+    /** Dateien eines Ordners: [{ name, pfad, groesse, geaendert, rev }]. Fehlt der Ordner, wird er angelegt. */
     async liste(pfad) {
       let j;
       try {
@@ -135,7 +144,7 @@ export function dropbox(f, holeToken) {
         j = await rpc('/files/list_folder/continue', { cursor: j.cursor });
         eintraege.push(...(j.entries || []));
       }
-      return eintraege.filter((x) => x['.tag'] === 'file').map((x) => ({ name: x.name, pfad: x.path_lower || x.path_display, groesse: x.size || 0, geaendert: x.server_modified || '' }));
+      return eintraege.filter((x) => x['.tag'] === 'file').map((x) => ({ name: x.name, pfad: x.path_lower || x.path_display, groesse: x.size || 0, geaendert: x.server_modified || '', rev: x.rev || '' }));
     },
     async herunterladen(pfad) {
       const antwort = await sende(f, `${INHALT}/files/download`, { method: 'POST', headers: await kopf({ 'Dropbox-API-Arg': kopfArg({ path: pfad }) }) });
@@ -152,6 +161,10 @@ export function dropbox(f, holeToken) {
     },
     async verschiebe(von, nach) {
       await rpc('/files/move_v2', { from_path: von, to_path: nach, autorename: true });
+    },
+    /** Kopiert innerhalb der Dropbox. Gibt es das Ziel schon, bleibt es unverändert. */
+    async kopiere(von, nach) {
+      try { await rpc('/files/copy_v2', { from_path: von, to_path: nach, autorename: false }); } catch (e) { if (!(e instanceof DropboxFehler && /^to\/conflict/.test(e.code))) throw e; }
     },
     async ordner(pfad) {
       try { await rpc('/files/create_folder_v2', { path: pfad, autorename: false }); } catch (e) { if (!(e.status === 409)) throw e; }

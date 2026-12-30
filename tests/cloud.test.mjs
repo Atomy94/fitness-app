@@ -65,7 +65,7 @@ test('Dropbox: Code einlösen und Token erneuern', async () => {
 test('Dropbox: Dateien hochladen, auflisten, herunterladen, verschieben', async () => {
   const m = falschesFetch([
     {}, // upload
-    { json: { entries: [{ '.tag': 'file', name: 'import-1.md', path_lower: '/eingang/import-1.md', size: 120, server_modified: '2026-11-15T18:00:00Z' }, { '.tag': 'folder', name: 'alt' }] } },
+    { json: { entries: [{ '.tag': 'file', name: 'import-1.md', path_lower: '/eingang/import-1.md', size: 120, rev: 'r1', server_modified: '2026-11-15T18:00:00Z' }, { '.tag': 'folder', name: 'alt' }] } },
     { text: 'FITNESS-IMPORT v1\n{"eintraege":[]}' },
     {}, // move
   ]);
@@ -78,7 +78,7 @@ test('Dropbox: Dateien hochladen, auflisten, herunterladen, verschieben', async 
   assert.equal(new TextDecoder().decode(up.body), 'Größe: 5 – ok'); // UTF-8 bleibt erhalten
 
   const liste = await d.liste('/eingang');
-  assert.deepEqual(liste, [{ name: 'import-1.md', pfad: '/eingang/import-1.md', groesse: 120, geaendert: '2026-11-15T18:00:00Z' }]);
+  assert.deepEqual(liste, [{ name: 'import-1.md', pfad: '/eingang/import-1.md', groesse: 120, geaendert: '2026-11-15T18:00:00Z', rev: 'r1' }]);
   assert.equal(await d.herunterladen('/eingang/import-1.md'), 'FITNESS-IMPORT v1\n{"eintraege":[]}');
   assert.equal(m.anfragen[2].url, 'https://content.dropboxapi.com/2/files/download');
   await d.verschiebe('/eingang/import-1.md', '/erledigt/import-1.md');
