@@ -22,7 +22,7 @@ const FUNKTIONEN = {
   rezepte: ['Rezept bearbeiten', 'Rezept löschen'],
   vergleich: ['Ernährungsquelle', 'Vergleichen ab', 'Durchschnittliche Abweichung', 'Klappt es im Alltag?'],
   scannen: ['Barcode scannen', 'Taschenlampe an', 'Nummer eintippen', 'Gemerkte Barcodes', 'Kamera erneut versuchen'],
-  lebensmittel: ['Neues Lebensmittel', 'Lebensmittel löschen', 'Menge berechnen', '+ Portion', 'Suchen (Name, Marke, Barcode)'],
+  lebensmittel: ['Neues Lebensmittel', 'Lebensmittel löschen', 'Menge berechnen', '+ Portion', 'Suchen (Produkt, Marke, Barcode)'],
   cloud: ['Verbinden', 'Verbindung trennen', 'Eingang von Claude', 'Satz kopieren', 'autoImportOhneVorschau', 'Ältere Sicherungen anzeigen', 'Stand aus der Dropbox holen', 'Stand dieses Geräts behalten'],
   essen: ['Heute gesamt', 'Tageswerte eintragen', 'Gestern wiederholen', 'Als Vorlage', 'Auf anderen Tag kopieren', 'Zuletzt verwendet', 'Favoriten', 'Eintrag löschen'],
 };

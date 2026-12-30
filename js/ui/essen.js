@@ -98,11 +98,11 @@ export function essenEintragen({ datum = heuteIso(), mahlzeit = mahlzeitJetzt(mi
     const liste = h('div');
     const zeige = () => liste.replaceChildren(...treffer().flat().filter(Boolean));
     zeige();
-    inhalt.replaceChildren(
+    inhalt.replaceChildren(h('div', { class: 'sheet-spalte' }, // Auswahl und Suche bleiben stehen, nur die Liste scrollt
       mahlzeitWahl(ziel, (m) => { ziel = m; zeige(); }),
       h('div', { class: 'zeile' }, h('div', { class: 'wachs' }, suchFeld(text, (t) => { text = t; zeige(); })), scanKnopf(() => scan())),
-      liste,
-      ...(neuDabei ? [h('button', { type: 'button', class: 'knopf haupt gross breit abstand', onclick: () => fenster.zu() }, `Fertig · ${anzahl(neuDabei)}`)] : []));
+      h('div', { class: 'sheet-rollt' }, liste,
+        neuDabei ? h('button', { type: 'button', class: 'knopf haupt gross breit abstand', onclick: () => fenster.zu() }, `Fertig · ${anzahl(neuDabei)}`) : null)));
   }
 
   /** Scannen oder nachschlagen; danach direkt die Menge. */

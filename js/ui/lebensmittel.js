@@ -32,8 +32,9 @@ function zeile({ art, x }) {
 }
 
 /** Suchfeld, das bei jedem Buchstaben meldet. */
+/** type, name und Platzhalter ohne „Name“: Sonst hält iOS es für ein Kontaktfeld und blendet „Kontakt autom. ausfüllen“ ein. */
 export function suchFeld(wert, onText) {
-  const feld = h('input', { type: 'text', placeholder: 'Suchen (Name, Marke, Barcode)', 'aria-label': 'Suchen', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', value: wert,
+  const feld = h('input', { type: 'search', name: 'lebensmittelsuche', placeholder: 'Suchen (Produkt, Marke, Barcode)', 'aria-label': 'Suchen', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', value: wert,
     oninput: () => onText(feld.value), onkeydown: (e) => { if (e.key === 'Enter') feld.blur(); } });
   return h('div', { class: 'abstand-u' }, feld);
 }

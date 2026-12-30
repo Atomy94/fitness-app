@@ -72,7 +72,7 @@ export function scannen({ onLebensmittel, code: startCode = null }) {
     }, (e) => scheitert(e.name));
 
     const falsch = h('p', { class: 'klein', role: 'alert' });
-    const feld = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'search', placeholder: 'z. B. 13 Ziffern', 'aria-label': 'Barcode-Nummer', onkeydown: (e) => { if (e.key === 'Enter') suche(); } });
+    const feld = h('input', { type: 'search', name: 'barcodesuche', inputmode: 'numeric', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', placeholder: 'z. B. 13 Ziffern', 'aria-label': 'Barcode-Nummer', onkeydown: (e) => { if (e.key === 'Enter') suche(); } });
     const suche = () => {
       const c = barcodeNorm(feld.value);
       feld.classList.toggle('falsch', !c);

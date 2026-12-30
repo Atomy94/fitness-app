@@ -1,6 +1,7 @@
 // Bausteine des Design-Systems (Aussehen in css/app.css, Abschnitt "Bausteine").
 // Glaskarte = karte() und Eingabefelder stehen in dom.js. Pillen-Knopf = Klasse "knopf" (haupt, weiss, gefahr, schmal, gross).
 
+import { tastaturMasse } from '../core/tastatur.js';
 import { h, s, phasenRechtecke } from './dom.js';
 import { ablesbar } from './ablesen.js';
 import { fmt } from '../core/zahl.js';
@@ -51,7 +52,32 @@ export function listenZeile({ titel, unter = null, rechts = null, href = null, o
 /** Gestrichelter Knopf „+ hinzufügen“. */
 export const plusKnopf = (text, onclick) => h('button', { type: 'button', class: 'plusknopf', onclick }, `+ ${text}`);
 
-/** Fenster von unten. Schließt über ✕, Tippen daneben (nicht mit fest: true), Esc oder Bildschirmwechsel. Rückgabe: { zu } */
+/**
+ * Passt ein Fenster an die Tastatur an: Es nutzt nur den sichtbaren Bereich darüber und kehrt danach zur normalen Höhe zurück.
+ * Rückgabe: Funktion zum Abmelden.
+ */
+function folgeTastatur(d) {
+  const sicht = window.visualViewport;
+  if (!sicht) return () => {};
+  const passeAn = () => {
+    const m = tastaturMasse(sicht, document.documentElement.clientHeight);
+    d.classList.toggle('tastatur', !!m);
+    if (!m) return;
+    d.style.setProperty('--tastatur-hoehe', `${m.tastatur}px`);
+    d.style.setProperty('--sichtbar-hoehe', `${m.sichtbar}px`);
+  };
+  const neueHoehe = () => {
+    passeAn();
+    const feld = document.activeElement; // das Feld, in das gerade getippt wird, bleibt zu sehen
+    if (d.classList.contains('tastatur') && d.contains(feld) && feld.matches('input, textarea, select')) feld.scrollIntoView({ block: 'nearest' });
+  };
+  sicht.addEventListener('resize', neueHoehe);
+  sicht.addEventListener('scroll', passeAn);
+  passeAn();
+  return () => { sicht.removeEventListener('resize', neueHoehe); sicht.removeEventListener('scroll', passeAn); };
+}
+
+/** Fenster von unten. Der Inhalt scrollt unter dem Kopf; mit einem Teil der Klasse sheet-rollt scrollt nur dieser. Schließt über ✕, Tippen daneben (nicht mit fest: true), Esc oder Bildschirmwechsel. Rückgabe: { zu } */
 export function sheet({ titel, inhalt, beimSchliessen = null, beimZugehen = null, fest = false }) {
   const d = h('dialog', { class: 'sheet', 'aria-label': titel });
   // Schließen mit kurzer Bewegung nach unten; bei „Bewegung reduzieren“ sofort. inert: kein zweites Tippen während der Bewegung.
@@ -67,13 +93,15 @@ export function sheet({ titel, inhalt, beimSchliessen = null, beimZugehen = null
     d.classList.add('geht');
     setTimeout(sofortZu, 160);
   };
-  d.append(h('div', { class: 'sheet-kopf' }, h('h2', null, titel), h('button', { type: 'button', class: 'sheet-zu', 'aria-label': 'Schließen', onclick: zu }, '✕')), h('div', null, inhalt));
+  d.append(h('div', { class: 'sheet-kopf' }, h('h2', null, titel), h('button', { type: 'button', class: 'sheet-zu', 'aria-label': 'Schließen', onclick: zu }, '✕')), h('div', { class: 'sheet-inhalt' }, inhalt));
   d.addEventListener('click', (e) => { if (!fest && e.target === d && e.clientY < d.getBoundingClientRect().top) zu(); });
   window.addEventListener('hashchange', sofortZu);
   d.addEventListener('cancel', (e) => { e.preventDefault(); zu(); });
-  d.addEventListener('close', () => { window.removeEventListener('hashchange', sofortZu); d.remove(); if (beimSchliessen) beimSchliessen(); });
+  let abmelden = () => {};
+  d.addEventListener('close', () => { abmelden(); window.removeEventListener('hashchange', sofortZu); d.remove(); if (beimSchliessen) beimSchliessen(); });
   document.body.append(d);
   d.showModal();
+  abmelden = folgeTastatur(d);
   return { zu };
 }
 

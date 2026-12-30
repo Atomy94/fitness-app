@@ -49,6 +49,7 @@
      Dort zeichnet iOS 26 bis etwa 43 px unter der Statusleiste alles weich, deshalb beginnt der Inhalt erst danach. */
   --oben: env(safe-area-inset-top); --streifen-h: max(var(--oben), 12px); --kopf-oben: max(12px, calc(var(--oben) + min(44px, var(--oben) * 10)));
   --unten: env(safe-area-inset-bottom); --leiste-unten: max(16px, env(safe-area-inset-bottom));
+  --tastatur-hoehe: 0px; --sichtbar-hoehe: 100vh; /* setzt folgeTastatur() je Fenster, solange die Tastatur offen ist */
   --tempo: 200ms; --schein-staerke: 0.16;
   color-scheme: dark;
 }
@@ -269,16 +270,28 @@ body[data-schein="rot"] { --schein: var(--rot); }
 
 /* Bottom Sheet: von unten einfahrendes Glasfenster (<dialog>) */
 .sheet {
-  position: fixed; inset: auto 0 0; width: 100%; max-width: 640px; max-height: 88vh; margin: 0 auto; padding: var(--a2) var(--a4) calc(var(--unten) + var(--a5)); overflow-y: auto; overscroll-behavior: contain;
+  position: fixed; inset: auto 0 0; width: 100%; max-width: 640px; max-height: 88vh; margin: 0 auto; padding: var(--a2) var(--a4) 0; overflow: hidden;
   color: var(--text); background: var(--glas-dicht); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe);
   border: 1px solid var(--glas-rand); border-bottom: 0; border-radius: var(--r-haupt) var(--r-haupt) 0 0;
 }
-.sheet[open] { animation: sheet-auf var(--tempo) ease-out; }
+.sheet[open] { display: flex; flex-direction: column; animation: sheet-auf var(--tempo) ease-out; }
 .sheet::backdrop { background: var(--abdunkeln); animation: einblenden var(--tempo) ease-out; }
-.sheet::before { content: ''; display: block; width: 36px; height: 4px; margin: 0 auto var(--a2); border-radius: var(--r-pille); background: var(--inaktiv); }
-.sheet-kopf { display: flex; align-items: center; gap: var(--a2); margin-bottom: var(--a3); }
+.sheet::before { content: ''; display: block; width: 36px; height: 4px; flex: none; margin: 0 auto var(--a2); border-radius: var(--r-pille); background: var(--inaktiv); }
+.sheet-kopf { flex: none; display: flex; align-items: center; gap: var(--a2); margin-bottom: var(--a3); }
 .sheet-kopf h2 { flex: 1; font-size: var(--t-karte); font-weight: 700; }
 .sheet-zu { width: var(--tipp); height: var(--tipp); border: 0; border-radius: 50%; background: var(--feld); font-size: var(--t-text); }
+/* Inhalt scrollt unter dem Kopf; bis zum Rand des Fensters, damit nichts seitlich abgeschnitten wird */
+.sheet-inhalt { flex: 0 1 auto; min-height: 0; margin: 0 calc(-1 * var(--a4)); padding: 0 var(--a4) calc(var(--unten) + var(--a5)); overflow-y: auto; overscroll-behavior: contain; }
+/* Mit sheet-spalte bleibt oben stehen, was vor sheet-rollt kommt; nur sheet-rollt scrollt */
+.sheet-inhalt:has(.sheet-spalte) { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
+.sheet-inhalt > :has(> .sheet-spalte), .sheet-spalte { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.sheet-spalte > * { flex: none; }
+.sheet-spalte > .sheet-rollt { flex: 1 1 auto; min-height: 0; margin: 0 calc(-1 * var(--a4)); padding: 0 var(--a4) calc(var(--unten) + var(--a5)); overflow-y: auto; overscroll-behavior: contain; }
+/* Tastatur offen: nur der sichtbare Bereich darüber (Werte aus folgeTastatur() in js/ui/bausteine.js) */
+.sheet.tastatur { bottom: var(--tastatur-hoehe); max-height: calc(var(--sichtbar-hoehe) - var(--kopf-oben)); }
+.sheet.tastatur:has(.sheet-spalte) { height: calc(var(--sichtbar-hoehe) - var(--kopf-oben)); }
+.sheet.tastatur:has(.sheet-spalte) .sheet-inhalt { flex-grow: 1; }
+.sheet.tastatur .sheet-inhalt:not(:has(.sheet-spalte)), .sheet.tastatur .sheet-rollt { padding-bottom: var(--a3); }
 .frage { white-space: pre-line; margin-bottom: var(--a4); }
 .sheet.geht { animation: sheet-ab 180ms ease-in forwards; }
 .sheet.geht::backdrop { animation: ausblenden 180ms ease-in forwards; }
@@ -302,7 +315,7 @@ body[data-schein="rot"] { --schein: var(--rot); }
 .feld .mit-einheit { display: flex; align-items: center; gap: var(--a2); }
 .dauerfeld { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a3); }
 .feld .mit-einheit em { font-style: normal; color: var(--text2); min-width: 34px; font-size: var(--t-label); }
-input[type=text], input[type=date], input[type=number], select, textarea {
+input[type=text], input[type=search], input[type=date], input[type=number], select, textarea {
   width: 100%; min-width: 0; min-height: var(--knopf-h); padding: var(--a2) var(--a3); border-radius: var(--r-feld); border: 1px solid var(--glas-rand);
   background: var(--feld); font-size: var(--t-text); -webkit-appearance: none; appearance: none;
 }
@@ -310,6 +323,8 @@ input[type=text], input[type=date], input[type=number], select, textarea {
 option { background: var(--fest); color: var(--text); }
 textarea { min-height: 76px; resize: vertical; }
 textarea.code { font-family: var(--schrift-code); min-height: 170px; }
+input[type=search] { -webkit-appearance: none; appearance: none; }
+input[type=search]::-webkit-search-cancel-button, input[type=search]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--akzent); }
 .hakenzeile { display: flex; align-items: center; gap: var(--a3); min-height: var(--knopf-h); }
 .hakenzeile > .wachs { flex: 1; min-width: 0; }
