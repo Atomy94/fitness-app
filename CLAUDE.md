@@ -271,7 +271,7 @@ Zusätzlich zu den Farbstatus der drei Bereiche. Pro Tag 0–100 %, nie mehr.
 
 - **`tagWerte(state, datum)` ist die einzige Quelle für Nährwerte eines Tages.** Nie `state.tage[d].kcal` usw. direkt lesen (außer in den Feldern für die Yazio-Summen). `quelleAm()` entscheidet, ob alle 8 Werte aus den Einträgen (`ernaehrung_quelle: 'app'`) oder aus `state.tage` (`'import'`) kommen. Der Import schreibt weiter nur nach `state.tage` und zeigt dann einen Hinweis in der Vorschau.
 - **Festgehaltene Werte:** Der Eintrag speichert seine Nährwerte. Spätere Änderungen am Lebensmittel ändern alte Tage nicht; Wiederholen, Kopieren und Vorlagen rechnen mit den heutigen Werten (gelöschte Lebensmittel: mit den festgehaltenen).
-- **„mind.“:** Kennt ein Eintrag einen Wert nicht, steht das Feld in `mindestens`. Kennt ihn kein Eintrag, fehlt der Wert („–“).
+- **„mind.“:** Kennt ein Eintrag einen Wert nicht, steht das Feld in `mindestens`. Kennt ihn kein Eintrag, fehlt der Wert („–“). Die drei Kacheln der Hauptkarte auf „Heute“ zeigen es bewusst nicht (seit 1.63, sonst verrutschen die Leisten).
 - **Tempo:** „+ Essen“ wählt die Mahlzeit nach Uhrzeit (`mahlzeitJetzt()`), oben Gestern wiederholen, Vorlagen, zuletzt Verwendetes, Favoriten. Vorlage = 2 Tipps, „+“ trägt mit der letzten Menge ein. Neue Schritte dürfen diese Wege nicht verlängern.
 - **Eintrag antippen:** Menge und Mahlzeit ändern, auf anderen Tag kopieren, löschen.
 

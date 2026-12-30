@@ -255,7 +255,7 @@ function hauptKarte(b, d) {
   return h('button', { type: 'button', class: 'karte haupt antippbar', 'aria-label': `${rest.zahl} ${rest.text}. Alle Nährwerte anzeigen`, onclick: () => naehrFenster(b, d) },
     halbring({ wert: b.tag.kcal ?? null, ziel: k.ziel, status: rest.status || 'gruen', zahl: rest.zahl, zahlStatus: rest.status, unter: werte.kcal.mindestens ? rest.text.replace('· ', '· mind. ') : rest.text }),
     h('div', { class: 'klein mitte abstand-s' }, `Grüner Bereich ${fmt(k.min)}–${fmt(k.max)} kcal${art}`),
-    h('div', { class: 'kennzahlen' }, ['eiweiss_g', 'fett_g', 'ballaststoffe_g'].map((f) => kennzahl({ name: werte[f].name, wert: werte[f].wert, ziel: naehrZiel(f, b.ziele).wert, einheit: 'g', farbe: laufendeFarbe(werte[f]), mindestens: werte[f].mindestens }))));
+    h('div', { class: 'kennzahlen' }, ['eiweiss_g', 'fett_g', 'ballaststoffe_g'].map((f) => kennzahl({ name: werte[f].name, wert: werte[f].wert, ziel: naehrZiel(f, b.ziele).wert, einheit: 'g', farbe: laufendeFarbe(werte[f]) }))));
 }
 
 function gewichtKarte(d) {

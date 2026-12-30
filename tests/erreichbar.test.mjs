@@ -225,3 +225,16 @@ test('Knopf „ⓘ“: vor dem Start, im Live-Training, in der gespeicherten Ein
   S.entwurf = null;
   raeumeAuf();
 });
+
+test('„mind.“: nicht in den drei Kacheln auf „Heute“ (gleiche Höhe), aber weiter unter „Essen“ und in der Tagesansicht', async () => {
+  await wechsleModus('demo');
+  const d = heute();
+  S.state.essen[d] = [{ id: 'mind', mahlzeit: 'Snacks', art: 'lebensmittel', ref: 'x', name: 'Test', menge: 100, einheit: 'g', gramm: 100, werte: { kcal: 100, eiweiss_g: 5, fett_g: 2 }, erstellt: `${d}T10:00:00` },
+    { id: 'voll', mahlzeit: 'Snacks', art: 'lebensmittel', ref: 'y', name: 'Test 2', menge: 100, einheit: 'g', gramm: 100, werte: { kcal: 100, eiweiss_g: 5, fett_g: 2, ballaststoffe_g: 3 }, erstellt: `${d}T10:00:00` }];
+  const kacheln = async (adresse) => (await zeige(adresse)).knoten.el.klasse('kennzahlen')[0];
+  const k = await kacheln('heute');
+  assert.match(text(k), /Ballaststoffe/);
+  assert.equal(k.klasse('mind').length, 0);
+  assert.ok((await kacheln('essen')).klasse('mind').length > 0);
+  assert.match(text((await zeige(`tag/${d}`)).knoten.el), /mind\. 3/);
+});
