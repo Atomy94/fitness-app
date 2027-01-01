@@ -112,6 +112,13 @@ const einheitKachel = (t, groesse = '') => kachel(t.typ === 'kraft' ? 'Krafttrai
 
 const trendMarke = (v) => h('span', { class: `marke s-${v.richtung > 0 ? 'gruen' : v.richtung < 0 ? 'gelb' : 'grau'}` }, `${v.richtung > 0 ? '↑' : v.richtung < 0 ? '↓' : '='} ${v.text}`);
 
+/** Vorschaubild einer Übung, ohne Bild die Kachel mit dem Symbol. */
+function vorschauKachel(name, groesse = '') {
+  const bild = vorschaubild(S.state, name);
+  const klasse = `vkachel ${groesse}`.trim();
+  return bild ? h('img', { class: klasse, src: bild, alt: '', width: 64, height: 64, decoding: 'async' }) : kachel(name, groesse || klasse);
+}
+
 /** Liste aller Übungen: letzter Stand (Gewicht × Wiederholungen) und Veränderung. Auch auf "Fortschritt". */
 export function steigerungKarte() {
   const verlaeufe = uebungsVerlaeufe(S.state);
@@ -121,7 +128,7 @@ export function steigerungKarte() {
       const vor = v.eintraege.at(-2);
       const erste = v.eintraege[0];
       return h('a', { href: `#training/uebung/${enc(v.key)}` },
-        kachel(v.name, 'klein'),
+        vorschauKachel(v.name, 'klein'),
         h('span', { class: 'wachs' }, h('b', null, v.name),
           h('div', { class: 'klein' }, `${satzText(l.saetze)} · ${deKurz(l.datum)}`),
           v.eintraege.length > 2 ? h('div', { class: 'klein' }, `seit ${deKurz(erste.datum)}: ${vergleich(erste, l).text}`) : null),
@@ -156,10 +163,7 @@ function vorschauReihe(liste) {
   const zeigen = liste.length > MAX_VORSCHAU ? liste.slice(0, MAX_VORSCHAU - 1) : liste;
   const rest = liste.length - zeigen.length;
   return h('div', { class: 'evorschau' },
-    zeigen.map((u) => {
-      const bild = vorschaubild(S.state, u.name);
-      return bild ? h('img', { class: 'vkachel', src: bild, alt: '', width: 64, height: 64, decoding: 'async' }) : kachel(u.name, 'vkachel');
-    }),
+    zeigen.map((u) => vorschauKachel(u.name)),
     rest ? h('span', { class: 'vkachel mehr', 'aria-label': `und ${rest} weitere` }, `+${rest}`) : null);
 }
 

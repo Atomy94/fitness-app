@@ -545,6 +545,7 @@ button.chip { border: 1px solid var(--glas-rand); min-height: var(--tipp); min-w
 .evorschau { display: grid; grid-template-columns: repeat(6, minmax(0, 64px)); gap: var(--a1); margin-top: var(--a3); }
 .vkachel, .kachel.vkachel { display: flex; align-items: center; justify-content: center; width: 100%; height: auto; aspect-ratio: 1; border-radius: 20%; }
 img.vkachel { background: var(--bildgrund); object-fit: cover; }
+img.vkachel.klein { flex: none; width: 32px; height: 32px; border-radius: var(--r-klein); } /* wie .kachel.klein */
 .vkachel.mehr { background: var(--feld); border: 1px solid var(--glas-rand); color: var(--text2); font-size: var(--t-text-s); font-weight: 700; }
 .esymbole { display: flex; flex-wrap: wrap; gap: var(--a2); margin-top: var(--a3); }
 .kacheln2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a3); margin-bottom: var(--a3); }

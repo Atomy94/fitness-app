@@ -256,3 +256,18 @@ test('Trainingsübersicht: Vorschaubilder je Übung, höchstens 6 Kacheln, „+N
   assert.equal(b.length, 6);
   assert.equal(text(b[5]), '+3');
 });
+
+test('„Steigerung je Übung“: kleines Vorschaubild, ohne Bild das Symbol; auf „Training“ und „Fortschritt“', async () => {
+  await wechsleModus('demo');
+  const u = (name) => ({ name, saetze: [{ wdh: 10, kg: 10 }] });
+  S.state.trainings = [{ id: 't', typ: 'kraft', datum: '2026-12-10', einheit: 'Test', uebungen: [u('Latzug'), u('Hampelmänner')] }];
+  for (const adresse of ['training', 'fortschritt']) {
+    const el = (await zeige(adresse)).knoten.el;
+    const zeile = (name) => el.alle((k) => String(k.attrs.href || '').startsWith('#training/uebung/') && text(k).includes(name))[0].kinder[0];
+    assert.equal(zeile('Latzug').attrs.src, 'bilder/uebungen/mini/latzug.webp', adresse);
+    assert.equal(zeile('Latzug').attrs.class, 'vkachel klein');
+    assert.match(zeile('Hampelmänner').attrs.class, /^kachel .*klein$/, adresse);
+  }
+  const cardio = (await zeige('training')).knoten.el.klasse('ckachel');
+  assert.ok(cardio.length && cardio.every((k) => /^kachel /.test(k.kinder[0].attrs.class)), 'Cardio-Knöpfe behalten Symbole');
+});
