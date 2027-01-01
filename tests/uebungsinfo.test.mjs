@@ -6,7 +6,7 @@ import { leseImport, verarbeite, KOPF } from '../js/core/import.js';
 import { MUSKELN, uebungsinfo, alleUebungen, fehltBei, istBildPfad } from '../js/core/uebungsinfo.js';
 import { uebungenDatei, sicherungText, DATEI } from '../js/core/claude-dateien.js';
 import { ergaenze, SAMMLUNGEN } from '../js/core/state.js';
-import { UEBUNGSBILDER, VORSCHAUBILDER, vorschaubild, QUELLE_EIGEN, QUELLE_FOTO, bilderEintragen } from '../js/core/uebungsbilder.js';
+import { UEBUNGSBILDER, VORSCHAUBILDER, vorschaubild, bilderEintragen } from '../js/core/uebungsbilder.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { demoState } from '../js/core/demo.js';
 import { stand, kraft, MO } from './hilfe.mjs';
@@ -128,10 +128,11 @@ test('Bilder: jede Datei ist da, klein, offline gespeichert und wird benutzt', (
     summe += b.length;
   }
   assert.ok(summe < 2e6);
-  assert.equal(readFileSync('js/ui/mehr.js', 'utf8').includes('Übungsfotos: Free Exercise DB (Public Domain)'), UEBUNGSBILDER.some((x) => x.quelle === QUELLE_FOTO), 'Quellenhinweis genau so lange, wie es Fotos gibt');
+  assert.ok(UEBUNGSBILDER.every((x) => x.bilder.length === 1 && x.bilder[0].includes('/eigene/')));
+  for (const f of ['js/ui/mehr.js', 'js/core/uebungsbilder.js', 'sw.js']) assert.doesNotMatch(readFileSync(f, 'utf8'), /free.exercise/i, `${f}: kein Foto mehr, also auch kein Quellenhinweis`);
   const namen = UEBUNGSBILDER.flatMap((x) => [x.name, ...x.aliase]);
   assert.equal(new Set(namen).size, namen.length);
-  assert.equal(UEBUNGSBILDER.filter((x) => x.quelle === QUELLE_EIGEN && x.bilder.length === 1).length, 35);
+  assert.equal(UEBUNGSBILDER.length, 39);
 });
 
 const fotos = (st, n) => uebungsinfo(st, n)?.bilder ?? null;
@@ -144,8 +145,10 @@ test('Bilder eintragen: Varianten, Wiederholen ändert nichts, Texte bleiben, ge
   assert.deepEqual(fotos(s, 'Anderthalb-Goblet-Squat'), eigen('goblet-squat'));
   assert.deepEqual(fotos(s, 'Hollow Hold'), eigen('hollow-hold'));
   assert.equal(uebungsinfo(s, 'Beinbeuger Maschine').quelle_bild, 'eigene Illustration');
-  assert.deepEqual([fotos(s, 'Rudern Langhantel').length, uebungsinfo(s, 'Rudern Langhantel').quelle_bild], [2, 'Free Exercise DB']);
-  assert.equal(fotos(s, 'Hampelmänner'), null);
+  assert.deepEqual(fotos(s, 'Rudern vorgebeugt'), eigen('rudern-langhantel'));
+  assert.deepEqual(fotos(s, 'Schulterdrücken'), eigen('schulterdruecken-kurzhanteln'));
+  assert.deepEqual(fotos(s, 'Hampelmänner'), eigen('hampelmaenner'));
+  assert.equal(fotos(s, 'Fantasieübung'), null);
   const vorher = JSON.stringify(s.uebungsinfos);
   bilderEintragen(s);
   assert.equal(JSON.stringify(s.uebungsinfos), vorher);
@@ -176,19 +179,36 @@ test('Umstieg von 1.50: eigene Bilder ersetzen die Fotos, leere Varianten gehen 
   assert.deepEqual(fotos(s, 'Seitstütz mit Beinheben'), eigen('seitstuetz-beinheben'));
   assert.deepEqual([fotos(s, 'Seitstütz'), uebungsinfo(s, 'Seitstütz').quelle_bild], [eigen('seitstuetz'), 'eigene Illustration']); // seit 1.54
   assert.deepEqual([uebungsinfo(s, 'Ausfallschritt rückwärts').tipps, fotos(s, 'Ausfallschritt rückwärts')], [['Großer Schritt.'], eigen('ausfallschritt-rueckwaerts')]);
-  assert.equal(fotos(s, 'Rudern Langhantel').length, 2); // behält seine Fotos
+  assert.deepEqual([fotos(s, 'Rudern Langhantel'), uebungsinfo(s, 'Rudern Langhantel').quelle_bild], [eigen('rudern-langhantel'), 'eigene Illustration']); // seit 1.66
   assert.deepEqual([fotos(s, 'Fantasieübung'), uebungsinfo(s, 'Fantasieübung').quelle_bild], [[], '']);
   for (const i of s.uebungsinfos) for (const b of i.bilder) assert.ok(existsSync(b), b);
 });
 
-test('Anzeige: ein Bild in voller Breite mit Vollbild und Zoom, zwei Fotos zum Durchwischen, ohne Bilder nichts', () => {
+test('Umstieg von 1.65: die letzten Fotos werden Illustrationen, Tipps, Muskeln und Fehler bleiben', () => {
+  const s = stand();
+  const alt = (name, datei, mehr) => ({ id: `bild-${datei}-${name.length}`, name, aliase: [], bilder: [1, 2].map((n) => `bilder/uebungen/${datei}-${n}.webp`), muskeln_haupt: [], muskeln_hilf: [], tipps: [], fehler: '', quelle_bild: 'Free Exercise DB', ...mehr });
+  const texte = { muskeln_haupt: ['Beinbeuger'], muskeln_hilf: ['Gesäß'], tipps: ['Rücken gerade.'], fehler: 'Rund werden.' };
+  const ohneBild = (name, mehr) => ({ ...alt(name, 'x', mehr), id: name, bilder: [], quelle_bild: '' });
+  s.uebungsinfos = [alt('Kreuzheben gestreckt', 'kreuzheben-kurzhantel', texte), alt('Rudern Langhantel', 'rudern-langhantel', texte), alt('Laufband Aufwärmen', 'laufband-gehen'),
+    ohneBild('Hampelmänner', texte), ohneBild('Schulterdrücken', texte), ohneBild('Rudern vorgebeugt', texte)];
+  ergaenze(s, '2027-01-01');
+  for (const [name, datei] of [['Kreuzheben gestreckt', 'kreuzheben-gestreckt'], ['Rudern Langhantel', 'rudern-langhantel'], ['Laufband Aufwärmen', 'laufband-gehen'], ['Hampelmänner', 'hampelmaenner'], ['Schulterdrücken', 'schulterdruecken-kurzhanteln'], ['Rudern vorgebeugt', 'rudern-langhantel']]) {
+    const i = uebungsinfo(s, name);
+    assert.deepEqual([i.name, i.bilder, i.quelle_bild], [name, eigen(datei), 'eigene Illustration']);
+    if (name !== 'Laufband Aufwärmen') assert.deepEqual([i.muskeln_haupt, i.muskeln_hilf, i.tipps, i.fehler], [texte.muskeln_haupt, texte.muskeln_hilf, texte.tipps, texte.fehler], name);
+    assert.equal(s.uebungsinfos.filter((x) => x.name === name).length, 1);
+  }
+});
+
+test('Anzeige: ein Bild in voller Breite mit Vollbild und Zoom, zwei Bilder zum Durchwischen, ohne Bilder nichts', () => {
   const s = ergaenze(stand(), '2026-12-29');
   const eins = uebungsBilder(uebungsinfo(s, 'Latzug'), 'Latzug');
   assert.equal(eins.attrs.class, 'ubilder');
   assert.equal(eins.alle((k) => k.tag === 'img').length, 1);
   assert.doesNotMatch(eins.outerHTML, /figcaption/);
   assert.match(eins.outerHTML, /alt="Latzug: Start und Ende nebeneinander"/);
-  const zwei = uebungsBilder(uebungsinfo(s, 'Rudern Langhantel'), 'Rudern Langhantel');
+  assert.match(uebungsBilder(uebungsinfo(s, 'Laufband Aufwärmen'), 'Laufband Aufwärmen').outerHTML, /alt="Laufband Aufwärmen: Ausführung"/); // nur eine Figur
+  const zwei = uebungsBilder({ bilder: [...eigen('latzug'), ...eigen('dips')] }, 'X');
   assert.match(zwei.attrs.class, /wischbar/);
   assert.match(zwei.outerHTML, /<figcaption[^>]*>Start<.*<figcaption[^>]*>Ende</);
   assert.equal(uebungsBilder(null, 'X'), null);
@@ -241,8 +261,8 @@ test('Fenster „Ausführung“: Fehlendes entfällt ohne Lücke, ohne alles kom
 
 test('Vorschaubild: zu jeder Übung mit mitgeliefertem Bild, auch über Aliase; sonst null', () => {
   const s = ergaenze(stand(), '2026-12-29');
-  for (const { name, aliase, datei } of UEBUNGSBILDER) for (const n of [name, ...aliase]) assert.match(vorschaubild(s, n) || '', new RegExp(`/mini/${datei}(-2)?\\.webp$`), n);
+  for (const { name, aliase, datei } of UEBUNGSBILDER) for (const n of [name, ...aliase]) assert.match(vorschaubild(s, n) || '', new RegExp(`/mini/${datei}\\.webp$`), n);
   assert.equal(new Set(VORSCHAUBILDER).size, UEBUNGSBILDER.length);
-  assert.equal(vorschaubild(s, 'Hampelmänner'), null);
+  assert.equal(vorschaubild(s, 'Meine Übung'), null);
   assert.equal(vorschaubild(s, 'Gibt es nicht'), null);
 });

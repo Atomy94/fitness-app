@@ -341,7 +341,7 @@ Nur gelieferte Felder ändern sich. Verweist der Eintrag auf eine Einheit, die e
 | `tipps` | Liste von Texten | 2–4 kurze Sätze (mehr als 4 ist ein Fehler) |
 | `fehler` | Text | ein typischer Fehler |
 | `bilder` | Liste von Pfaden | nur Bilder, die mit der App ausgeliefert werden (z. B. `bilder/uebungen/eigene/name.webp`); Internet-Adressen sind ein Fehler. Die App trägt ihre mitgelieferten Bilder selbst ein (ab 1.51 eigene Illustrationen, ein Bild mit Start und Ende), das Feld wird normalerweise nicht gebraucht. Bilder, die es in der App nicht gibt, fallen beim nächsten Start weg. `[]` entfernt die Bilder dauerhaft |
-| `quelle_bild` | Text | „eigene Illustration“, „Free Exercise DB“ oder leer |
+| `quelle_bild` | Text | „eigene Illustration“ oder leer |
 
 **Muskeln:** Brust, vordere Schulter, seitliche Schulter, hintere Schulter, Trizeps, Bizeps, Unterarme, Trapez, Latissimus, oberer Rücken, unterer Rücken, gerade Bauchmuskeln, seitliche Bauchmuskeln, Gesäß, Quadrizeps, hintere Oberschenkel, Adduktoren, Abduktoren, Waden, Hüftbeuger.
 

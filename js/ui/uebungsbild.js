@@ -1,7 +1,7 @@
 // Bilder einer Übung: volle Breite, Antippen öffnet das Vollbild mit Zoom. Gedacht für das Fenster „Ausführung“.
 
 import { h } from './dom.js';
-import { istIllustration } from '../core/uebungsbilder.js';
+import { zeigtStartUndEnde } from '../core/uebungsbilder.js';
 
 const MAX_ZOOM = 4, TIPP_ZOOM = 2.5;
 
@@ -12,7 +12,7 @@ export function uebungsBilder(info, name) {
   const mehrere = bilder.length > 1;
   const teil = (pfad, i) => {
     const phase = mehrere ? (i === 0 ? 'Start' : i === bilder.length - 1 ? 'Ende' : `Bild ${i + 1}`) : '';
-    const alt = `${name}: ${phase || (istIllustration(pfad) ? 'Start und Ende nebeneinander' : 'Ausführung')}`;
+    const alt = `${name}: ${phase || (zeigtStartUndEnde(pfad) ? 'Start und Ende nebeneinander' : 'Ausführung')}`;
     return h('figure', null,
       h('button', { type: 'button', class: 'ubild', 'aria-label': `${alt}, vergrößern`, onclick: () => bildVollbild(pfad, name, alt) }, h('img', { src: pfad, alt, decoding: 'async' })),
       phase ? h('figcaption', { class: 'klein mitte' }, phase) : null);

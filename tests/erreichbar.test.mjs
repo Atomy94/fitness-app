@@ -246,11 +246,11 @@ test('Trainingsübersicht: Vorschaubilder je Übung, höchstens 6 Kacheln, „+N
     S.state.einstellungen.plan.einheiten = { Test: namen.map(u) };
     return (await zeige('training')).knoten.el.klasse('evorschau')[0].kinder;
   };
-  const sechs = ['Liegestütze', 'Latzug', 'Dips', 'Goblet Squat', 'Hampelmänner', 'Rudern Langhantel'];
+  const sechs = ['Liegestütze', 'Latzug', 'Dips', 'Goblet Squat', 'Fantasieübung', 'Rudern Langhantel'];
   const a = await reihe(sechs);
   assert.equal(a.length, 6);
   assert.equal(a[0].attrs.src, 'bilder/uebungen/mini/liegestuetze.webp');
-  assert.equal(a[5].attrs.src, 'bilder/uebungen/mini/rudern-langhantel-2.webp');
+  assert.equal(a[5].attrs.src, 'bilder/uebungen/mini/rudern-langhantel.webp');
   assert.match(a[4].attrs.class, /^kachel /, 'ohne Bild das bisherige Symbol');
   const b = await reihe([...sechs, 'Seitheben', 'Seitstütz']);
   assert.equal(b.length, 6);
@@ -260,13 +260,13 @@ test('Trainingsübersicht: Vorschaubilder je Übung, höchstens 6 Kacheln, „+N
 test('„Steigerung je Übung“: kleines Vorschaubild, ohne Bild das Symbol; auf „Training“ und „Fortschritt“', async () => {
   await wechsleModus('demo');
   const u = (name) => ({ name, saetze: [{ wdh: 10, kg: 10 }] });
-  S.state.trainings = [{ id: 't', typ: 'kraft', datum: '2026-12-10', einheit: 'Test', uebungen: [u('Latzug'), u('Hampelmänner')] }];
+  S.state.trainings = [{ id: 't', typ: 'kraft', datum: '2026-12-10', einheit: 'Test', uebungen: [u('Latzug'), u('Fantasieübung')] }];
   for (const adresse of ['training', 'fortschritt']) {
     const el = (await zeige(adresse)).knoten.el;
     const zeile = (name) => el.alle((k) => String(k.attrs.href || '').startsWith('#training/uebung/') && text(k).includes(name))[0].kinder[0];
     assert.equal(zeile('Latzug').attrs.src, 'bilder/uebungen/mini/latzug.webp', adresse);
     assert.equal(zeile('Latzug').attrs.class, 'vkachel klein');
-    assert.match(zeile('Hampelmänner').attrs.class, /^kachel .*klein$/, adresse);
+    assert.match(zeile('Fantasieübung').attrs.class, /^kachel .*klein$/, adresse);
   }
   const cardio = (await zeige('training')).knoten.el.klasse('ckachel');
   assert.ok(cardio.length && cardio.every((k) => /^kachel /.test(k.kinder[0].attrs.class)), 'Cardio-Knöpfe behalten Symbole');

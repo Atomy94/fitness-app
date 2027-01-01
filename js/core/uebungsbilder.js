@@ -1,23 +1,22 @@
 // Mitgelieferte Übungsbilder (Zuordnung Übung → Dateien) und ihr Eintrag in die Übungsinfos.
 // Eigene Illustrationen (seit 1.51, Eigentum des Nutzers): EIN Bild, Start und Ende nebeneinander, Beschriftung im Bild.
-// Übungen ohne eigenes Bild behalten vorerst Fotos der Free Exercise DB (Public Domain), https://github.com/yuhonas/free-exercise-db
-// Neues Bild: Datei in bilder/uebungen/(eigene/), hier eintragen, npm run mini (Vorschaubild), beide Dateien in sw.js (BILDER). Ganz ohne Bild: Hampelmänner.
+// Ausnahme `einzeln`: nur eine Figur in der Mitte, ohne Beschriftung.
+// Neues Bild: Datei in bilder/uebungen/eigene/, hier eintragen, npm run mini (Vorschaubild), beide Dateien in sw.js (BILDER).
 
 import { infoMitNamen, uebungsinfo, neueUebungsinfo } from './uebungsinfo.js';
 
 export const QUELLE_EIGEN = 'eigene Illustration';
-export const QUELLE_FOTO = 'Free Exercise DB';
 const ORDNER = 'bilder/uebungen/';
 const EIGENE = `${ORDNER}eigene/`;
 
-// [Übung, andere Namen mit demselben Bild, Dateiname]
+// [Übung, andere Namen mit demselben Bild, Dateiname, 'einzeln' (nur eine Figur)]
 const ILLUSTRATIONEN = [
   ['Bulgarian Split Squat', [], 'bulgarian-split-squat'],
   ['Einarmiges Kurzhantelrudern', ['Einarmiges Kurzhantelrudern mit Halten', 'Einarmiges Rudern'], 'kurzhantelrudern-einarmig'],
   ['Einarmiges Rudern Kettlebell', ['Einarmiges Rudern Kettlebell mit Halten'], 'rudern-kettlebell-einarmig'],
   ['Liegestütze Füße erhöht', ['Liegestütze Füße erhöht mit Pause'], 'liegestuetze-fuesse-erhoeht'],
   ['Liegestütze', ['Liegestütze (Studio)'], 'liegestuetze'],
-  ['Schulterdrücken Kurzhanteln', [], 'schulterdruecken-kurzhanteln'],
+  ['Schulterdrücken Kurzhanteln', ['Schulterdrücken'], 'schulterdruecken-kurzhanteln'],
   ['Einarmiges Schulterdrücken', [], 'schulterdruecken-einarmig'],
   ['Goblet Squat', ['Anderthalb-Goblet-Squat'], 'goblet-squat'],
   ['Hollow Hold', [], 'hollow-hold'],
@@ -47,19 +46,13 @@ const ILLUSTRATIONEN = [
   ['Hängendes Knieheben', [], 'haengendes-knieheben'],
   ['Ausfallschritt rückwärts', [], 'ausfallschritt-rueckwaerts'],
   ['Seitstütz', [], 'seitstuetz'],
+  ['Kreuzheben gestreckt', [], 'kreuzheben-gestreckt'],
+  ['Rudern Langhantel', ['Rudern vorgebeugt'], 'rudern-langhantel'],
+  ['Laufband Aufwärmen', [], 'laufband-gehen', 'einzeln'],
+  ['Hampelmänner', [], 'hampelmaenner'],
 ];
 
-// Noch ohne eigenes Bild: je zwei Fotos (Start, Ende). Kommentar: Eintrag der Datenbank
-const FOTOS = [
-  ['Kreuzheben gestreckt', [], 'kreuzheben-kurzhantel'], // Stiff-Legged_Dumbbell_Deadlift
-  ['Rudern Langhantel', [], 'rudern-langhantel'], // Bent_Over_Barbell_Row
-  ['Laufband Aufwärmen', [], 'laufband-gehen'], // Walking_Treadmill
-];
-
-export const UEBUNGSBILDER = [
-  ...ILLUSTRATIONEN.map(([name, aliase, datei]) => ({ name, aliase, datei, quelle: QUELLE_EIGEN, bilder: [`${EIGENE}${datei}.webp`] })),
-  ...FOTOS.map(([name, aliase, datei]) => ({ name, aliase, datei, quelle: QUELLE_FOTO, bilder: [1, 2].map((n) => `${ORDNER}${datei}-${n}.webp`) })),
-];
+export const UEBUNGSBILDER = ILLUSTRATIONEN.map(([name, aliase, datei, art]) => ({ name, aliase, datei, einzeln: art === 'einzeln', bilder: [`${EIGENE}${datei}.webp`] }));
 const VORHANDEN = new Set(UEBUNGSBILDER.flatMap((x) => x.bilder));
 
 /** Vorschaubild der End-Pose zu einem mitgelieferten Bild (erzeugt von tools/make-mini.mjs). */
@@ -73,15 +66,15 @@ export function vorschaubild(state, name) {
   return VORSCHAUBILDER.includes(mini) ? mini : null;
 }
 
-/** Eigene Illustration: zeigt Start und Ende schon in einem Bild. */
-export const istIllustration = (pfad) => pfad.startsWith(EIGENE);
+/** Zeigt dieses Bild Start und Ende schon nebeneinander? */
+export const zeigtStartUndEnde = (pfad) => UEBUNGSBILDER.some((x) => !x.einzeln && x.bilder.includes(pfad));
 
 /** Nur automatisch angelegt, noch ohne Texte oder eigene Angaben: darf in die Hauptübung übergehen. */
 const unberuehrt = (i) => String(i.id).startsWith('bild-') && !i.ohne_bilder && !i.aliase.length && !i.muskeln_haupt.length && !i.muskeln_hilf.length && !i.tipps.length && !i.fehler;
 
 /**
  * Trägt die mitgelieferten Bilder in die Übungsinfos ein (bei jedem Laden, beliebig oft wiederholbar).
- * Ein eigenes Bild ersetzt die Fotos vollständig; Bilder, die es in der App nicht mehr gibt, fallen weg.
+ * Bilder, die es in der App nicht mehr gibt (z. B. die Fotos bis 1.65), fallen weg und werden durch die Illustration ersetzt.
  * Tipps und Muskeln bleiben. Per Import geleerte Bilder (`ohne_bilder`) kommen nicht zurück.
  */
 export function bilderEintragen(state) {
@@ -89,10 +82,9 @@ export function bilderEintragen(state) {
     const da = i.bilder.filter((b) => !b.startsWith(ORDNER) || VORHANDEN.has(b));
     if (da.length !== i.bilder.length) Object.assign(i, { bilder: da, ...(da.length ? {} : { quelle_bild: '' }) });
   }
-  for (const { name, aliase, datei, bilder, quelle } of UEBUNGSBILDER) {
+  for (const { name, aliase, datei, bilder } of UEBUNGSBILDER) {
     const fuelle = (info) => {
-      const ersetzen = quelle === QUELLE_EIGEN && info.bilder.some((b) => b.startsWith(ORDNER) && !istIllustration(b));
-      if ((ersetzen || !info.bilder.length) && !info.ohne_bilder) Object.assign(info, { bilder: [...bilder], quelle_bild: quelle });
+      if (!info.bilder.length && !info.ohne_bilder) Object.assign(info, { bilder: [...bilder], quelle_bild: QUELLE_EIGEN });
     };
     let info = infoMitNamen(state, name);
     if (!info && !uebungsinfo(state, name)) {

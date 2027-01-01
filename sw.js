@@ -3,7 +3,7 @@
 // UPDATE: VERSION erhöhen (gleich wie in js/version.js). Dann holt sich das iPhone beim
 // nächsten Öffnen alle Dateien neu. Neue Dateien müssen in DATEIEN stehen (ein Test prüft das).
 
-const VERSION = '1.65';
+const VERSION = '1.66';
 const CACHE = `fitness-${VERSION}`;
 const DATEIEN = [
   './',
@@ -110,8 +110,8 @@ const DATEIEN = [
   './js/ui/wertung.js',
 ];
 
-// Übungsfotos (js/core/uebungsbilder.js) liegen in einem eigenen Speicher: Ein App-Update lädt nur neue Fotos.
-// Wird ein vorhandenes Foto ausgetauscht, bekommt es einen neuen Dateinamen.
+// Übungsbilder (js/core/uebungsbilder.js) liegen in einem eigenen Speicher: Ein App-Update lädt nur neue Bilder.
+// Wird ein vorhandenes Bild ausgetauscht, bekommt es einen neuen Dateinamen.
 const BILD_CACHE = 'uebungsbilder';
 const BILDER = [
   './bilder/uebungen/eigene/ausfallschritt-rueckwaerts.webp',
@@ -149,12 +149,10 @@ const BILDER = [
   './bilder/uebungen/eigene/seitstuetz-beinheben.webp',
   './bilder/uebungen/eigene/seitstuetz.webp',
   './bilder/uebungen/eigene/unterarmstuetz.webp',
-  './bilder/uebungen/kreuzheben-kurzhantel-1.webp',
-  './bilder/uebungen/kreuzheben-kurzhantel-2.webp',
-  './bilder/uebungen/laufband-gehen-1.webp',
-  './bilder/uebungen/laufband-gehen-2.webp',
-  './bilder/uebungen/rudern-langhantel-1.webp',
-  './bilder/uebungen/rudern-langhantel-2.webp',
+  './bilder/uebungen/eigene/hampelmaenner.webp',
+  './bilder/uebungen/eigene/kreuzheben-gestreckt.webp',
+  './bilder/uebungen/eigene/laufband-gehen.webp',
+  './bilder/uebungen/eigene/rudern-langhantel.webp',
   './bilder/uebungen/mini/ausfallschritt-rueckwaerts.webp',
   './bilder/uebungen/mini/bankdruecken-kurzhanteln.webp',
   './bilder/uebungen/mini/beinbeuger-maschine.webp',
@@ -172,10 +170,8 @@ const BILDER = [
   './bilder/uebungen/mini/klimmzuege-band.webp',
   './bilder/uebungen/mini/kniebeuge-band.webp',
   './bilder/uebungen/mini/kreuzheben-einbeinig-kettlebell.webp',
-  './bilder/uebungen/mini/kreuzheben-kurzhantel-2.webp',
   './bilder/uebungen/mini/kurzhantelrudern-einarmig.webp',
   './bilder/uebungen/mini/latzug.webp',
-  './bilder/uebungen/mini/laufband-gehen-2.webp',
   './bilder/uebungen/mini/liegestuetze-fuesse-erhoeht.webp',
   './bilder/uebungen/mini/liegestuetze.webp',
   './bilder/uebungen/mini/pallof-press.webp',
@@ -183,7 +179,6 @@ const BILDER = [
   './bilder/uebungen/mini/rdl-kurzhanteln.webp',
   './bilder/uebungen/mini/rudern-band.webp',
   './bilder/uebungen/mini/rudern-kettlebell-einarmig.webp',
-  './bilder/uebungen/mini/rudern-langhantel-2.webp',
   './bilder/uebungen/mini/schraegbankdruecken.webp',
   './bilder/uebungen/mini/schulterdruecken-band.webp',
   './bilder/uebungen/mini/schulterdruecken-einarmig.webp',
@@ -193,6 +188,10 @@ const BILDER = [
   './bilder/uebungen/mini/seitstuetz-beinheben.webp',
   './bilder/uebungen/mini/seitstuetz.webp',
   './bilder/uebungen/mini/unterarmstuetz.webp',
+  './bilder/uebungen/mini/hampelmaenner.webp',
+  './bilder/uebungen/mini/kreuzheben-gestreckt.webp',
+  './bilder/uebungen/mini/laufband-gehen.webp',
+  './bilder/uebungen/mini/rudern-langhantel.webp',
 ];
 
 async function speichereBilder() {
