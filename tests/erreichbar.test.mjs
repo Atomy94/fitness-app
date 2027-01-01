@@ -277,3 +277,59 @@ test('Formulare mit „Speichern“ sind gekennzeichnet, damit Rückkehr, Abglei
   for (const a of ['training/cardio/Spaziergang', 'lebensmittel/neu']) assert.ok(await gekennzeichnet(a), a);
   for (const a of ['heute', 'training', 'lebensmittel']) assert.equal(await gekennzeichnet(a), 0, a); // dort wird sofort gespeichert
 });
+
+/** Uhr verstellen: globale Zeit = jetzt + versatz (ms). */
+const EchtDate = Date;
+const stelleUhr = (versatz) => { globalThis.Date = versatz ? class extends EchtDate { constructor(...a) { if (a.length) super(...a); else super(EchtDate.now() + versatz); } static now() { return EchtDate.now() + versatz; } } : EchtDate; };
+
+test('Training über Mitternacht behält Dauer und Zeiten; vergessenes Training und Nachtrag nicht', async () => {
+  const einheit = Object.keys(S.state.einstellungen.plan.einheiten)[0];
+  const halbZwoelf = EchtDate.parse('2027-02-01T23:30:00+01:00') - EchtDate.now(), MIN = 60000;
+  try {
+    for (const [name, minuten, live] of [['über Mitternacht', 40, true], ['vergessen', 13 * 60, false]]) {
+      S.state.trainings = S.state.trainings.filter((t) => t.datum < '2027-02-01');
+      S.entwurf = null;
+      stelleUhr(halbZwoelf);
+      await tippe((await zeige(`training/start/${encodeURIComponent(einheit)}/2027-02-01`)).knoten.el, 'Training starten');
+      const satz = S.entwurf.uebungen[0].saetze[0];
+      Object.assign(satz, { fertig: true, wdh: 10 });
+      stelleUhr(halbZwoelf + minuten * MIN);
+      const el = (await zeige(`training/start/${encodeURIComponent(einheit)}/2027-02-01`)).knoten.el;
+      assert.equal(text(el).includes('Nachtrag für'), !live, name);
+      await tippe(el, 'Training beenden und speichern');
+      knopf(fensterAuf(), 'Beenden').hoerer.click({});
+      await warte();
+      const t = S.state.trainings.find((x) => x.datum === '2027-02-01' && x.typ === 'kraft');
+      assert.ok(t, `${name}: gespeichert`);
+      assert.deepEqual([t.dauer_min, (t.start || '').slice(0, 16), (t.ende || '').slice(0, 16)], live ? [40, '2027-02-01T23:30', '2027-02-02T00:10'] : [null, '', ''], name);
+    }
+    // Nachtrag: der Tag ist beim Anlegen schon vorbei
+    S.entwurf = null;
+    await tippe((await zeige(`training/start/${encodeURIComponent(einheit)}/2027-01-31`)).knoten.el, 'Sätze eintragen');
+    assert.equal(S.entwurf.live, false);
+  } finally { stelleUhr(0); S.entwurf = null; raeumeAuf(); }
+});
+
+test('Wochenplan an zwei Tagen geändert, ohne die App zu schließen: Tage dazwischen behalten ihren Plan', async () => {
+  const { planTag } = await import('../js/core/ziele.js');
+  const { plusTage, wochentag } = await import('../js/core/datum.js');
+  const e = S.state.einstellungen, sicher = structuredClone(e.plan), d = heute(), TAG = 86400000;
+  const gestern = plusTage(d, -1), wt = wochentag(d);
+  const aendere = async (typ) => {
+    const { el } = (await zeige('mehr/plan')).knoten;
+    const s = el.alle((k) => k.tag === 'select' && text(k).includes('Kein Trainingsziel'))[wt - 1];
+    s.value = typ; s.hoerer.change({ target: s }); await warte();
+  };
+  const art = (datum) => (planTag({ ...e, modi: [] }, datum) || { typ: 'frei' }).typ;
+  try {
+    e.start = '2026-01-01'; e.plan.wochenplanAlt = [];
+    const vorher = art(plusTage(d, -7));
+    await aendere('laufband');
+    await aendere('kraft'); // zweite Änderung am selben Tag: kein zweiter Eintrag
+    assert.deepEqual(e.plan.wochenplanAlt.map((a) => a.bis), [gestern]);
+    stelleUhr(5 * TAG);
+    await aendere('frei');
+    assert.deepEqual(e.plan.wochenplanAlt.map((a) => a.bis), [gestern, plusTage(d, 4)]);
+    assert.deepEqual([art(plusTage(d, -7)), art(d), art(plusTage(d, 7))], [vorher, 'kraft', 'frei']);
+  } finally { stelleUhr(0); e.plan = sicher; }
+});

@@ -341,21 +341,20 @@ function zieleScreen() {
 
 // ---------- Trainingsplan ----------
 
-const planEdit = { ab: null, gesichert: false };
+const planEdit = { ab: '', tag: '' };
 const TYPEN = [['kraft', 'Kraft (Pflicht)'], ['laufband', 'Laufband'], ['bonus', 'Kraft (Bonus)'], ['fussball', 'Fußball'], ['frei', 'Kein Trainingsziel']];
 
 function planScreen() {
   const e = S.state.einstellungen;
   const plan = e.plan;
   const d = heuteIso();
-  if (!planEdit.ab) planEdit.ab = d;
+  // Neuer Tag (die App bleibt oft tagelang offen): Änderungen gelten wieder ab heute, ein gewähltes Datum in der Zukunft bleibt.
+  if (planEdit.tag !== d) Object.assign(planEdit, { tag: d, ab: planEdit.ab > d ? planEdit.ab : d });
   const einheiten = Object.keys(plan.einheiten);
   const sichere = (neuZeichnen = true) => { speichern('einstellungen'); if (neuZeichnen) neu(); };
 
-  // Vor der ersten Änderung den bisherigen Wochenplan für vergangene Tage aufbewahren.
+  // Vor jeder Änderung: den bisherigen Wochenplan für die Tage davor aufbewahren (je Datum einmal).
   const bewahreAltenPlan = () => {
-    if (planEdit.gesichert) return;
-    planEdit.gesichert = true;
     const bis = plusTage(planEdit.ab, -1);
     if (bis < e.start) return;
     plan.wochenplanAlt = plan.wochenplanAlt || [];
@@ -436,7 +435,7 @@ function planScreen() {
 
   return { titel: 'Trainingsplan und Einheiten', zurueck, knoten: h('div', null,
     karte('Wochenplan',
-      datumFeld({ label: 'Änderungen am Wochenplan gelten ab', wert: planEdit.ab, onChange: (v) => { planEdit.ab = v; planEdit.gesichert = false; } }),
+      datumFeld({ label: 'Änderungen am Wochenplan gelten ab', wert: planEdit.ab, onChange: (v) => { planEdit.ab = v; } }),
       h('p', { class: 'klein' }, 'Tage davor werden weiter nach dem bisherigen Plan bewertet.'),
       [1, 2, 3, 4, 5, 6, 7].map(wochenZeile),
     ),

@@ -293,10 +293,10 @@ function entwurfUebung(planUebung, datum, schwer) {
 }
 
 /** wahl[i] = true: von Übung i die anspruchsvollere Version nehmen. */
-function neuerEntwurf(einheit, datum, wahl = [], saetze = [], check = null) {
+function neuerEntwurf(einheit, datum, live, wahl = [], saetze = [], check = null) {
   const { liste, gekuerzt, maxMin } = planListe(einheit, datum);
   const en = {
-    einheit, datum, startMs: Date.now(), bereitLauf: 0, pauseBis: null, pauseGemeldet: true, zeitGemeldet: false,
+    einheit, datum, live, startMs: Date.now(), bereitLauf: 0, pauseBis: null, pauseGemeldet: true, zeitGemeldet: false,
     maxMin, gekuerzt, verkuerzt: false, notiz: '', dauer_min: null,
     uebungen: liste.map((u, i) => {
       const e = entwurfUebung(u, datum, !!wahl[i]);
@@ -394,7 +394,7 @@ function vorbereitung(einheit, datum) {
     if (live) tonBereit();
     // Angenommen: bei "normal" gibt es nichts anzunehmen; sonst nur nach "Vorschlag übernehmen".
     const check = erg ? checkFelder(vorb.check, erg, erg.stufe === 'normal' || vorb.entscheidung === 'angenommen') : null;
-    S.entwurf = neuerEntwurf(einheit, datum, vorb.wahl, vorb.entscheidung === 'angenommen' ? vorb.saetze : [], check);
+    S.entwurf = neuerEntwurf(einheit, datum, live, vorb.wahl, vorb.entscheidung === 'angenommen' ? vorb.saetze : [], check);
     speichereEntwurf();
     vorb = { einheit: null, datum: null, wahl: [] };
     neu();
@@ -552,6 +552,8 @@ function haltenFenster({ u, nr, ziel, fertig }) {
 
 /** Reine Trainingszeit: angehaltene Zeit zählt nicht mit. */
 const laufzeit = (en) => (en.angehaltenSeit || Date.now()) - en.startMs - (en.angehaltenMs || 0);
+// Läuft die Zeit mit (statt Nachtrag)? Auch über Mitternacht; ab 12 Stunden gilt es als vergessen und die Dauer wird von Hand eingetragen.
+const istLive = (en) => en.datum === heuteIso() ? en.live !== false && en.dauer_min === null : !!en.live && laufzeit(en) < 12 * 3600000;
 
 const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -560,7 +562,7 @@ let geradeBeendet = null;
 
 async function beende(nurBestaetigte) {
   const en = S.entwurf;
-  const live = en.datum === heuteIso() && en.dauer_min === null;
+  const live = istLive(en);
   // Live-Training: je Satz Beginn, Dauer und gemessene Pause, je Übung die geplante Pause
   const uebungen = uebungenZumSpeichern(en, nurBestaetigte, live);
   const t = {
@@ -604,7 +606,7 @@ function startScreen(einheit, datumArg) {
   }
   if (!S.entwurf) return vorbereitung(einheit, datum);
   const en = S.entwurf;
-  const live = datum === heuteIso();
+  const live = istLive(en);
   const sichern = () => speichereEntwurf();
 
   const abschliessen = async () => {
