@@ -1,7 +1,7 @@
 // Einstieg: lädt die Daten, verbindet Navigation und Bildschirme, registriert den Service Worker.
 // Adressen: #heute, #essen, #training/…, #trends, #fortschritt, #fotos, #checkin, #kalender, #schlaf, #mehr/…, #tag/JJJJ-MM-TT
 
-import { S, laden, verbinde, raeumeAuf } from './store.js';
+import { S, laden, verbinde, raeumeAuf, formularOffen, allesGeschrieben } from './store.js';
 import { h, toast } from './ui/dom.js';
 import { setzeSchein, umschalter, zeigeAktiven } from './ui/bausteine.js';
 import { navigation, teileVon, EINSTIEGE, UMGEZOGEN } from './core/navigation.js';
@@ -16,6 +16,14 @@ const zurueck = document.getElementById('zurueck');
 let letzteRoute = null;
 let zurueckZiel = null;
 let herkunft = null; // zuletzt besuchte Einstiegsseite
+let updateBereit = false;
+
+/** Nach einem Update neu laden, aber erst, wenn keine Eingabe offen und alles gespeichert ist. */
+function ladeNeu() {
+  const frei = () => !formularOffen() && !document.querySelector('dialog[open], input:focus, textarea:focus, select:focus');
+  if (updateBereit && frei()) allesGeschrieben().finally(() => { if (frei()) location.reload(); });
+}
+
 const plusEssen = document.getElementById('plus-essen');
 
 function zeichne() {
@@ -59,14 +67,15 @@ function zeichne() {
     a.classList.toggle('aktiv', an);
     if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  ladeNeu();
 }
 
 zurueck.addEventListener('click', () => { if (zurueckZiel) location.hash = zurueckZiel; });
 plusEssen.addEventListener('click', () => { if (S.state) essenEintragen(); });
 window.addEventListener('hashchange', zeichne);
-// Kommt die App aus dem Hintergrund zurück, kann ein neuer Tag begonnen haben.
+// Kommt die App aus dem Hintergrund zurück, kann ein neuer Tag begonnen haben. Offene Formulare bleiben stehen.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.state && !document.querySelector('[data-laeuft]')) zeichne();
+  if (document.visibilityState === 'visible' && S.state && !formularOffen()) zeichne();
 });
 
 verbinde({ zeichne, meldung: toast });
@@ -76,17 +85,16 @@ laden().then(() => { zeichne(); starteAutomatik(); }).catch((e) => {
   inhalt.replaceChildren(h('div', { class: 'hinweis warn' }, 'Die Daten konnten nicht geladen werden.', h('small', null, `${e && e.message ? e.message : e} – In Safari darf „Privates Surfen“ nicht aktiv sein.`)));
 });
 
-// Offline-Fähigkeit. Nach einem Update lädt die App einmal neu, damit alle Dateien zusammenpassen.
+// Offline-Fähigkeit. Nach einem Update lädt die App einmal neu, damit alle Dateien zusammenpassen (bei offenen Eingaben erst beim nächsten Bildschirmwechsel).
 // Auf dem eigenen Rechner (localhost) bleibt er aus, damit Änderungen sofort sichtbar sind;
 // zum Testen der Offline-Funktion dort "?offline=1" an die Adresse hängen.
 const lokal = ['localhost', '127.0.0.1'].includes(location.hostname) && !location.search.includes('offline=1');
 if ('serviceWorker' in navigator && !lokal) {
   const hatteSteuerung = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service Worker:', e));
-  let neuGeladen = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hatteSteuerung || neuGeladen) return;
-    neuGeladen = true;
-    location.reload();
+    if (!hatteSteuerung) return;
+    updateBereit = true;
+    ladeNeu();
   });
 }

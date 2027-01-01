@@ -54,7 +54,9 @@ const zahl = (x) => { const n = typeof x === 'string' && x.trim() ? Number(x) : 
 export function grammAusText(text) {
   const m = String(text || '').match(/(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|dl|l)(?![a-zäöü])/i);
   if (!m) return null;
-  const g = Number(m[1] || 1) * Number(m[2].replace(',', '.')) * { kg: 1000, g: 1, ml: 1, cl: 10, dl: 100, l: 1000 }[m[3].toLowerCase()];
+  // „1.000 g“ ist ein Kilo, „1.000 kg“ ebenfalls: Tausenderpunkte gibt es nur bei g und ml
+  const zahl = /^(g|ml)$/i.test(m[3]) ? m[2].replace(/^([1-9]\d{0,2})[.,](\d{3})$/, '$1$2') : m[2];
+  const g = Number(m[1] || 1) * Number(zahl.replace(',', '.')) * { kg: 1000, g: 1, ml: 1, cl: 10, dl: 100, l: 1000 }[m[3].toLowerCase()];
   return g > 0 && g <= 10000 ? runde(g, 1) : null;
 }
 

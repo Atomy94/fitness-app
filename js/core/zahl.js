@@ -11,8 +11,8 @@ export function parseZahl(eingabe) {
   if (s === '') return null;
   if (s.includes(',')) {
     s = s.replace(/\./g, '').replace(',', '.'); // Punkt = Tausender, Komma = Dezimal
-  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
-    s = s.replace(/\./g, ''); // "2.100" = zweitausendeinhundert
+  } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
+    s = s.replace(/\./g, ''); // "2.100" = zweitausendeinhundert, aber "0.125" bleibt ein Achtel
   }
   if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
   return Number(s);

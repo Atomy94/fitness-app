@@ -28,6 +28,11 @@ let aufraeumListe = [];
 export function beiVerlassen(fn) { aufraeumListe.push(fn); }
 export function raeumeAuf() { aufraeumListe.forEach((fn) => fn()); aufraeumListe = []; }
 
+/** Läuft ein Training oder steht ein Formular offen, das erst mit „Speichern“ übernommen wird? Dann nicht von selbst neu zeichnen. */
+export const formularOffen = () => !!document.querySelector('[data-laeuft], [data-formular]');
+/** Fertig, sobald alle bereits gestarteten Speichervorgänge abgeschlossen sind. */
+export const allesGeschrieben = () => db.lies(dbName(), []);
+
 const dbName = () => (S.modus === 'demo' ? DB_DEMO : DB_ECHT);
 /** Name der Datenbank des aktuellen Modus (für die Fotos, die nicht im Datenstand liegen). */
 export const aktuelleDb = () => dbName();
@@ -63,7 +68,7 @@ export function beiAenderung(fn) { aenderungsHoerer = fn; }
 /** Meldet eine Änderung außerhalb des Datenstands (z. B. neues Foto), damit der Abgleich startet. */
 export const meldeAenderung = () => aenderungsHoerer();
 
-/** Speichert die genannten Sammlungen (ohne Angabe: alle). */
+/** Speichert die genannten Sammlungen (ohne Angabe: alle). Ergebnis: true, oder false nach einer Fehlermeldung. */
 export function speichern(...namen) {
   aenderungsHoerer();
   return speichernStill(...namen);
@@ -74,10 +79,14 @@ export function speichernStill(...namen) {
   const liste = namen.length ? namen : SAMMLUNGEN;
   const werte = {};
   for (const n of liste) werte[n] = S.state[n];
-  return db.schreibe(dbName(), werte).catch((e) => {
-    console.error(e);
-    melde('Speichern fehlgeschlagen – bitte App neu öffnen.');
-  });
+  return db.schreibe(dbName(), werte).then(() => true, nichtGespeichert);
+}
+
+// Nicht zum Neustart raten: Was noch nicht gespeichert ist, steht nur im Speicher und wäre dann weg.
+function nichtGespeichert(e) {
+  console.error(e);
+  melde('Speichern fehlgeschlagen – App offen lassen und noch einmal versuchen.');
+  return false;
 }
 
 export function speichereCloud() {
@@ -85,13 +94,16 @@ export function speichereCloud() {
 }
 
 export function speichereEntwurf() {
-  return db.schreibe(dbName(), { entwurf: S.entwurf || undefined }).catch((e) => console.error(e));
+  return db.schreibe(dbName(), { entwurf: S.entwurf || undefined }).then(() => true, nichtGespeichert);
 }
 
-/** Ersetzt den gesamten Stand (Import, Wiederherstellung). */
+/** Ersetzt den gesamten Stand (Import, Wiederherstellung). Scheitert das Speichern, bleibt der alte Stand und es gibt einen Fehler. */
 export async function setzeState(state) {
+  const vorher = S.state;
   S.state = ergaenze(state, heuteIso());
-  await speichern(...SAMMLUNGEN);
+  if (await speichern(...SAMMLUNGEN)) return;
+  S.state = vorher;
+  throw new Error('Speichern fehlgeschlagen, es wurde nichts geändert.');
 }
 
 export async function wechsleModus(modus) {

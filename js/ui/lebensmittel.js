@@ -165,7 +165,7 @@ export function lebensmittelFormular(vorlage, onGespeichert, { fehlendeZeigen = 
     barcode.classList.toggle('falsch', !!barcode.value.trim() && !code);
     if (code || !barcode.value.trim()) l.barcode = barcode.value = code || '';
   } });
-  const knoten = h('div', null,
+  const knoten = h('div', { 'data-formular': '' },
     karte('Lebensmittel',
       textFeld({ label: 'Name', wert: l.name, onChange: (v) => { l.name = v; } }),
       textFeld({ label: 'Marke', wert: l.marke, platzhalter: 'optional', onChange: (v) => { l.marke = v; } }),

@@ -932,6 +932,7 @@ function cardioScreen(artArg, datumArg) {
       location.hash = f.datum === heuteIso() ? '#heute' : `#tag/${f.datum}`;
     } }, 'Speichern'),
   );
+  knoten.setAttribute('data-formular', '');
   return { titel: 'Cardio', zurueck: 'training', knoten };
 }
 
@@ -997,7 +998,7 @@ function zeitKarte(t) {
 /** Zusammenfassung nach dem Training: Werte der Uhr eintragen (freiwillig). */
 function uhrKarte(t) {
   const w = Object.fromEntries(UHR_FELDER.map((f) => [f, t[f] ?? null]));
-  const felder = h('div', null, uhrFelder(w));
+  const felder = h('div', { 'data-formular': '' }, uhrFelder(w));
   return karte('Werte von der Uhr',
     h('p', { class: 'klein abstand-u' }, 'Freiwillig. Über „Bearbeiten“ kannst du sie auch später eintragen.'),
     felder,
@@ -1007,7 +1008,7 @@ function uhrKarte(t) {
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
         const f = felder.querySelector('.falsch') ? 'Ein Feld enthält keine gültige Zahl. Bitte korrigieren.' : pulsFehler(w);
         if (f) { meldung(f); return; }
-        setzeUhr(t, w);
+        setzeUhr(S.state.trainings.find((x) => x.id === t.id) || t, w); // ein Abgleich kann den Stand inzwischen ersetzt haben
         geradeBeendet = null;
         speichern('trainings');
         neu();

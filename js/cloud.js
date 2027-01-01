@@ -4,7 +4,7 @@
 // wenn er die Einstellung "Auto-Importe ohne Vorschau übernehmen" eingeschaltet hat (siehe core/eingang.js).
 // Schutz der Sicherung in der Dropbox (seit 1.61): siehe core/schutz.js und pruefe() unten.
 
-import { S, heuteIso, speichernStill, speichereCloud, setzeState, beiAenderung, meldung, neu } from './store.js';
+import { S, heuteIso, speichernStill, speichereCloud, setzeState, beiAenderung, meldung, neu, formularOffen } from './store.js';
 import { pkce, anmeldeUrl, tauscheCode, erneuereToken, dropbox, istKonflikt, DropboxFehler } from './core/dropbox.js';
 import { DATEI, LIESMICH_VERSION, standDatei, rezepteDatei, lebensmittelDatei, uebungenDatei, liesmichDatei, sicherungText } from './core/claude-dateien.js';
 import { verarbeiteEingang, verschiebeNachErledigt, erledigtNamen, ORDNER_EINGANG } from './core/eingang.js';
@@ -367,7 +367,7 @@ export function standBehalten() {
 // ---------- automatischer Abgleich ----------
 
 let wartet = null;
-const ruhig = () => !document.querySelector('[data-laeuft]') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+const ruhig = () => !formularOffen() && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
 
 async function automatisch() {
   if (!aktiv() || !navigator.onLine) return;

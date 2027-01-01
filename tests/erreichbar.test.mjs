@@ -271,3 +271,9 @@ test('„Steigerung je Übung“: kleines Vorschaubild, ohne Bild das Symbol; au
   const cardio = (await zeige('training')).knoten.el.klasse('ckachel');
   assert.ok(cardio.length && cardio.every((k) => /^kachel /.test(k.kinder[0].attrs.class)), 'Cardio-Knöpfe behalten Symbole');
 });
+
+test('Formulare mit „Speichern“ sind gekennzeichnet, damit Rückkehr, Abgleich und Update sie nicht leeren', async () => {
+  const gekennzeichnet = async (adresse) => (await zeige(adresse)).knoten.el.alle((k) => 'data-formular' in k.attrs).length + ('data-formular' in (await zeige(adresse)).knoten.el.attrs ? 1 : 0);
+  for (const a of ['training/cardio/Spaziergang', 'lebensmittel/neu']) assert.ok(await gekennzeichnet(a), a);
+  for (const a of ['heute', 'training', 'lebensmittel']) assert.equal(await gekennzeichnet(a), 0, a); // dort wird sofort gespeichert
+});

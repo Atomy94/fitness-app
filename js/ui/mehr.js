@@ -275,7 +275,7 @@ function zielZeile(schluessel, d) {
     h('span', { class: 'wachs' }, info.name, kommend.length ? h('div', { class: 'klein' }, kommend.map((z) => `ab ${de(z.gueltig_ab)}: ${text(z.wert, true)}`).join(' · ')) : null),
     h('b', null, text(aktuell)),
     h('button', { type: 'button', class: 'knopf schmal', onclick: () => { offenesZiel = offen ? null : schluessel; neu(); } }, offen ? 'Schließen' : 'Ändern'),
-    offen ? h('div', { class: 'ganz' },
+    offen ? h('div', { class: 'ganz', 'data-formular': '' },
       h('div', { class: 'raster2' },
         dauer ? dauerFeld({ label: 'Neuer Wert', wert: null, onChange: (v) => { f.wert = v; } }) : zahlFeld({ label: 'Neuer Wert', einheit: info.einheit, wert: null, onChange: (v) => { f.wert = v; } }),
         datumFeld({ label: 'Gültig ab', wert: d, onChange: (v) => { f.ab = v; } }),
@@ -283,7 +283,7 @@ function zielZeile(schluessel, d) {
       h('button', { type: 'button', class: 'knopf haupt breit', onclick: () => {
         blur();
         if (typeof f.wert !== 'number') { meldung('Bitte einen Wert eintragen.'); return; }
-        setzeZiel(st.ziele, schluessel, f.ab, f.wert); speichern('ziele'); meldung(`Gilt ab ${de(f.ab)}. Frühere Tage behalten das alte Ziel.`); neu();
+        setzeZiel(S.state.ziele, schluessel, f.ab, f.wert); speichern('ziele'); meldung(`Gilt ab ${de(f.ab)}. Frühere Tage behalten das alte Ziel.`); neu();
       } }, 'Speichern'),
       h('p', { class: 'klein abstand' }, 'Bisherige Werte:'),
       h('ul', { class: 'liste' }, verlauf.map((z) => h('li', null, h('span', { class: 'wachs' }, `ab ${de(z.gueltig_ab)}`), h('b', null, text(z.wert)),

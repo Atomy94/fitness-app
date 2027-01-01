@@ -41,6 +41,8 @@ test('kJ → kcal, fehlende und unmögliche Werte bleiben unbekannt', () => {
 
 test('Mengenangaben auf Packungen', () => {
   assert.deepEqual(['400 g', '400g', '6 x 50 g', '0,5 l', '1.5 kg', '33 cl', '250 ml', 'ein Glas', '', '3 gute'].map(grammAusText), [400, 400, 300, 500, 1500, 330, 250, null, null, null]);
+  // Tausenderpunkt nur bei g und ml
+  assert.deepEqual(['1.000 g', '1,000 g', '2 x 1.500 ml', '1.000 kg', '0.125 g', '0.500 l', '62.5 g'].map(grammAusText), [1000, 1000, 3000, 1000, 0.1, 500, 62.5]);
 });
 
 test('Abfrage: nur Barcode und App-Kennung, richtige Adresse', async () => {

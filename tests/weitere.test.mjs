@@ -16,6 +16,7 @@ test('Zahlen: Komma als Dezimaltrenner', () => {
   assert.equal(parseZahl('93.4'), 93.4);
   assert.equal(parseZahl(' 7,5 '), 7.5);
   assert.equal(parseZahl('2.100'), 2100);
+  assert.deepEqual(['0.125', '-0.012', '0.500', '12.500', '1.234.567'].map(parseZahl), [0.125, -0.012, 0.5, 12500, 1234567]); // führende 0 ist nie ein Tausender
   assert.equal(parseZahl('2.100,5'), 2100.5);
   assert.equal(parseZahl('6900'), 6900);
   assert.equal(parseZahl('0'), 0);
