@@ -12,7 +12,7 @@
   --glas-dicht: rgba(20,23,28,0.82); /* für Flächen, unter denen Inhalt durchscrollt */
   --streifen: #0B0D10; /* hinter Uhrzeit und Akku, nur bei Installationen bis 1.48 (black-translucent); deckend, sonst zeichnet iOS weich */
   --feld: rgba(255,255,255,0.07); --bahn: rgba(255,255,255,0.10); --raster: rgba(255,255,255,0.08);
-  --abdunkeln: rgba(0,0,0,0.55); --foto-grund: rgba(0,0,0,0.92);
+  --abdunkeln: rgba(0,0,0,0.55); --foto-grund: rgba(0,0,0,0.92); --bildgrund: #FFFFFF;
 
   /* Akzent und Ampel */
   --akzent: #34D399; --akzent-hell: #7DD3A8;
@@ -62,7 +62,7 @@
   --glas-dicht: rgba(255,255,255,0.86);
   --streifen: #14171C;
   --feld: rgba(15,23,42,0.05); --bahn: rgba(15,23,42,0.11); --raster: rgba(15,23,42,0.10);
-  --abdunkeln: rgba(15,23,42,0.40); --foto-grund: rgba(238,241,245,0.97);
+  --abdunkeln: rgba(15,23,42,0.40); --foto-grund: rgba(238,241,245,0.97); --bildgrund: #FFFFFF;
 
   --akzent: #06704F; --akzent-hell: #06694B;
   --gruen: #06704F; --gelb: #855300; --rot: #BE2323; --blau: #1D5BC4; --grau: #626873;
@@ -541,6 +541,11 @@ button.chip { border: 1px solid var(--glas-rand); min-height: var(--tipp); min-w
 .ekarte.dran { border-color: var(--akzent); }
 .ekarte b { font-size: var(--t-text-l); }
 .ebuchstabe { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: var(--r-feld); flex: none; font-size: var(--t-karte); font-weight: 700; color: var(--auf-hell); background: var(--akzent); }
+/* Vorschaubilder je Übung: höchstens 6 in einer Zeile, bis 64 px. Der Grund ist auch im dunklen Modus weiß wie in den Bildern */
+.evorschau { display: grid; grid-template-columns: repeat(6, minmax(0, 64px)); gap: var(--a1); margin-top: var(--a3); }
+.vkachel, .kachel.vkachel { display: flex; align-items: center; justify-content: center; width: 100%; height: auto; aspect-ratio: 1; border-radius: 20%; }
+img.vkachel { background: var(--bildgrund); object-fit: cover; }
+.vkachel.mehr { background: var(--feld); border: 1px solid var(--glas-rand); color: var(--text2); font-size: var(--t-text-s); font-weight: 700; }
 .esymbole { display: flex; flex-wrap: wrap; gap: var(--a2); margin-top: var(--a3); }
 .kacheln2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a3); margin-bottom: var(--a3); }
 .ckachel { display: flex; flex-direction: column; align-items: center; gap: var(--a2); padding: var(--a4) var(--a1); font-size: var(--t-label); font-weight: 600; text-align: center; }

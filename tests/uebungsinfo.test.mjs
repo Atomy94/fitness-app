@@ -6,7 +6,7 @@ import { leseImport, verarbeite, KOPF } from '../js/core/import.js';
 import { MUSKELN, uebungsinfo, alleUebungen, fehltBei, istBildPfad } from '../js/core/uebungsinfo.js';
 import { uebungenDatei, sicherungText, DATEI } from '../js/core/claude-dateien.js';
 import { ergaenze, SAMMLUNGEN } from '../js/core/state.js';
-import { UEBUNGSBILDER, QUELLE_EIGEN, QUELLE_FOTO, bilderEintragen } from '../js/core/uebungsbilder.js';
+import { UEBUNGSBILDER, VORSCHAUBILDER, vorschaubild, QUELLE_EIGEN, QUELLE_FOTO, bilderEintragen } from '../js/core/uebungsbilder.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { demoState } from '../js/core/demo.js';
 import { stand, kraft, MO } from './hilfe.mjs';
@@ -113,7 +113,7 @@ test('Sammlung: in der Sicherung, ältere Stände bekommen sie dazu, Testdaten s
 });
 
 test('Bilder: jede Datei ist da, klein, offline gespeichert und wird benutzt', () => {
-  const benutzt = [...new Set(UEBUNGSBILDER.flatMap((x) => x.bilder))].sort();
+  const benutzt = [...new Set([...UEBUNGSBILDER.flatMap((x) => x.bilder), ...VORSCHAUBILDER])].sort();
   const dateien = readdirSync('bilder/uebungen', { recursive: true }).map((f) => `bilder/uebungen/${String(f).replaceAll('\\', '/')}`).filter((f) => f.includes('.')).sort();
   assert.deepEqual(benutzt, dateien);
   const swText = readFileSync('sw.js', 'utf8');
@@ -237,4 +237,12 @@ test('Fenster „Ausführung“: Fehlendes entfällt ohne Lücke, ohne alles kom
   assert.equal(klartext(inhalt({ muskeln_hilf: ['Waden'] }).kinder[1]), 'Hilfs: Waden');
   assert.deepEqual(inhalt({ bilder: ['bilder/uebungen/eigene/dips.webp'] }).kinder.map((k) => k.attrs.class), ['ubilder']);
   for (const el of [inhalt({}), ausfuehrungInhalt(null, 'X')]) assert.equal(klartext(el), 'Noch keine Infos – Claude kann sie ergänzen');
+});
+
+test('Vorschaubild: zu jeder Übung mit mitgeliefertem Bild, auch über Aliase; sonst null', () => {
+  const s = ergaenze(stand(), '2026-12-29');
+  for (const { name, aliase, datei } of UEBUNGSBILDER) for (const n of [name, ...aliase]) assert.match(vorschaubild(s, n) || '', new RegExp(`/mini/${datei}(-2)?\\.webp$`), n);
+  assert.equal(new Set(VORSCHAUBILDER).size, UEBUNGSBILDER.length);
+  assert.equal(vorschaubild(s, 'Hampelmänner'), null);
+  assert.equal(vorschaubild(s, 'Gibt es nicht'), null);
 });

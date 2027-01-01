@@ -3,7 +3,7 @@
 // UPDATE: VERSION erhöhen (gleich wie in js/version.js). Dann holt sich das iPhone beim
 // nächsten Öffnen alle Dateien neu. Neue Dateien müssen in DATEIEN stehen (ein Test prüft das).
 
-const VERSION = '1.63';
+const VERSION = '1.64';
 const CACHE = `fitness-${VERSION}`;
 const DATEIEN = [
   './',
@@ -155,6 +155,44 @@ const BILDER = [
   './bilder/uebungen/laufband-gehen-2.webp',
   './bilder/uebungen/rudern-langhantel-1.webp',
   './bilder/uebungen/rudern-langhantel-2.webp',
+  './bilder/uebungen/mini/ausfallschritt-rueckwaerts.webp',
+  './bilder/uebungen/mini/bankdruecken-kurzhanteln.webp',
+  './bilder/uebungen/mini/beinbeuger-maschine.webp',
+  './bilder/uebungen/mini/beinpresse.webp',
+  './bilder/uebungen/mini/bulgarian-split-squat.webp',
+  './bilder/uebungen/mini/dead-bug.webp',
+  './bilder/uebungen/mini/dips.webp',
+  './bilder/uebungen/mini/glute-bridge.webp',
+  './bilder/uebungen/mini/goblet-squat.webp',
+  './bilder/uebungen/mini/haengendes-knieheben.webp',
+  './bilder/uebungen/mini/hollow-hold.webp',
+  './bilder/uebungen/mini/hueftbeuger-dehnung.webp',
+  './bilder/uebungen/mini/kabelrudern.webp',
+  './bilder/uebungen/mini/kettlebell-swings.webp',
+  './bilder/uebungen/mini/klimmzuege-band.webp',
+  './bilder/uebungen/mini/kniebeuge-band.webp',
+  './bilder/uebungen/mini/kreuzheben-einbeinig-kettlebell.webp',
+  './bilder/uebungen/mini/kreuzheben-kurzhantel-2.webp',
+  './bilder/uebungen/mini/kurzhantelrudern-einarmig.webp',
+  './bilder/uebungen/mini/latzug.webp',
+  './bilder/uebungen/mini/laufband-gehen-2.webp',
+  './bilder/uebungen/mini/liegestuetze-fuesse-erhoeht.webp',
+  './bilder/uebungen/mini/liegestuetze.webp',
+  './bilder/uebungen/mini/pallof-press.webp',
+  './bilder/uebungen/mini/rdl-band.webp',
+  './bilder/uebungen/mini/rdl-kurzhanteln.webp',
+  './bilder/uebungen/mini/rudern-band.webp',
+  './bilder/uebungen/mini/rudern-kettlebell-einarmig.webp',
+  './bilder/uebungen/mini/rudern-langhantel-2.webp',
+  './bilder/uebungen/mini/schraegbankdruecken.webp',
+  './bilder/uebungen/mini/schulterdruecken-band.webp',
+  './bilder/uebungen/mini/schulterdruecken-einarmig.webp',
+  './bilder/uebungen/mini/schulterdruecken-kurzhanteln.webp',
+  './bilder/uebungen/mini/schulterdruecken-sitzend.webp',
+  './bilder/uebungen/mini/seitheben.webp',
+  './bilder/uebungen/mini/seitstuetz-beinheben.webp',
+  './bilder/uebungen/mini/seitstuetz.webp',
+  './bilder/uebungen/mini/unterarmstuetz.webp',
 ];
 
 async function speichereBilder() {

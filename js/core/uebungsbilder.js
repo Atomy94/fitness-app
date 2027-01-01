@@ -1,7 +1,7 @@
 // Mitgelieferte Übungsbilder (Zuordnung Übung → Dateien) und ihr Eintrag in die Übungsinfos.
 // Eigene Illustrationen (seit 1.51, Eigentum des Nutzers): EIN Bild, Start und Ende nebeneinander, Beschriftung im Bild.
 // Übungen ohne eigenes Bild behalten vorerst Fotos der Free Exercise DB (Public Domain), https://github.com/yuhonas/free-exercise-db
-// Neues Bild: Datei in bilder/uebungen/(eigene/), hier und in sw.js (BILDER) eintragen. Ganz ohne Bild: Hampelmänner.
+// Neues Bild: Datei in bilder/uebungen/(eigene/), hier eintragen, npm run mini (Vorschaubild), beide Dateien in sw.js (BILDER). Ganz ohne Bild: Hampelmänner.
 
 import { infoMitNamen, uebungsinfo, neueUebungsinfo } from './uebungsinfo.js';
 
@@ -61,6 +61,17 @@ export const UEBUNGSBILDER = [
   ...FOTOS.map(([name, aliase, datei]) => ({ name, aliase, datei, quelle: QUELLE_FOTO, bilder: [1, 2].map((n) => `${ORDNER}${datei}-${n}.webp`) })),
 ];
 const VORHANDEN = new Set(UEBUNGSBILDER.flatMap((x) => x.bilder));
+
+/** Vorschaubild der End-Pose zu einem mitgelieferten Bild (erzeugt von tools/make-mini.mjs). */
+const miniPfad = (pfad) => `${ORDNER}mini/${pfad.split('/').pop()}`;
+export const VORSCHAUBILDER = UEBUNGSBILDER.map((x) => miniPfad(x.bilder.at(-1)));
+
+/** Vorschaubild einer Übung für die Trainingsübersicht oder null (dann zeigt die App das Symbol). */
+export function vorschaubild(state, name) {
+  const pfad = (uebungsinfo(state, name)?.bilder || []).at(-1);
+  const mini = pfad && VORHANDEN.has(pfad) ? miniPfad(pfad) : null;
+  return VORSCHAUBILDER.includes(mini) ? mini : null;
+}
 
 /** Eigene Illustration: zeigt Start und Ende schon in einem Bild. */
 export const istIllustration = (pfad) => pfad.startsWith(EIGENE);

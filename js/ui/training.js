@@ -9,6 +9,7 @@ import { FRAGEN, REGIONEN, checkGrenzen, checkStufe, fragtRegionen, checkText, w
 import { bearbeitenScreen, hatOffeneAenderung, uhrFelder } from './bearbeiten.js';
 import { setzeUhr } from '../core/bearbeiten.js';
 import { symbol, kachel, uebungsArt } from './symbole.js';
+import { vorschaubild } from '../core/uebungsbilder.js';
 import { ausfuehrungKnopf } from './ausfuehrung.js';
 import { tagBewertung } from '../core/bewertung.js';
 import { einheitText } from './tag.js';
@@ -149,7 +150,20 @@ function wochenLeiste(d) {
   }));
 }
 
-/** Große Karte einer Kraft-Einheit: Buchstabe, Eckdaten und die Symbole ihrer Übungen. */
+const MAX_VORSCHAU = 6;
+/** Eine Zeile mit Vorschaubildern; passt nicht alles hinein, zählt die letzte Kachel den Rest („+N“). Ohne Bild: Symbol. */
+function vorschauReihe(liste) {
+  const zeigen = liste.length > MAX_VORSCHAU ? liste.slice(0, MAX_VORSCHAU - 1) : liste;
+  const rest = liste.length - zeigen.length;
+  return h('div', { class: 'evorschau' },
+    zeigen.map((u) => {
+      const bild = vorschaubild(S.state, u.name);
+      return bild ? h('img', { class: 'vkachel', src: bild, alt: '', width: 64, height: 64, decoding: 'async' }) : kachel(u.name, 'vkachel');
+    }),
+    rest ? h('span', { class: 'vkachel mehr', 'aria-label': `und ${rest} weitere` }, `+${rest}`) : null);
+}
+
+/** Große Karte einer Kraft-Einheit: Buchstabe, Eckdaten und Vorschaubilder ihrer Übungen. */
 function einheitKarte(name, d) {
   const liste = S.state.einstellungen.plan.einheiten[name];
   const p = planTag(S.state.einstellungen, d);
@@ -164,7 +178,7 @@ function einheitKarte(name, d) {
       laeuft ? h('span', { class: 'marke s-gelb' }, 'läuft') : dran ? h('span', { class: 'marke akzent' }, urlaubHeute(S.state, d) ? 'Vorschlag' : 'heute dran') : null,
       h('span', { class: 'pfeil' }, '›'),
     ),
-    h('div', { class: 'esymbole' }, liste.map((u) => kachel(u.name, 'klein'))),
+    vorschauReihe(liste),
   );
 }
 

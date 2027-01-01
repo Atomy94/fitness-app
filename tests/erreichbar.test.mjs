@@ -238,3 +238,21 @@ test('„mind.“: nicht in den drei Kacheln auf „Heute“ (gleiche Höhe), ab
   assert.ok((await kacheln('essen')).klasse('mind').length > 0);
   assert.match(text((await zeige(`tag/${d}`)).knoten.el), /mind\. 3/);
 });
+
+test('Trainingsübersicht: Vorschaubilder je Übung, höchstens 6 Kacheln, „+N“ für den Rest, Symbol ohne Bild', async () => {
+  await wechsleModus('demo');
+  const u = (name) => ({ name, saetze: 3, wdh: '10' });
+  const reihe = async (namen) => {
+    S.state.einstellungen.plan.einheiten = { Test: namen.map(u) };
+    return (await zeige('training')).knoten.el.klasse('evorschau')[0].kinder;
+  };
+  const sechs = ['Liegestütze', 'Latzug', 'Dips', 'Goblet Squat', 'Hampelmänner', 'Rudern Langhantel'];
+  const a = await reihe(sechs);
+  assert.equal(a.length, 6);
+  assert.equal(a[0].attrs.src, 'bilder/uebungen/mini/liegestuetze.webp');
+  assert.equal(a[5].attrs.src, 'bilder/uebungen/mini/rudern-langhantel-2.webp');
+  assert.match(a[4].attrs.class, /^kachel /, 'ohne Bild das bisherige Symbol');
+  const b = await reihe([...sechs, 'Seitheben', 'Seitstütz']);
+  assert.equal(b.length, 6);
+  assert.equal(text(b[5]), '+3');
+});
